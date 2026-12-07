@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { InstallApp } from "@/components/app/InstallApp";
 import { PageTransition } from "@/components/app/PageTransition";
 import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
@@ -5,8 +6,15 @@ import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextSizeSwitcher } from "@/components/ui/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { ClearDeviceData } from "@/components/settings/ClearDeviceData";
 
 export const metadata = { title: "Settings" };
+
+const LEGAL_LINKS = [
+  ["/about", "About and credits"],
+  ["/privacy", "Privacy Policy"],
+  ["/terms", "Terms of Use"],
+] as const;
 
 /** Device-only preferences. Nothing here is sent to a server. */
 export default function SettingsPage() {
@@ -42,6 +50,27 @@ export default function SettingsPage() {
         </section>
         <section aria-label="Install the app" className="neu-raised p-6">
           <InstallApp />
+        </section>
+        <section id="clear-data" aria-labelledby="clear-title" className="neu-raised scroll-mt-24 p-6">
+          <h2 id="clear-title" className="font-semibold">Your data on this device</h2>
+          <p className="mt-1 text-sm text-muted">
+            Settings, bookmarks, tasbeeh, khatam, fasts and your prayer place are kept only in this browser. Clear them
+            all here.
+          </p>
+          <ClearDeviceData />
+        </section>
+        <section aria-labelledby="legal-title" className="neu-raised p-6">
+          <h2 id="legal-title" className="font-semibold">About and policies</h2>
+          <p className="mt-1 text-sm text-muted">Who made this app, where its content comes from, and how we treat your data.</p>
+          <ul className="mt-4 grid gap-2 text-sm font-semibold">
+            {LEGAL_LINKS.map(([href, label]) => (
+              <li key={href}>
+                <Link href={href} className="text-accent underline-offset-4 hover:underline">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </PageTransition>

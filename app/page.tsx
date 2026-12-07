@@ -460,6 +460,25 @@ function SiteFooter() {
             Built for the Ramadan Global Buildathon 2026 by team MindForge. Quran text and translations from Quran
             Foundation and Quran.com.
           </p>
+          <nav aria-label="About and policies" className="mt-3">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+              <li>
+                <Link href="/about" className="inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline">
+                  About and credits
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline">
+                  Privacy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline">
+                  Terms
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </div>
         <ThemeSwitcher />
       </div>

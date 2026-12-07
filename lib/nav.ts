@@ -9,6 +9,7 @@ import {
   HandsPrayingIcon,
   HandTapIcon,
   HouseIcon,
+  InfoIcon,
   MagnifyingGlassIcon,
   MoonStarsIcon,
   ScrollIcon,
@@ -40,6 +41,7 @@ export const MORE: NavItem[] = [
   { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon },
   { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon },
   { href: "/settings", label: "Settings", urdu: "ترتیبات", text: "Theme, text size, translation, install", Icon: GearSixIcon },
+  { href: "/about", label: "About and privacy", urdu: "تعارف اور رازداری", text: "Credits, privacy policy and terms", Icon: InfoIcon },
 ];
 
 export function isActive(pathname: string, href: string): boolean {
