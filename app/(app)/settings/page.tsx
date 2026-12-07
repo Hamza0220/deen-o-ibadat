@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { TextSizeSwitcher } from "@/components/ui/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { ClearDeviceData } from "@/components/settings/ClearDeviceData";
+import { HijriOffsetControl } from "@/components/calendar/HijriOffsetControl";
 
 export const metadata = { title: "Settings" };
 
@@ -47,6 +48,13 @@ export default function SettingsPage() {
           <h2 id="mushaf-title" className="font-semibold">Mushaf</h2>
           <p className="mt-1 text-sm text-muted">Thin lines under each line of the page, like a printed IndoPak mushaf.</p>
           <MushafLinesToggle className="mt-4" />
+        </section>
+        <section aria-labelledby="hijri-title" className="neu-raised p-6">
+          <h2 id="hijri-title" className="font-semibold">Islamic dates</h2>
+          <p className="mt-1 text-sm text-muted">
+            Dates are calculated. If your local moon sighting started the month a day later or earlier, match it here.
+          </p>
+          <HijriOffsetControl className="mt-4" />
         </section>
         <section aria-label="Install the app" className="neu-raised p-6">
           <InstallApp />

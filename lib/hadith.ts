@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { HIJRI_MONTHS } from "@/lib/hijri";
 
 /**
  * Hadith of the day from Sahih al-Bukhari (every hadith in it is sahih).
@@ -36,21 +37,6 @@ export type DailyHadith = Hadith & {
   hijri: { day: number; month: number; year: number; monthEn: string; monthUr: string };
   theme: { en: string; ur: string };
 };
-
-const HIJRI_MONTHS: [en: string, ur: string][] = [
-  ["Muharram", "محرم"],
-  ["Safar", "صفر"],
-  ["Rabi al-Awwal", "ربیع الاول"],
-  ["Rabi al-Thani", "ربیع الثانی"],
-  ["Jumada al-Ula", "جمادی الاولیٰ"],
-  ["Jumada al-Thaniyah", "جمادی الثانیہ"],
-  ["Rajab", "رجب"],
-  ["Sha'ban", "شعبان"],
-  ["Ramadan", "رمضان"],
-  ["Shawwal", "شوال"],
-  ["Dhul Qa'dah", "ذوالقعدہ"],
-  ["Dhul Hijjah", "ذوالحجہ"],
-];
 
 type Theme = { en: string; ur: string; sections: number[] };
 
