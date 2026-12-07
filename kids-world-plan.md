@@ -1,84 +1,176 @@
-# Kids World ("Noor World"): plan for review
+# Noor World (نور کی دنیا): detailed plan, v2
 
-Status: plan only, nothing built yet. Please read, change what you want, then we build.
+Status: plan for review. Nothing is built yet.
 
-## The idea
+## 1. The story
 
-A separate, magical part of the App at `/kids`. A child opens it and feels they have stepped into a new world:
-a calm night sky, a glowing crescent, and floating glass islands. Each island is one thing a Muslim child should
-know. They travel from island to island, listen, tap, answer small questions and collect stars.
+The whole world is built on one ayah:
 
-Look: the App's neumorphism (soft raised buttons) plus glassmorphism (frosted glass islands), with brighter
-colours than the adult App: night blue, lantern gold, soft teal and rose. Big rounded buttons, large text, Urdu
-first with English, recitation audio on everything. All illustrations are original SVG/CSS (crescent, stars,
-lanterns, gardens, rivers, a mosque silhouette).
+> Quran 14:1: a Book revealed "that you might bring mankind out of darknesses into the light".
+> (Also 2:257: Allah brings the believers "out of darknesses into the light".)
 
-## Rules we keep (non-negotiable)
+The child arrives in darkness: a quiet, dim place with one small lamp and a great closed door. They open the
+door, the light of Islam pours in, the darkness lifts and a beautiful world appears at dawn. Every lesson the
+child finishes adds more noor (light) to the world. When every island is lit, the sun rises fully over Noor
+World. The child does not just read that Islam is light: they watch their own world fill with it.
 
-1. **No AI religious text.** Every ayah comes from Quran Foundation, every hadith from the Hadith API, shown
-   unaltered with its reference. We only write UI words ("Tap to listen", "Well done!") and quiz questions whose
-   answers are the source text itself.
-2. **Simple explanations for children are written by people.** If you want a short child-friendly explanation
-   under an ayah, the team or a scholar writes it, and we show it labelled "Explained by ...". Until then the
-   island shows the ayah, its Urdu translation and word-by-word meanings.
-3. **No pictures of any prophet, angel or person's face**, and no depiction of Allah. Prophets appear as names in
-   calligraphy cards only.
-4. **No music.** Sounds are only Quran recitation and soft UI clicks.
-5. **No data from children.** No forms, no sign-up, no names, nothing sent to a server. Stars and progress stay on
-   the device (`dio:v1:kids-*`), and "Clear my data" in Settings removes them. (BuildGood rule: no data from minors.)
-6. **Hope before fear.** Jannah is shown with joy. The warning about Jahannam is gentle and short, always paired
-   with Allah's mercy and forgiveness, so children are motivated, not frightened.
+The Quran text of 14:1 and 2:257 is shown and recited from the source, with its Urdu translation. The darkness
+is abstract (night, haze, shadows); no people are shown.
 
-## The islands (each reference is checked against the source before it goes in)
+## 2. The journey, screen by screen
 
-| # | Island | What the child learns | Sources (by reference) |
+```
+Gate of Noor  ──►  Dawn reveal  ──►  World map  ──►  Island  ──►  Lesson cards  ──►  Noor collected
+ (entrance)        (14:1 recited)    (12 islands)    (landmark)   (listen, words,    (the island's lantern
+                                                                   quiz)              lights up on the map)
+```
+
+### 2.1 Gate of Noor (entrance): about 8 seconds, the "wow" moment
+
+| Beat | What the child sees | How it is made |
+| --- | --- | --- |
+| 1. Darkness | Deep indigo, slow drifting dust, one small flickering lamp beside a tall carved door of wood and brass with an Islamic star (girih) pattern. A soft glow on the handle: "Tap the door / دروازہ کھولیں". | Skeuomorphism: wood grain, brass bevels, real-feeling shadows, all SVG/CSS. |
+| 2. The door opens | The handle turns, the two doors swing open in 3D, a thin line of gold light becomes a flood. | Spatial UI: CSS 3D (perspective, rotateY). Liquid glass light rays (conic gradients, blur, glints). |
+| 3. Light fills the world | Rays sweep out, the dust turns into stars, the darkness lifts upward like a curtain, and a dawn valley appears below, in depth. | Four parallax layers (sky, far hills, islands, foreground) that move with the pointer or tilt. |
+| 4. The ayah | A glass plaque rises with 14:1 in Quran script, recited by Mishary al-Afasy, with the Urdu translation. Button: "Enter Noor World / نور کی دنیا میں داخل ہوں". | The tap on the door counts as the user gesture, so the recitation may play. |
+| 5. Into the world | The camera glides down into the world map. | View transition and transform (scale and translate only). |
+
+- First visit: the full scene. Later visits: a short 1-second version, plus "Open the door again" on the map.
+- A "Skip" button is always visible. With reduced motion turned on, the scene is a gentle crossfade.
+
+### 2.2 World map: rich, alive, but calm
+
+- One floating valley at dawn with 12 islands joined by a glowing path in journey order. Each island has its own
+  clay-style landmark (a lantern tower, a palace of five pillars, a mountain path, a garden, a lighthouse...).
+- **Siraj the Lantern** (a small glowing lantern, no face) floats beside the next island to visit and bobs
+  gently to guide the child.
+- **Noor meter** at the top: a crescent that fills with gold as islands are finished. Unvisited islands sit in
+  soft haze; finished ones glow, their lanterns lit, and the haze above them clears.
+- Pinch or drag to look around on touch screens. Every island is also a big labelled button, so the map works
+  with taps, keyboard and screen readers.
+- When all islands are lit: sunrise over the valley, gold sparkles and "ماشاءاللہ! Your world is full of noor".
+
+### 2.3 Inside an island: very simple, one thing at a time
+
+Every island uses the same four cards, with big swipe or Next buttons:
+
+1. **Listen / سنیں**: the landmark, the island's ayah or hadith in large text, one big play button, and the Urdu
+   translation (English on toggle).
+2. **Words / الفاظ**: tap any Arabic word to hear it and see its Urdu meaning (word-by-word data from Quran
+   Foundation, already in the App).
+3. **Remember / یاد کریں**: 2 or 3 playful questions (section 5).
+4. **Noor collected / نور مل گیا**: a clay star flies up into the Noor meter and the island lights up.
+
+**For parents** is a closed drawer on the Listen card with the full tafsir (Ibn Kathir, Urdu) to read with the
+child.
+
+## 3. Design language: every style has one job
+
+| Style | Where | Why |
+| --- | --- | --- |
+| Skeuomorphism | The Gate of Noor door, lamps, the brass Noor meter, the Quran book on Quran Garden | Feels real and precious: you are holding something special. |
+| Liquid glass | Light rays, the ayah plaques, the top bar, the lesson card frames | Light passing through glass is the visual form of noor. |
+| Spatial UI | Parallax depth on the map, 3D door, camera moves between map and island | Makes it a world you step into, not a page you read. |
+| Maximalism (controlled) | The world map only: stars, lanterns, rivers, gardens, small moving details | Rich enough to explore again and again. |
+| Claymorphism | Island landmarks, stars, badges, the big child buttons | Soft, friendly, touchable shapes children love. |
+| Minimalism | Every lesson card | One idea per screen, big text, lots of space: easy for a 6-year-old. |
+| Neo-brutalism | Quiz answers and feedback: thick borders, bold blocks, chunky shadows, "Correct!" | Clear, energetic game feedback. |
+
+Colours: night indigo `#0B1026` to dawn violet, noor gold `#F5C451`, soft teal `#3CC6B4`, rose `#F39BB0`, clay
+pastels. Fonts: the App's Quran fonts for Arabic, Noto Nastaliq Urdu at larger sizes, a rounded display face for
+English titles.
+
+## 4. The islands (every reference is checked against the source before it goes in)
+
+| # | Island and landmark | What the child learns | Sources |
 | --- | --- | --- | --- |
-| 1 | **Why are we here?** / ہم دنیا میں کیوں آئے؟ | We were created to worship Allah | Quran 51:56 |
-| 2 | **Be a help to people** / لوگوں کے کام آنا | Good words and kindness to others | Quran 2:83, 49:13; Sahih al-Bukhari 13 (wish for your brother what you wish for yourself) |
-| 3 | **Our Prophets** / ہمارے انبیاء | The prophets named in the Quran, as name cards | Quran 6:83–86, 4:163 (lists of prophets) |
-| 4 | **The Last Prophet ﷺ** / آخری نبی ﷺ | Muhammad ﷺ is the last prophet, a mercy to the worlds | Quran 33:40, 21:107 |
-| 5 | **Learn the Quran** / قرآن سیکھیں | Al-Fatiha and the last 10 short surahs: listen, word-by-word highlight, repeat each ayah, then recite along | Quran text, word meanings and Mishary al-Afasy recitation with word timings (already in the App) |
-| 6 | **The Garden of Jannah** / جنت کا باغ | What Allah has promised the good | Quran 3:133, 47:15, 98:7–8 |
-| 7 | **The Warning** / خبردار | Protect yourself and your family from the Fire, and turn to Allah | Quran 66:6, then 39:53 (do not despair of Allah's mercy) |
-| 8 | **My little duas** / میری چھوٹی دعائیں | Duas for sleeping, eating and waking | From Sahih al-Bukhari, numbers to be confirmed from the API |
+| 0 | **Gate of Noor**: the door | From darkness into light | Quran 14:1, 2:257 |
+| 1 | **Allah is One** / اللہ ایک ہے: a star-filled dome | Who Allah is | Quran 112:1–4 (Surah Al-Ikhlas) |
+| 2 | **Why are we here?** / ہم کیوں آئے؟: the lantern tower | We were created to worship Allah | Quran 51:56 |
+| 3 | **Five Pillars Palace** / اسلام کے پانچ ستون: five clay pillars | The five pillars, in the order of the hadith | Sahih al-Bukhari 8 |
+| 4 | **Garden of Iman** / ایمان کا باغ: six trees | What faith is (hadith of Jibreel) | Sahih al-Bukhari 50 |
+| 5 | **Prophets' Mountain** / انبیاء کا پہاڑ: name tablets on a path | The prophets named in the Quran | Quran 6:83–86, 4:163 |
+| 6 | **The Last Prophet ﷺ** / آخری نبی ﷺ: a green dome on a hill | Muhammad ﷺ is the last prophet, a mercy, of great character | Quran 33:40, 21:107, 68:4 |
+| 7 | **Kindness Village** / نیکی کی بستی: houses with open doors | Good words and helping people | Quran 2:83, 49:13; Sahih al-Bukhari 13 |
+| 8 | **Quran Garden** / قرآن کا باغ: a glowing open book | Al-Fatiha and the last 10 surahs (105–114) | Quran text, word meanings, recitation with word timings |
+| 9 | **Gardens of Jannah** / جنت کے باغ: rivers, fruit trees | What Allah promises the good | Quran 3:133, 47:15, 98:7–8 |
+| 10 | **Lighthouse of Warning** / خبرداری کا مینار | Protect yourself and family from the Fire, and never lose hope in Allah's mercy | Quran 66:6, then 39:53 |
+| 11 | **Dua Tent** / دعاؤں کا خیمہ | Duas for sleeping, waking and eating | Sahih al-Bukhari (numbers chosen with you) |
 
-### Inside an island
+**Quran Garden** is the biggest island: a list of surahs with progress rings, and a player that highlights each
+word as it is recited, repeats an ayah 1, 3 or 5 times, has a slower speed and a "Your turn" pause to recite
+along. A parent can tick "memorised". All of this is saved on the device.
 
-1. A big title card and an "Listen" button (recitation of the ayah).
-2. The ayah in large Quran script, then its Urdu translation (English on toggle).
-3. Word-by-word: tap any Arabic word to hear it and see its Urdu meaning.
-4. "For parents": the full tafsir (Ibn Kathir, Urdu) in a closed section, for a parent to read with the child.
-5. A tiny quiz (2–3 questions) such as "Listen and choose the right ayah" or "Which surah is this?".
-   Every answer is source text, never AI text.
-6. A star when finished. Stars light up the island on the map.
+**Later (phase 2, needs scholar-written steps):** Wudu steps, Salah steps, good manners, the 99 Names for kids.
 
-## Learn the Quran (the biggest island)
+## 5. Quizzes: every answer is source text
 
-- Short surahs list with progress rings.
-- Player: plays one ayah, highlights each word as it is recited (we already have word timings), repeats 1/3/5
-  times, slower or normal speed, then "Your turn" (a pause for the child to recite).
-- A "memorised" tick the parent can set. All saved on the device.
+- **Listen and choose**: hear an ayah, pick its text from three.
+- **Complete the ayah**: one word is missing; pick it from word tiles (words from Quran Foundation).
+- **Put them in order**: the five pillars or the six articles of faith, in the order the hadith gives.
+- **Find the name**: tap the prophet's name you hear.
 
-## Screens and components
+No timers, no losing lives, no leaderboards. A wrong answer gets a gentle "Try again" and the right answer is
+then shown.
 
-- `app/(kids)/kids/page.tsx`: the world map (islands on a night sky, parallax stars, respects reduced motion).
-- `app/(kids)/kids/[island]/page.tsx`: one island.
-- `app/(kids)/kids/quran/[surah]/page.tsx`: the surah player.
-- `components/kids/`: `WorldMap`, `Island`, `StarMeter`, `KidsAyah`, `WordTap`, `KidsQuiz`, `SurahPlayer`,
-  `ProphetCard`, `ParentsCorner`.
-- `lib/kids.ts`: island list (titles and references only) and on-device progress.
-- Its own simple layout (no adult sidebar), a big "Back to the map" button, and a "Grown-ups" link back to the
-  main App.
+## 6. Islamic guidelines (non-negotiable)
 
-## Build order (2–3 days)
+1. No AI-written religious text. Ayat from Quran Foundation, hadith from the Hadith API, shown unaltered with
+   references. We write only interface words and quiz prompts.
+2. Simple explanations for children are written by people (the team or a scholar) and labelled with who wrote
+   them. Until then, each island shows the ayah or hadith with its translation and word meanings.
+3. No pictures of any prophet, companion, angel or human face, and no depiction of Allah. Prophets appear only as
+   calligraphy name tablets. Siraj the Lantern has no face.
+4. No music. Sounds are only Quran recitation (plus gentle vibration on phones for taps).
+5. Hope before fear. Jannah is joyful. The warning is short and gentle, and always followed by 39:53 (Allah's
+   mercy).
+6. No data from children: no names, no forms, no accounts, nothing sent. Progress lives on the device
+   (`dio:v1:kids-progress`), and Settings → "Clear my data" removes it.
 
-1. Day 1: world map, island page, ayah + word-tap + listen, islands 1–4, on-device stars.
-2. Day 2: Learn the Quran player (word highlight, repeat, your turn), islands 5–7.
-3. Day 3: quizzes, duas island, polish (animations, sounds, mobile, accessibility), testing.
+## 7. Easy for children
 
-## Questions for you
+- Touch targets at least 56 px. Big text: Quran 1.6 times and Urdu 1.3 times the adult size.
+- One action per screen, icons with words, Urdu first with English underneath.
+- Always a big "Back to the map" button; nothing deeper than 2 taps from the map.
+- Works offline once visited (later, with the PWA); fast on low-cost phones.
 
-1. Name: "Noor World" / "نور کی دنیا", or something else?
-2. Who can write short child-friendly explanations (rule 2), or do we launch with ayat + translation only?
-3. Any island to add or drop? (Ideas: Salah steps, wudu steps, the 5 pillars, good manners.)
-4. Which duas for island 8? We will show them only from Sahih al-Bukhari.
+## 8. How it is built
+
+- **Routes**: a separate route group with its own layout and no adult sidebar.
+  - `app/(kids)/kids/page.tsx`: the Gate of Noor, then the map.
+  - `app/(kids)/kids/[island]/page.tsx`: one island.
+  - `app/(kids)/kids/quran/[surah]/page.tsx`: the surah player.
+  - A small "Grown-ups" link goes back to the main App.
+- **Data**: `lib/kids/islands.ts` holds ids, Urdu and English titles, colours, landmark, source references and
+  quiz definitions (references only, no religious text). The server fetches the text with the existing
+  `getVerses` and `getHadith` (cached as before).
+- **Components** (`components/kids/`):
+  - Scene: `NoorGate`, `DawnReveal`, `WorldMap`, `IslandLandmark` (one SVG per island).
+  - Map and progress: `Siraj`, `NoorMeter`.
+  - Lessons and games: `LessonCards`, `KidsAyah`, `WordTap`, `Quiz*`, `SurahPlayer`, `ParentsDrawer`.
+- **Animation**: CSS 3D transforms, keyframes, the Web Animations API and the View Transitions the App already
+  uses. No new library. Only `transform` and `opacity` are animated, so it stays smooth. Reduced motion is
+  respected everywhere.
+- **Art**: original inline SVG and CSS gradients, no image files to download.
+- **Budget**: the first screen paints in under 2.5 s on a mid-range phone; kids JavaScript under about 120 KB
+  gzipped; each island loads when it is opened.
+- **Accessibility**: every scene has a text description, focus is always visible, AA contrast, and Urdu is
+  correctly set right to left. The current security headers (CSP) already allow everything this needs.
+
+## 9. Schedule (deadline Mon 14 Dec, 9:59 AM)
+
+| Day | Work |
+| --- | --- |
+| Wed 9 Dec | Gate of Noor and dawn reveal, world map with Noor meter and Siraj, on-device progress, island template with its 4 cards, islands 1, 2 and 7 |
+| Thu 10 Dec | Quran Garden player, islands 3–6 and 9–11, quizzes |
+| Fri 11 Dec | Polish: timing of every animation, mobile and tablet, accessibility, speed; parents drawer; full test |
+| Sat 12 – Sun 13 Dec | Whole-App testing with consenting testers, demo video (Noor World as the highlight), submission |
+
+If time runs short, phase-2 islands stay out and islands 3–6 keep their quiz to one question each; the Gate of
+Noor, the map and Quran Garden are never cut.
+
+## 10. Questions for you
+
+1. Name: "Noor World / نور کی دنیا"? (Or "Noor Nagri / نور نگری", or your idea.)
+2. Who can write short child-friendly explanations (rule 2)? If no one, we launch with ayat and translations.
+3. Which duas for the Dua Tent? (We will show only ones from Sahih al-Bukhari.)
