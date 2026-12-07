@@ -310,4 +310,4 @@ Daily merge around **9 PM PKT**.
 
 ## 12. Credits and disclosure (event rule)
 
-`CREDITS.md` will list: Claude Code and Replit Agent (which modules each built), Next.js, Tailwind, Supabase, Quran Foundation APIs, Tarteel QUL, fonts, audio sources, and the alim's review (with his permission).
+`CREDITS.md` will list: Claude Code and Replit Agent (which modules each built), Next.js, Tailwind, Supabase, Quran Foundation APIs, Tarteel QUL, the open Hadith API by Fawaz Ahmed (Sahih al-Bukhari in Arabic, Urdu and English; Muhsin Khan English; the Urdu translator is not named by the source), fonts, audio sources, and the alim's review (with his permission).

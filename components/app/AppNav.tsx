@@ -9,6 +9,7 @@ import {
   GearSixIcon,
   HouseIcon,
   MoonStarsIcon,
+  ScrollIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/Logo";
@@ -83,6 +84,17 @@ function SidebarView({ pathname }: { pathname: string }) {
 
       <div className="space-y-3">
         <Link
+          href="/hadith"
+          aria-current={pathname === "/hadith" ? "page" : undefined}
+          className={cn(
+            "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-sm font-semibold transition-colors",
+            pathname === "/hadith" ? "neu-raised-sm text-text" : "text-muted hover:bg-raised hover:text-text",
+          )}
+        >
+          <ScrollIcon size={20} weight="light" aria-hidden />
+          Hadith of the day
+        </Link>
+        <Link
           href="/settings"
           aria-current={pathname === "/settings" ? "page" : undefined}
           className={cn(
@@ -108,13 +120,22 @@ export function MobileTopBar() {
         <Link href="/" aria-label="Deen o Ibadat, back to the start page" className="rounded-full">
           <Logo />
         </Link>
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted"
-        >
-          <GearSixIcon size={22} weight="light" aria-hidden />
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/hadith"
+            aria-label="Hadith of the day"
+            className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted"
+          >
+            <ScrollIcon size={22} weight="light" aria-hidden />
+          </Link>
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted"
+          >
+            <GearSixIcon size={22} weight="light" aria-hidden />
+          </Link>
+        </div>
       </div>
     </header>
   );

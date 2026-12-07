@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import {
   ArrowRightIcon,
@@ -7,12 +8,16 @@ import {
   ForkKnifeIcon,
   HeadphonesIcon,
   MoonStarsIcon,
+  ScrollIcon,
 } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
+import { HadithCard } from "@/components/hadith/HadithCard";
+import { HadithStreak } from "@/components/hadith/HadithStreak";
 import { AyahBlock } from "@/components/quran/AyahBlock";
 import { Button } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { describeJuz, getChapters, getJuzs } from "@/lib/quran/structure";
+import { getDailyHadith } from "@/lib/hadith";
 import { getVerse } from "@/lib/quran/verses";
 
 export const metadata = { title: "Home" };
@@ -100,7 +105,7 @@ export default async function DashboardPage() {
         {/* 30 nights (progress tracking arrives with the Tonight page) */}
         <section aria-labelledby="nights-title" className="neu-raised p-6">
           <h2 id="nights-title" className="text-lg font-semibold">Your 30 nights</h2>
-          <p className="mt-1 text-sm text-muted">No streaks, no pressure. Catch up whenever you return.</p>
+          <p className="mt-1 text-sm text-muted">No pressure. Catch up whenever you return.</p>
           <ol className="mt-5 grid grid-cols-6 gap-2.5" aria-label="Nights of Ramadan">
             {Array.from({ length: 30 }, (_, i) => (
               <li key={i}>
@@ -125,15 +130,47 @@ export default async function DashboardPage() {
           </section>
         )}
 
+        {/* Daily hadith streak */}
+        <section aria-labelledby="streak-title" className="neu-raised content-start p-6">
+          <h2 id="streak-title" className="text-lg font-semibold">
+            Hadith streak
+          </h2>
+          <HadithStreak compact className="mt-4" />
+          <Button href="/hadith" variant="gold" className="mt-5 w-full rounded-full">
+            Read today&apos;s hadith
+            <ArrowRightIcon size={16} weight="bold" aria-hidden />
+          </Button>
+        </section>
+
+        {/* Hadith of the day */}
+        <section aria-label="Hadith of the day" className="lg:col-span-2">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Hadith of the day</p>
+            <Link href="/hadith" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
+              Read in full <ArrowRightIcon size={14} weight="bold" aria-hidden />
+            </Link>
+          </div>
+          <Suspense fallback={<div className="neu-raised h-72 motion-safe:animate-pulse" aria-label="Loading hadith" />}>
+            <DashboardHadith />
+          </Suspense>
+        </section>
+
         {/* Quick links */}
         <section aria-label="More" className="grid content-start gap-4">
           <QuickLink href="/quran" title="Read the Quran" text="Choose your mushaf layout" Icon={BookOpenTextIcon} />
           <QuickLink href="/iftar" title="Iftar Table" text="Share iftar with your community" Icon={ForkKnifeIcon} />
           <QuickLink href="/ask" title="Ask a Teacher" text="Volunteer teachers answer" Icon={ChatsCircleIcon} />
+          <QuickLink href="/hadith" title="Hadith of the day" text="Sahih al-Bukhari, Urdu and English" Icon={ScrollIcon} />
         </section>
       </div>
     </PageTransition>
   );
+}
+
+async function DashboardHadith() {
+  const hadith = await getDailyHadith().catch(() => null);
+  if (!hadith) return <p className="neu-inset p-6 text-sm text-muted">Today&apos;s hadith could not be loaded.</p>;
+  return <HadithCard hadith={hadith} compact />;
 }
 
 function QuickLink({
