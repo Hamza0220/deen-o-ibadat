@@ -240,7 +240,17 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
                       </p>
                     </div>
                     <p className="mt-1 text-xs text-muted">
-                      {chapter?.translatedName} · ayat {range}
+                      {chapter?.translatedNameUr ? (
+                        <>
+                          <span data-tr-lang="ur" lang="ur" dir="rtl">
+                            {chapter.translatedNameUr}
+                          </span>
+                          <span data-tr-lang="en">{chapter.translatedName}</span>
+                        </>
+                      ) : (
+                        chapter?.translatedName
+                      )}{" "}
+                      · ayat {range}
                       {range?.startsWith("1-") ? " · begins tonight" : ""}
                     </p>
                     {note && (

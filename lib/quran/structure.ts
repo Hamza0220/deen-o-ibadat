@@ -9,6 +9,8 @@ export type Chapter = {
   nameSimple: string;
   nameArabic: string;
   translatedName: string;
+  /** Meaning of the name in Urdu (Quran Foundation), "" if the API has none */
+  translatedNameUr: string;
   versesCount: number;
   revelationPlace: string;
   /** True when a bismillah is shown before ayah 1 (false for Al-Fatihah and At-Tawbah). */
@@ -43,12 +45,22 @@ type ApiJuz = {
 export async function getChapters(): Promise<Chapter[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
-  const data = await quranGet<{ chapters: ApiChapter[] }>("/chapters", { language: "en" });
+  const [data, urdu] = await Promise.all([
+    quranGet<{ chapters: ApiChapter[] }>("/chapters", { language: "en" }),
+    quranGet<{ chapters: ApiChapter[] }>("/chapters", { language: "ur" }).catch(() => ({ chapters: [] })),
+  ]);
+  // The API falls back to English when it has no Urdu name, so only keep real Urdu.
+  const urduNames = new Map(
+    urdu.chapters
+      .filter((c) => c.translated_name?.name && /[؀-ۿ]/.test(c.translated_name.name))
+      .map((c) => [c.id, c.translated_name!.name]),
+  );
   return data.chapters.map((c) => ({
     id: c.id,
     nameSimple: c.name_simple,
     nameArabic: c.name_arabic,
     translatedName: c.translated_name?.name ?? "",
+    translatedNameUr: urduNames.get(c.id) ?? "",
     versesCount: c.verses_count,
     revelationPlace: c.revelation_place,
     bismillahPre: c.bismillah_pre,

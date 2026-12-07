@@ -50,7 +50,17 @@ async function SurahList({ params }: { params: Promise<{ layout: string }> }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{c.nameSimple}</span>
                   <span className="block truncate text-xs text-muted">
-                    {c.translatedName} · {c.versesCount} ayat · page {page}
+                    {c.translatedNameUr ? (
+                      <>
+                        <span data-tr-lang="ur" lang="ur" dir="rtl">
+                          {c.translatedNameUr}
+                        </span>
+                        <span data-tr-lang="en">{c.translatedName}</span>
+                      </>
+                    ) : (
+                      c.translatedName
+                    )}{" "}
+                    · {c.versesCount} ayat · page {page}
                   </span>
                 </span>
                 <span lang="ar" dir="rtl" translate="no" className="quran-text text-base leading-none text-text">
