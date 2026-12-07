@@ -929,3 +929,12 @@ body {
     transition: color 160ms ease, text-shadow 160ms ease;
   }
 }
+
+/* ﷺ drawn in the Naskh Quran face at text size; the Nastaliq ligature is very tall (components/kids/Salawat.tsx) */
+@layer components {
+  .salawat {
+    font-family: var(--nf-quran), "Amiri Quran", serif;
+    font-size: 0.95em;
+    line-height: 1;
+  }
+}

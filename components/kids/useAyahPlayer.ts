@@ -88,3 +88,52 @@ export function useAyahPlayer(audio: KidsAudio | null) {
 
   return { available: audio !== null, playing, activeWord, play, playWord, toggle, stop: finish };
 }
+
+/**
+ * One shared player for short clips from different files: the Urdu translation voice, or one opening letter
+ * from a recitation. `play(id, url, fromMs, untilMs)` starts a clip; `playingId` says which clip is playing.
+ */
+export function useClipPlayer() {
+  const element = useRef<HTMLAudioElement | null>(null);
+  const timer = useRef(0);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(timer.current);
+      element.current?.pause();
+    };
+  }, []);
+
+  function stop() {
+    window.clearTimeout(timer.current);
+    element.current?.pause();
+    setPlayingId(null);
+  }
+
+  function play(id: string, url: string, fromMs = 0, untilMs: number | null = null) {
+    if (!element.current) {
+      element.current = new Audio();
+      element.current.preload = "auto";
+      element.current.addEventListener("ended", () => setPlayingId(null));
+    }
+    const el = element.current;
+    window.clearTimeout(timer.current);
+    if (el.src !== url) el.src = url;
+    el.currentTime = fromMs / 1000;
+    setPlayingId(id);
+    el.play().then(
+      () => {
+        if (untilMs !== null) timer.current = window.setTimeout(stop, untilMs - fromMs);
+      },
+      () => setPlayingId(null),
+    );
+  }
+
+  function toggle(id: string, url: string, fromMs = 0, untilMs: number | null = null) {
+    if (playingId === id) stop();
+    else play(id, url, fromMs, untilMs);
+  }
+
+  return { playingId, play, toggle, stop };
+}

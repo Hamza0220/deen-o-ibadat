@@ -1,53 +1,49 @@
 import "server-only";
-import { getHadith } from "@/lib/hadith";
 import { getRecitationRange, type WordTiming } from "@/lib/quran/recitation";
 import { getVerse, TRANSLATIONS } from "@/lib/quran/verses";
 import { getVerseWords } from "@/lib/quran/words";
-import { ISLANDS, type Island } from "./islands";
+import { NOORANI_AYAT, SINGLE_LETTER_AYAT, type Stage } from "./stages";
 
 /**
- * Everything one island needs, gathered from the existing sources: ayah text
- * and translations and word meanings (Quran Foundation), recitation with word
- * timings (Mishary al-Afasy), and hadith (Hadith API). Nothing is written,
- * shortened or changed here: quiz answers are the source words themselves.
+ * Everything one stage needs, gathered from the existing sources: ayah text, translations and word meanings
+ * (Quran Foundation), recitation with word timings (Mishary al-Afasy), and the Urdu translation read aloud
+ * by Shamshad Ali Khan (everyayah.com). Nothing is written, shortened or changed here: quiz answers are the
+ * source words themselves.
  */
 
 export type KidsWord = { position: number; text: string; ur: string; en: string };
 export type KidsAudio = { url: string; timings: WordTiming[] };
 
 export type KidsAyah = {
-  kind: "ayah";
   key: string;
   words: KidsWord[];
   urdu: string;
   english: string;
   audio: KidsAudio | null;
+  /** The Urdu translation read aloud (a human voice, never text-to-speech) */
+  urduAudio: string;
 };
 
-export type KidsHadith = {
-  kind: "hadith";
-  collection: string;
-  number: number;
-  arabic: string;
-  urdu: string;
-  english: string;
-  url: string;
-};
+/** One group of opening letters, e.g. "الٓمٓ", with the reciter's voice for just that word */
+export type NooraniWord = { key: string; text: string; letters: string[]; audio: KidsAudio | null };
 
-export type KidsSource = KidsAyah | KidsHadith;
+export type CompleteQuiz = { kind: "complete"; key: string; words: KidsWord[]; missing: number; options: KidsWord[] };
+export type LetterQuiz = { kind: "letter"; key: string; audio: KidsAudio; answer: string; options: string[] };
 
-/** Ids and names of islands, for the "which island is this ayah from?" quiz. */
-export type IslandChoice = { id: string; en: string; ur: string; landmark: Island["landmark"]; hue: string };
-
-export type KidsQuiz =
-  | { kind: "complete"; key: string; words: KidsWord[]; missing: number; options: KidsWord[] }
-  | { kind: "which-island"; audio: KidsAudio; key: string; answer: string; options: IslandChoice[] };
-
-export type IslandContent = { sources: KidsSource[]; quiz: KidsQuiz[] };
+export type StageContent =
+  | { kind: "ayat"; ayat: KidsAyah[]; quiz: CompleteQuiz | null }
+  | { kind: "letters"; noorani: NooraniWord[]; quiz: LetterQuiz | null };
 
 export const TRANSLATION_NAMES = { ur: TRANSLATIONS.ur.name, en: TRANSLATIONS.en.name } as const;
+export const URDU_VOICE = { name: "Shamshad Ali Khan", source: "everyayah.com" } as const;
 
-/** One ayah ready for children: its words in order, both translations and its recitation. */
+/** Urdu translation audio, one file per ayah: SSSAAA.mp3 */
+function urduAudioUrl(key: string): string {
+  const [surah, ayah] = key.split(":").map((n) => n.padStart(3, "0"));
+  return `https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/${surah}${ayah}.mp3`;
+}
+
+/** One ayah ready for children: its words in order, both translations, its recitation and the Urdu voice. */
 export async function getKidsAyah(key: string): Promise<KidsAyah> {
   const [verse, meanings, recitation] = await Promise.all([
     getVerse(key),
@@ -66,24 +62,16 @@ export async function getKidsAyah(key: string): Promise<KidsAyah> {
   }));
   const recited = recitation[0];
   return {
-    kind: "ayah",
     key,
     words,
     urdu: verse.urdu,
     english: verse.translation,
     audio: recited ? { url: recited.url, timings: recited.words } : null,
+    urduAudio: urduAudioUrl(key),
   };
 }
 
-async function getKidsHadith(n: number): Promise<KidsHadith> {
-  const h = await getHadith("bukhari", n);
-  return { kind: "hadith", collection: h.collection, number: h.number, arabic: h.arabic, urdu: h.urdu, english: h.english, url: h.url };
-}
-
-/**
- * A stable number from a string (FNV-1a with a final mix), so a quiz looks the same on every visit while the
- * right answer still lands in a different place from one quiz to the next.
- */
+/** A stable number from a string (FNV-1a with a final mix), so a quiz looks the same on every visit. */
 function seed(text: string): number {
   let h = 0x811c9dc5;
   for (const ch of text) {
@@ -104,20 +92,16 @@ function placeAnswer<T>(answer: T, others: T[], by: number): T[] {
   return [...others.slice(0, slot), answer, ...others.slice(slot)];
 }
 
-function rotate<T>(items: T[], by: number): T[] {
-  const k = items.length ? by % items.length : 0;
-  return [...items.slice(k), ...items.slice(0, k)];
-}
-
 /** "Complete the ayah": hide the longest word and offer it with two other words of the same ayah. */
-function completeQuiz(ayah: KidsAyah): KidsQuiz | null {
+function completeQuiz(ayah: KidsAyah): CompleteQuiz | null {
   const words = ayah.words;
   if (words.length < 3) return null;
   const missing = [...words].sort((a, b) => b.text.length - a.text.length)[0];
   const others = words.filter((w) => w.text !== missing.text);
   const distinct = others.filter((w, i) => others.findIndex((o) => o.text === w.text) === i);
   if (distinct.length < 2) return null;
-  const picks = rotate(distinct, seed(ayah.key)).slice(0, 2);
+  const start = seed(ayah.key) % distinct.length;
+  const picks = [...distinct.slice(start), ...distinct.slice(0, start)].slice(0, 2);
   return {
     kind: "complete",
     key: ayah.key,
@@ -127,31 +111,40 @@ function completeQuiz(ayah: KidsAyah): KidsQuiz | null {
   };
 }
 
-/** "Which island is this from?": hear the ayah, choose between this island and two others. */
-function whichIslandQuiz(island: Island, ayah: KidsAyah): KidsQuiz | null {
-  if (!ayah.audio) return null;
-  const others = ISLANDS.filter((i) => i.ready && i.id !== island.id);
-  if (others.length < 2) return null;
-  const choice = (i: Island): IslandChoice => ({ id: i.id, en: i.en, ur: i.ur, landmark: i.landmark, hue: i.hue });
-  const options = placeAnswer(choice(island), rotate(others, seed(island.id)).slice(0, 2).map(choice), seed(island.id + "q"));
+/** Arabic letters of a word, without its vowel and madd marks: "الٓمٓ" → ا ل م */
+const lettersOf = (text: string) => [...text].filter((ch) => /[ء-ي]/.test(ch));
+
+async function getNooraniWord(key: string): Promise<NooraniWord> {
+  const ayah = await getKidsAyah(key);
+  const first = ayah.words[0];
+  const timing = ayah.audio?.timings.find(([position]) => position === first.position);
   return {
-    kind: "which-island",
-    audio: ayah.audio,
-    key: ayah.key,
-    answer: island.id,
-    options,
+    key,
+    text: first.text,
+    letters: lettersOf(first.text),
+    audio: ayah.audio && timing ? { url: ayah.audio.url, timings: [timing] } : null,
   };
 }
 
-/** Sources and quiz of one island. A source that fails to load is left out, never faked. */
-export async function getIslandContent(island: Island): Promise<IslandContent> {
-  const settled = await Promise.allSettled(
-    island.sources.map((s) => (s.kind === "ayah" ? getKidsAyah(s.key) : getKidsHadith(s.n))),
-  );
-  const sources = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-  const practice = sources.find((s): s is KidsAyah => s.kind === "ayah" && s.key === island.practice);
-  const quiz = practice
-    ? [completeQuiz(practice), whichIslandQuiz(island, practice)].filter((q): q is KidsQuiz => q !== null)
-    : [];
-  return { sources, quiz };
+/** "Which letter did you hear?": the reciter says one single-letter opening (ص, ق or ن); the child picks it. */
+function letterQuiz(noorani: NooraniWord[]): LetterQuiz | null {
+  const singles = noorani.filter((w) => (SINGLE_LETTER_AYAT as readonly string[]).includes(w.key) && w.audio);
+  if (singles.length < 3) return null;
+  const pick = singles[seed("letters") % singles.length];
+  const answer = pick.letters[0];
+  const others = singles.filter((w) => w !== pick).map((w) => w.letters[0]);
+  return { kind: "letter", key: pick.key, audio: pick.audio!, answer, options: placeAnswer(answer, others, seed("letters-o")) };
+}
+
+/** Content of one stage. A source that fails to load is left out, never faked. */
+export async function getStageContent(stage: Stage): Promise<StageContent> {
+  if (stage.kind === "letters") {
+    const settled = await Promise.allSettled(NOORANI_AYAT.map(getNooraniWord));
+    const noorani = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    return { kind: "letters", noorani, quiz: letterQuiz(noorani) };
+  }
+  const settled = await Promise.allSettled(stage.ayat.map(getKidsAyah));
+  const ayat = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  const practice = ayat.find((a) => a.key === stage.practice);
+  return { kind: "ayat", ayat, quiz: practice ? completeQuiz(practice) : null };
 }

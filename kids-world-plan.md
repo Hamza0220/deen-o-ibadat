@@ -1,6 +1,46 @@
-# Noor World (نور کی دنیا): detailed plan, v2
+# Noor World (نور کی دنیا): detailed plan, v3
 
-Status: plan for review. Nothing is built yet.
+Status: v3 is built (8 Dec). Section 0 below is what the children see now; sections 1 to 10 are the v2 plan,
+kept for the story and design ideas. Where they differ, section 0 wins.
+
+## 0. What changed in v3 (built)
+
+Hamza asked for a world that starts from the very basics, helps children learn the Quran step by step, lets them
+hear the Urdu translation, and uses only short ayat. So the islands became **12 stages on one path**, and each
+stage opens only after the one before it is finished.
+
+- **Gate:** the door opens on Bismillah (1:1) instead of 14:1, because it is the first thing a child learns.
+  Buttons: "Listen" (Mishary al-Afasy) and "ترجمہ" (Urdu voice).
+- **Map:** a vertical path from night (top) to dawn (bottom). Each stage is a round clay medallion with a
+  Phosphor icon and its number: done (gold ring and a check), current (pulse ring, "Start here", Siraj the
+  lantern), locked (grey with a lock). A sticky glass bar holds the Noor meter (finished stages out of 12), the
+  door (watch the gate again) and the link for parents.
+- **Stages (every ayah is 9 words or fewer):**
+
+| # | Stage | Quran |
+| --- | --- | --- |
+| 1 | Bismillah | 1:1 |
+| 2 | Allah is One | 112:1–4 |
+| 3 | Arabic letters: all 29 letters with names, the 14 Noorani letters, and the opening letters of 10 surahs as recited | 38:1, 50:1, 68:1, 20:1, 36:1, 40:1, 2:1, 10:1, 27:1, 19:1 (first word only) |
+| 4 | Surah Al-Fatiha | 1:1–7 |
+| 5 | Why are we here? | 51:56 |
+| 6 | Our Prophet ﷺ | 21:107, 68:4 |
+| 7 | Be kind | 93:9, 93:10 |
+| 8 | Surah Al-Kawthar | 108:1–3 |
+| 9 | Surah Al-Asr | 103:1–3 |
+| 10 | Jannah | 88:10, 55:46 |
+| 11 | Surah An-Nas | 114:1–6 |
+| 12 | Surah Al-Falaq | 113:1–5 |
+
+- **Inside a stage:** one card per ayah (word highlight while it is recited, "تلاوت سنیں" and "ترجمہ سنیں"
+  buttons, Urdu and English text), then the words card, one question, and "Noor collected".
+  The letters stage has: the letters grid, the Noorani tiles, and "which letter did you hear?".
+- **Removed for now:** the hadith islands (five pillars, iman, kindness hadith), the prophets' mountain, the
+  warning lighthouse and the dua tent. They return only after a scholar picks the texts.
+- **Urdu voice:** Shamshad Ali Khan, streamed from everyayah.com (`media-src` allows it). Licence not yet
+  confirmed; credited on every card, in CREDITS.md and on /about.
+- **Needs a scholar's review:** the choice and order of stages, and the stage titles and one-line explanations
+  (interface text written by us, not religious text).
 
 ## 1. The story
 

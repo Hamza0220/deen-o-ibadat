@@ -20,7 +20,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' data: https://verses.quran.foundation",
-  "media-src 'self' https://verses.quran.com",
+  "media-src 'self' https://verses.quran.com https://everyayah.com",
   "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

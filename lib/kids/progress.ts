@@ -10,7 +10,7 @@ const CHANGE_EVENT = "dio-kids-progress-change";
 export type KidsProgress = {
   /** The child has opened the Gate of Noor at least once */
   gateOpened: boolean;
-  /** Ids of finished islands */
+  /** Ids of finished stages */
   done: string[];
 };
 
@@ -59,7 +59,7 @@ export function markGateOpened() {
   if (!now.gateOpened) save({ ...now, gateOpened: true });
 }
 
-export function markIslandDone(id: string) {
+export function markStageDone(id: string) {
   const now = readKidsProgress();
   if (!now.done.includes(id)) save({ ...now, gateOpened: true, done: [...now.done, id] });
 }

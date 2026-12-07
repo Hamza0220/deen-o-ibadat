@@ -68,6 +68,10 @@ export default function AboutPage() {
               <a href="https://sunnah.com">sunnah.com</a>.
             </li>
             <li>
+              <a href="https://everyayah.com">EveryAyah</a>: Urdu translation audio read by Shamshad Ali Khan, played in
+              Noor World so children can hear what an ayah means.
+            </li>
+            <li>
               <a href="https://qaf.ai">Qaf</a>: search across classical books of tafsir, hadith and fiqh. Passages are
               shown unaltered and untranslated.
             </li>

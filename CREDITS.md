@@ -10,6 +10,7 @@ This file matches the in-app page at `/about`. Keep the two in step.
 | [Quran Foundation](https://quran.foundation) (Quran.com) | Quran text, mushaf layouts and fonts, Urdu and English translations, tafsir, word-by-word meanings, ruku data, recitation audio | [Developer Terms](https://api-docs.quran.foundation/legal/developer-terms/). Served through the API, cached at most 7 days, never stored in this repository |
 | [Quranic Universal Library](https://qul.tarteel.ai) by Tarteel | Page and line layout of the IndoPak 13-line (Taj Company) mushaf, in `data/mushaf/indopak-13-taj.json` (word ids and line positions only, no Quran text) | Licence not yet confirmed on QUL; used with credit |
 | [Hadith API](https://github.com/fawazahmed0/hadith-api) by Fawaz Ahmed | Arabic, Urdu and English hadith with gradings, linked to [sunnah.com](https://sunnah.com) | Public domain (Unlicense) |
+| [EveryAyah](https://everyayah.com) | Urdu translation audio read by Shamshad Ali Khan, streamed in Noor World (the kids section) so children can hear the meaning | Licence not yet confirmed; used with credit, streamed and never stored |
 | [Qaf](https://qaf.ai) | Search across classical books of tafsir, hadith and fiqh, shown unaltered | Qaf terms |
 
 The exact translation, tafsir and reciter names are listed on the `/about` page, read from `lib/quran/verses.ts` and

@@ -1,88 +1,126 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  ArrowSquareOutIcon,
-  BooksIcon,
+  BookOpenTextIcon,
+  LockSimpleIcon,
   PauseIcon,
   PlayIcon,
   PuzzlePieceIcon,
   SpeakerHighIcon,
+  StarIcon,
+  TextAaIcon,
+  TranslateIcon,
 } from "@phosphor-icons/react";
-import type { IslandChoice, IslandContent, KidsAyah, KidsHadith, KidsQuiz, KidsSource } from "@/lib/kids/content";
-import type { Island } from "@/lib/kids/islands";
-import { markIslandDone } from "@/lib/kids/progress";
-import { Landmark } from "./Landmark";
+import type { CompleteQuiz, KidsAyah, LetterQuiz, NooraniWord, StageContent } from "@/lib/kids/content";
+import { markStageDone, readKidsProgress, serverKidsProgress, subscribeKidsProgress } from "@/lib/kids/progress";
+import { isUnlocked, LETTERS, NOORANI, STAGES, type Stage } from "@/lib/kids/stages";
 import type { GateCredits } from "./NoorGate";
-import { useAyahPlayer } from "./useAyahPlayer";
+import { useAyahPlayer, useClipPlayer } from "./useAyahPlayer";
 
 /**
- * The four kinds of card inside an island (kids-world-plan.md §2.3): Listen, Words, Remember (quiz) and
- * Noor collected. One idea per card, big buttons, Urdu first with English under it. All religious text comes
- * from the source unchanged; only the interface words are ours.
+ * The cards inside a stage, one idea per card: each short ayah (listen to the recitation, listen to the Urdu
+ * translation), then its words, one gentle question, and "Noor collected". The letters stage has the letters,
+ * the Noorani letters in the reciter's voice, and a listening question. All religious text comes from the
+ * source unchanged; only the interface words are ours.
  */
 
 type Card =
-  | { kind: "listen"; source: KidsSource }
+  | { kind: "ayah"; ayah: KidsAyah; index: number; count: number }
   | { kind: "words"; ayah: KidsAyah }
-  | { kind: "quiz"; quiz: KidsQuiz }
+  | { kind: "complete"; quiz: CompleteQuiz }
+  | { kind: "letters" }
+  | { kind: "noorani"; words: NooraniWord[] }
+  | { kind: "letter-quiz"; quiz: LetterQuiz }
   | { kind: "reward" };
 
-export type NextIsland = { id: string; en: string; ur: string } | null;
+export type NextStageInfo = { id: string; en: string; ur: string } | null;
 
-function buildCards(island: Island, content: IslandContent): Card[] {
-  const practice = content.sources.find((s): s is KidsAyah => s.kind === "ayah" && s.key === island.practice);
+function buildCards(stage: Stage, content: StageContent): Card[] {
+  if (content.kind === "letters") {
+    return [
+      { kind: "letters" },
+      ...(content.noorani.length ? [{ kind: "noorani", words: content.noorani } as const] : []),
+      ...(content.quiz ? [{ kind: "letter-quiz", quiz: content.quiz } as const] : []),
+      { kind: "reward" },
+    ];
+  }
+  const practice = content.ayat.find((a) => a.key === stage.practice);
   return [
-    ...content.sources.map((source): Card => ({ kind: "listen", source })),
+    ...content.ayat.map((ayah, index): Card => ({ kind: "ayah", ayah, index, count: content.ayat.length })),
     ...(practice ? [{ kind: "words", ayah: practice } as const] : []),
-    ...content.quiz.map((quiz): Card => ({ kind: "quiz", quiz })),
+    ...(content.quiz ? [{ kind: "complete", quiz: content.quiz } as const] : []),
     { kind: "reward" },
   ];
 }
 
 export function LessonCards({
-  island,
+  stage,
   content,
   next,
   credits,
 }: {
-  island: Island;
-  content: IslandContent;
-  next: NextIsland;
+  stage: Stage;
+  content: StageContent;
+  next: NextStageInfo;
   credits: GateCredits;
 }) {
-  const cards = buildCards(island, content);
+  const progress = useSyncExternalStore(subscribeKidsProgress, readKidsProgress, serverKidsProgress);
+  const cards = buildCards(stage, content);
   const [step, setStep] = useState(0);
   const [solved, setSolved] = useState<number[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const card = cards[step];
-  const canGoOn = card.kind !== "quiz" || solved.includes(step);
+  const isQuestion = card.kind === "complete" || card.kind === "letter-quiz";
+  const canGoOn = !isQuestion || solved.includes(step);
 
   // Moving to a new card puts keyboard and screen-reader focus on its heading.
   useEffect(() => {
     if (step > 0) heading.current?.focus();
   }, [step]);
 
-  if (content.sources.length === 0) {
+  if (!progress) return <div className="kw-card mt-6 h-72 animate-pulse opacity-50" aria-hidden />;
+
+  if (!isUnlocked(stage, new Set(progress.done))) {
+    const before = STAGES[stage.number - 2];
     return (
       <div className="kw-card mt-6 p-6 text-center">
-        <p className="font-bold">This island could not load right now.</p>
-        <p lang="ur" dir="rtl" className="urdu-text mt-1">
-          یہ جزیرہ ابھی نہیں کھل سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔
+        <LockSimpleIcon weight="duotone" className="mx-auto size-14 text-[#7a5a14]" aria-hidden />
+        <p className="mt-2 text-lg font-extrabold">This stage is still locked</p>
+        <p lang="ur" className="urdu-text text-xl">
+          یہ مرحلہ ابھی بند ہے
         </p>
-        <Link href="/kids" className="clay clay-press mt-4 inline-flex min-h-14 items-center px-6 font-bold [--clay:#f5c451]">
-          Back to the map
+        <p className="mt-1 text-[#0b1026]/75">
+          Finish stage {before.number}, {before.en}, first.
+        </p>
+        <Link
+          href={`/kids/${before.id}`}
+          className="clay clay-press mt-4 inline-flex min-h-14 items-center gap-2 px-6 font-bold [--clay:#f5c451]"
+        >
+          Go to stage {before.number}
+          <ArrowRightIcon weight="bold" className="size-5" aria-hidden />
         </Link>
+      </div>
+    );
+  }
+
+  if (content.kind === "ayat" && content.ayat.length === 0) {
+    return (
+      <div className="kw-card mt-6 p-6 text-center">
+        <p className="font-bold">This stage could not load right now. Please try again in a little while.</p>
+        <p lang="ur" className="urdu-text mt-1">
+          یہ مرحلہ ابھی نہیں کھل سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔
+        </p>
       </div>
     );
   }
 
   return (
     <div className="mt-6">
-      <ol className="flex items-center justify-center gap-2" aria-label={`Card ${step + 1} of ${cards.length}`}>
+      <ol className="flex flex-wrap items-center justify-center gap-2" aria-label={`Card ${step + 1} of ${cards.length}`}>
         {cards.map((c, i) => (
           <li
             key={i}
@@ -93,21 +131,19 @@ export function LessonCards({
       </ol>
 
       <section key={step} className="kw-card kw-rise mt-4 p-5 sm:p-8">
-        {card.kind === "listen" && card.source.kind === "ayah" && (
-          <ListenAyah ayah={card.source} credits={credits} headingRef={heading} />
+        {card.kind === "ayah" && (
+          <AyahCard ayah={card.ayah} index={card.index} count={card.count} credits={credits} headingRef={heading} />
         )}
-        {card.kind === "listen" && card.source.kind === "hadith" && (
-          <ListenHadith hadith={card.source} headingRef={heading} />
+        {card.kind === "words" && <WordsCard ayah={card.ayah} headingRef={heading} />}
+        {card.kind === "complete" && (
+          <CompleteQuestion quiz={card.quiz} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
         )}
-        {card.kind === "words" && <Words ayah={card.ayah} headingRef={heading} />}
-        {card.kind === "quiz" && (
-          <Quiz
-            quiz={card.quiz}
-            headingRef={heading}
-            onSolved={() => setSolved((s) => (s.includes(step) ? s : [...s, step]))}
-          />
+        {card.kind === "letters" && <LettersCard headingRef={heading} />}
+        {card.kind === "noorani" && <NooraniCard words={card.words} credits={credits} headingRef={heading} />}
+        {card.kind === "letter-quiz" && (
+          <LetterQuestion quiz={card.quiz} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
         )}
-        {card.kind === "reward" && <Reward island={island} next={next} headingRef={heading} />}
+        {card.kind === "reward" && <Reward stage={stage} next={next} headingRef={heading} />}
       </section>
 
       {card.kind !== "reward" && (
@@ -119,7 +155,12 @@ export function LessonCards({
             className="clay clay-press inline-flex min-h-14 items-center gap-2 px-5 font-bold [--clay:#fff4dc] disabled:pointer-events-none disabled:opacity-40"
           >
             <ArrowLeftIcon weight="bold" className="size-5" aria-hidden />
-            Back
+            <span className="leading-tight">
+              Back
+              <span lang="ur" className="urdu-text block text-sm font-normal leading-[1.9]">
+                پیچھے
+              </span>
+            </span>
           </button>
           <button
             type="button"
@@ -129,7 +170,7 @@ export function LessonCards({
           >
             <span className="text-left leading-tight">
               Next
-              <span lang="ur" dir="rtl" className="urdu-text block text-sm font-normal leading-[1.9]">
+              <span lang="ur" className="urdu-text block text-sm font-normal leading-[1.9]">
                 آگے
               </span>
             </span>
@@ -149,7 +190,7 @@ function CardTitle({ icon, en, ur, headingRef }: { icon: ReactNode; en: string; 
     <h2
       ref={headingRef}
       tabIndex={-1}
-      className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.18em] text-[#7a5a14] outline-none"
+      className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#7a5a14] outline-none"
     >
       <span className="clay grid size-9 place-items-center rounded-full [--clay:#ffe08a]">{icon}</span>
       {en}
@@ -161,102 +202,125 @@ function CardTitle({ icon, en, ur, headingRef }: { icon: ReactNode; en: string; 
   );
 }
 
-function PlayButton({ playing, onClick, size = "lg" }: { playing: boolean; onClick: () => void; size?: "lg" | "md" }) {
+/** A big clay sound button with a two-line label (English and Urdu) */
+function SoundButton({
+  playing,
+  onClick,
+  icon,
+  en,
+  ur,
+  hue,
+}: {
+  playing: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  en: string;
+  ur: string;
+  hue: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={playing ? "Pause the recitation" : "Play the recitation"}
-      className={`clay clay-press grid place-items-center rounded-full [--clay:#3cc6b4] ${size === "lg" ? "size-20" : "size-16"}`}
+      aria-pressed={playing}
+      className="clay clay-press flex min-h-16 flex-1 items-center justify-center gap-3 px-4"
+      style={{ ["--clay" as string]: hue }}
     >
-      {playing ? (
-        <PauseIcon weight="fill" className="size-8 text-[#0b1026]" aria-hidden />
-      ) : (
-        <PlayIcon weight="fill" className="size-8 translate-x-0.5 text-[#0b1026]" aria-hidden />
-      )}
+      <span className="grid size-11 place-items-center rounded-full bg-white/50">
+        {playing ? <PauseIcon weight="fill" className="size-6" aria-hidden /> : icon}
+      </span>
+      <span className="text-left font-extrabold leading-tight">
+        {en}
+        <span lang="ur" className="urdu-text block text-base font-normal leading-[1.9]">
+          {ur}
+        </span>
+      </span>
     </button>
   );
 }
 
-function ListenAyah({ ayah, credits, headingRef }: { ayah: KidsAyah; credits: GateCredits; headingRef: HeadingRef }) {
-  const player = useAyahPlayer(ayah.audio);
+function AyahCard({
+  ayah,
+  index,
+  count,
+  credits,
+  headingRef,
+}: {
+  ayah: KidsAyah;
+  index: number;
+  count: number;
+  credits: GateCredits;
+  headingRef: HeadingRef;
+}) {
+  const recitation = useAyahPlayer(ayah.audio);
+  const voice = useClipPlayer();
+  const voicePlaying = voice.playingId === ayah.key;
   return (
     <>
-      <CardTitle icon={<SpeakerHighIcon weight="fill" className="size-5" aria-hidden />} en="Listen" ur="سنیں" headingRef={headingRef} />
+      <CardTitle
+        icon={<BookOpenTextIcon weight="fill" className="size-5" aria-hidden />}
+        en={count > 1 ? `Ayah ${index + 1} of ${count}` : "Ayah"}
+        ur="آیت"
+        headingRef={headingRef}
+      />
       <p lang="ar" dir="rtl" translate="no" className="quran-text mt-4 text-center text-2xl sm:text-3xl">
         {ayah.words.map((word) => (
           <span key={word.position}>
-            <span className="kw-word" data-active={player.activeWord === word.position ? "" : undefined}>
+            <span className="kw-word" data-active={recitation.activeWord === word.position ? "" : undefined}>
               {word.text}
             </span>{" "}
           </span>
         ))}
       </p>
-      {player.available && (
-        <div className="mt-3 flex flex-col items-center gap-1">
-          <PlayButton playing={player.playing} onClick={player.toggle} />
-          <span className="text-sm font-bold">{player.playing ? "Listening…" : "Tap to listen"}</span>
-        </div>
-      )}
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        {recitation.available && (
+          <SoundButton
+            playing={recitation.playing}
+            onClick={() => {
+              voice.stop();
+              recitation.toggle();
+            }}
+            icon={<PlayIcon weight="fill" className="size-6 translate-x-0.5" aria-hidden />}
+            en="Listen"
+            ur="تلاوت سنیں"
+            hue="#3cc6b4"
+          />
+        )}
+        <SoundButton
+          playing={voicePlaying}
+          onClick={() => {
+            recitation.stop();
+            voice.toggle(ayah.key, ayah.urduAudio);
+          }}
+          icon={<TranslateIcon weight="bold" className="size-6" aria-hidden />}
+          en="Translation"
+          ur="ترجمہ سنیں"
+          hue="#f39bb0"
+        />
+      </div>
       <p lang="ur" dir="rtl" className="urdu-text mt-5 text-center text-xl sm:text-2xl">
         {ayah.urdu}
       </p>
-      <p className="mt-3 text-center text-base leading-relaxed text-[#0b1026]/75">&ldquo;{ayah.english}&rdquo;</p>
-      <p className="mt-5 border-t border-[#0b1026]/10 pt-3 text-center text-xs text-[#0b1026]/60">
-        <span className="font-bold text-[#7a5a14]">Quran {ayah.key}</span> · Recited by {credits.reciter} · Urdu:{" "}
-        {credits.ur} · English: {credits.en} · Quran Foundation
+      <p className="mt-2 text-center text-base leading-relaxed text-[#0b1026]/75">&ldquo;{ayah.english}&rdquo;</p>
+      <p className="mt-5 border-t border-[#0b1026]/10 pt-3 text-center text-xs leading-relaxed text-[#0b1026]/60">
+        <span className="font-bold text-[#7a5a14]">Quran {ayah.key}</span> · Recited by {credits.reciter} · Urdu text:{" "}
+        {credits.ur} · Urdu voice: {credits.urduVoice} (everyayah.com) · English: {credits.en} · Quran Foundation
       </p>
     </>
   );
 }
 
-function ListenHadith({ hadith, headingRef }: { hadith: KidsHadith; headingRef: HeadingRef }) {
-  return (
-    <>
-      <CardTitle icon={<BooksIcon weight="fill" className="size-5" aria-hidden />} en="Hadith" ur="حدیث" headingRef={headingRef} />
-      <p lang="ar" dir="rtl" translate="no" className="classical-text mt-4 text-xl">
-        {hadith.arabic}
-      </p>
-      {hadith.urdu && (
-        <p lang="ur" dir="rtl" className="urdu-text mt-4 text-xl">
-          {hadith.urdu}
-        </p>
-      )}
-      <p className="mt-3 text-base leading-relaxed text-[#0b1026]/75">{hadith.english}</p>
-      <p className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#0b1026]/10 pt-3 text-xs text-[#0b1026]/60">
-        <span className="font-bold text-[#7a5a14]">
-          {hadith.collection} {hadith.number}
-        </span>
-        <a
-          href={hadith.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-4 hover:underline"
-        >
-          sunnah.com <ArrowSquareOutIcon aria-hidden />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      </p>
-    </>
-  );
-}
-
-function Words({ ayah, headingRef }: { ayah: KidsAyah; headingRef: HeadingRef }) {
+function WordsCard({ ayah, headingRef }: { ayah: KidsAyah; headingRef: HeadingRef }) {
   const player = useAyahPlayer(ayah.audio);
   const [chosen, setChosen] = useState<number | null>(null);
   const word = ayah.words.find((w) => w.position === chosen);
-
-  function choose(position: number) {
-    setChosen(position);
-    player.playWord(position);
-  }
 
   return (
     <>
       <CardTitle icon={<SpeakerHighIcon weight="fill" className="size-5" aria-hidden />} en="Words" ur="الفاظ" headingRef={headingRef} />
       <p className="mt-3 text-center font-bold">
         Tap a word to hear it
-        <span lang="ur" dir="rtl" className="urdu-text block font-normal">
+        <span lang="ur" className="urdu-text block font-normal">
           کسی لفظ کو چھوئیں اور سنیں
         </span>
       </p>
@@ -265,7 +329,10 @@ function Words({ ayah, headingRef }: { ayah: KidsAyah; headingRef: HeadingRef })
           <button
             key={w.position}
             type="button"
-            onClick={() => choose(w.position)}
+            onClick={() => {
+              setChosen(w.position);
+              player.playWord(w.position);
+            }}
             aria-pressed={chosen === w.position}
             className={`clay clay-press min-h-14 px-4 [border-radius:18px] ${chosen === w.position ? "[--clay:#f5c451]" : "[--clay:#fff4dc]"}`}
           >
@@ -287,7 +354,9 @@ function Words({ ayah, headingRef }: { ayah: KidsAyah; headingRef: HeadingRef })
             <p className="text-base font-semibold text-[#0b1026]/75">{word.en}</p>
           </>
         ) : (
-          <p className="pt-8 text-sm text-[#0b1026]/60">The meaning shows here.</p>
+          <p className="pt-8 text-sm text-[#0b1026]/60">
+            The meaning shows here · <span lang="ur">مطلب یہاں نظر آئے گا</span>
+          </p>
         )}
       </div>
       <p className="mt-3 text-center text-xs text-[#0b1026]/60">Word meanings: Quran Foundation · Quran {ayah.key}</p>
@@ -295,11 +364,137 @@ function Words({ ayah, headingRef }: { ayah: KidsAyah; headingRef: HeadingRef })
   );
 }
 
-/** One quiz question. A wrong answer gets "Try again"; after two, the answer is shown. No timers, no scores. */
-function Quiz({ quiz, onSolved, headingRef }: { quiz: KidsQuiz; onSolved: () => void; headingRef: HeadingRef }) {
+function LettersCard({ headingRef }: { headingRef: HeadingRef }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const letter = LETTERS.find((l) => l.char === chosen);
+  return (
+    <>
+      <CardTitle icon={<TextAaIcon weight="bold" className="size-5" aria-hidden />} en="Letters" ur="حروف" headingRef={headingRef} />
+      <p className="mt-3 text-center font-bold">
+        Tap a letter to see its name
+        <span lang="ur" className="urdu-text block font-normal">
+          کسی حرف کو چھوئیں اور اس کا نام دیکھیں
+        </span>
+      </p>
+      <div className="mt-4 min-h-32 rounded-[24px] bg-[#0b1026]/5 p-3 text-center" aria-live="polite">
+        {letter ? (
+          <div className="flex items-center justify-center gap-5">
+            <span lang="ar" translate="no" className="quran-text text-6xl leading-[1.6]">
+              {letter.char}
+            </span>
+            <span className="text-left">
+              <span lang="ur" className="urdu-text block text-3xl leading-[1.9]">
+                {letter.ur}
+              </span>
+              <span className="block font-bold">{letter.en}</span>
+              {NOORANI.has(letter.char) && (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#f5c451] px-2 py-0.5 text-xs font-extrabold">
+                  <StarIcon weight="fill" aria-hidden /> Noorani letter
+                </span>
+              )}
+            </span>
+          </div>
+        ) : (
+          <p className="pt-10 text-sm text-[#0b1026]/60">
+            The name shows here · <span lang="ur">نام یہاں نظر آئے گا</span>
+          </p>
+        )}
+      </div>
+      <div dir="rtl" className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
+        {LETTERS.map((l) => (
+          <button
+            key={l.char}
+            type="button"
+            onClick={() => setChosen(l.char)}
+            aria-pressed={chosen === l.char}
+            aria-label={l.en}
+            className={`clay clay-press relative grid aspect-square min-h-14 place-items-center [border-radius:16px] ${chosen === l.char ? "[--clay:#f5c451]" : NOORANI.has(l.char) ? "[--clay:#ffe9b0]" : "[--clay:#fff4dc]"}`}
+          >
+            <span lang="ar" translate="no" className="quran-text text-3xl leading-none">
+              {l.char}
+            </span>
+            {NOORANI.has(l.char) && (
+              <StarIcon weight="fill" className="absolute right-1 top-1 size-3 text-[#c98b2a]" aria-hidden />
+            )}
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-center text-xs text-[#0b1026]/60">
+        <StarIcon weight="fill" className="inline size-3 text-[#c98b2a]" aria-hidden /> Noorani letters: you can hear
+        them in the Quran on the next card.
+      </p>
+    </>
+  );
+}
+
+function NooraniCard({ words, credits, headingRef }: { words: NooraniWord[]; credits: GateCredits; headingRef: HeadingRef }) {
+  const clip = useClipPlayer();
+  return (
+    <>
+      <CardTitle icon={<StarIcon weight="fill" className="size-5" aria-hidden />} en="Noorani letters" ur="نورانی حروف" headingRef={headingRef} />
+      <p className="mt-3 text-center font-bold">
+        Some surahs begin with letters. Tap to hear how the Qari reads them.
+        <span lang="ur" className="urdu-text block font-normal">
+          کچھ سورتیں حروف سے شروع ہوتی ہیں۔ چھوئیں اور سنیں قاری صاحب انہیں کیسے پڑھتے ہیں
+        </span>
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {words.map((w) => {
+          const timing = w.audio?.timings[0];
+          const playing = clip.playingId === w.key;
+          return (
+            <button
+              key={w.key}
+              type="button"
+              disabled={!w.audio || !timing}
+              onClick={() => w.audio && timing && clip.toggle(w.key, w.audio.url, timing[1], timing[2])}
+              aria-pressed={playing}
+              aria-label={`Opening letters of Quran ${w.key}`}
+              className={`clay clay-press flex min-h-24 flex-col items-center justify-center px-2 py-2 [border-radius:20px] ${playing ? "[--clay:#3cc6b4]" : "[--clay:#fff4dc]"}`}
+            >
+              <span lang="ar" dir="rtl" translate="no" className="quran-text text-3xl leading-[1.7]">
+                {w.text}
+              </span>
+              <span lang="ar" dir="rtl" className="quran-text text-base leading-[1.6] text-[#7a5a14]" aria-hidden>
+                {w.letters.join(" · ")}
+              </span>
+              <span className="text-[11px] font-bold text-[#0b1026]/60">Quran {w.key}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-center text-xs text-[#0b1026]/60">Recited by {credits.reciter} · Quran Foundation</p>
+    </>
+  );
+}
+
+/** Shared feedback line under a question: no timers, no scores. */
+function Feedback({ right, wrong, revealed }: { right: boolean; wrong: number; revealed: boolean }) {
+  return (
+    <p className="mt-5 min-h-14 text-center text-lg font-extrabold" aria-live="polite">
+      {right && (
+        <>
+          Correct! <span lang="ur" className="urdu-text font-normal">شاباش!</span>
+        </>
+      )}
+      {!right && wrong === 1 && (
+        <>
+          Try again <span lang="ur" className="urdu-text font-normal">دوبارہ کوشش کریں</span>
+        </>
+      )}
+      {revealed && (
+        <>
+          Here is the answer <span lang="ur" className="urdu-text font-normal">یہ رہا صحیح جواب</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** One wrong answer gets "Try again"; after two, the right answer is shown and the child can go on. */
+function useQuestion(answer: string, onSolved: () => void) {
   const [wrong, setWrong] = useState<string[]>([]);
   const [right, setRight] = useState(false);
-  const answer = quiz.kind === "complete" ? String(quiz.missing) : quiz.answer;
   const revealed = !right && wrong.length >= 2;
   const finished = right || revealed;
 
@@ -314,57 +509,24 @@ function Quiz({ quiz, onSolved, headingRef }: { quiz: KidsQuiz; onSolved: () => 
     }
   }
 
-  const stateOf = (id: string) =>
-    id === answer && finished ? "right" : wrong.includes(id) ? "wrong" : undefined;
+  const stateOf = (id: string) => (id === answer && finished ? "right" : wrong.includes(id) ? "wrong" : undefined);
+  return { pick, stateOf, finished, right, revealed, wrongCount: wrong.length };
+}
 
+function CompleteQuestion({ quiz, onSolved, headingRef }: { quiz: CompleteQuiz; onSolved: () => void; headingRef: HeadingRef }) {
+  const q = useQuestion(String(quiz.missing), onSolved);
   return (
     <>
       <CardTitle icon={<PuzzlePieceIcon weight="fill" className="size-5" aria-hidden />} en="Remember" ur="یاد کریں" headingRef={headingRef} />
-      {quiz.kind === "complete" ? (
-        <CompleteQuestion quiz={quiz} finished={finished} stateOf={stateOf} pick={pick} />
-      ) : (
-        <IslandQuestion quiz={quiz} stateOf={stateOf} pick={pick} />
-      )}
-      <p className="mt-5 min-h-14 text-center text-lg font-extrabold" aria-live="polite">
-        {right && (
-          <>
-            Correct! <span lang="ur" className="urdu-text font-normal">شاباش!</span>
-          </>
-        )}
-        {!right && wrong.length === 1 && (
-          <>
-            Try again <span lang="ur" className="urdu-text font-normal">دوبارہ کوشش کریں</span>
-          </>
-        )}
-        {revealed && (
-          <>
-            Here is the answer <span lang="ur" className="urdu-text font-normal">یہ رہا صحیح جواب</span>
-          </>
-        )}
-      </p>
-    </>
-  );
-}
-
-type Pick = { stateOf: (id: string) => "right" | "wrong" | undefined; pick: (id: string) => void };
-
-function CompleteQuestion({
-  quiz,
-  finished,
-  stateOf,
-  pick,
-}: Pick & { quiz: Extract<KidsQuiz, { kind: "complete" }>; finished: boolean }) {
-  return (
-    <>
       <p className="mt-3 text-center font-bold">
         Which word is missing?
-        <span lang="ur" dir="rtl" className="urdu-text block font-normal">
+        <span lang="ur" className="urdu-text block font-normal">
           کون سا لفظ غائب ہے؟
         </span>
       </p>
       <p lang="ar" dir="rtl" translate="no" className="quran-text mt-3 text-center text-2xl">
         {quiz.words.map((w) =>
-          w.position === quiz.missing && !finished ? (
+          w.position === quiz.missing && !q.finished ? (
             <span key={w.position}>
               <span className="inline-block min-w-20 rounded-lg border-b-4 border-dashed border-[#c98b2a] align-middle" aria-label="missing word">
                 &nbsp;
@@ -382,8 +544,8 @@ function CompleteQuestion({
           <button
             key={option.position}
             type="button"
-            onClick={() => pick(String(option.position))}
-            data-state={stateOf(String(option.position))}
+            onClick={() => q.pick(String(option.position))}
+            data-state={q.stateOf(String(option.position))}
             className="brutal min-h-16 px-4"
           >
             <span lang="ar" translate="no" className="quran-text block text-2xl leading-[1.9]">
@@ -392,52 +554,68 @@ function CompleteQuestion({
           </button>
         ))}
       </div>
-      <p className="mt-2 text-center text-xs text-[#0b1026]/60">Quran {quiz.key}</p>
+      <Feedback right={q.right} wrong={q.wrongCount} revealed={q.revealed} />
+      <p className="text-center text-xs text-[#0b1026]/60">Quran {quiz.key}</p>
     </>
   );
 }
 
-function IslandQuestion({ quiz, stateOf, pick }: Pick & { quiz: Extract<KidsQuiz, { kind: "which-island" }> }) {
-  const player = useAyahPlayer(quiz.audio);
+function LetterQuestion({ quiz, onSolved, headingRef }: { quiz: LetterQuiz; onSolved: () => void; headingRef: HeadingRef }) {
+  const q = useQuestion(quiz.answer, onSolved);
+  const clip = useClipPlayer();
+  const timing = quiz.audio.timings[0];
+  const playing = clip.playingId === quiz.key;
   return (
     <>
+      <CardTitle icon={<PuzzlePieceIcon weight="fill" className="size-5" aria-hidden />} en="Remember" ur="یاد کریں" headingRef={headingRef} />
       <p className="mt-3 text-center font-bold">
-        Listen. Which island is this ayah from?
-        <span lang="ur" dir="rtl" className="urdu-text block font-normal">
-          سنیں: یہ آیت کس جزیرے کی ہے؟
+        Listen. Which letter did you hear?
+        <span lang="ur" className="urdu-text block font-normal">
+          سنیں: آپ نے کون سا حرف سنا؟
         </span>
       </p>
       <div className="mt-3 flex justify-center">
-        <PlayButton playing={player.playing} onClick={player.toggle} size="md" />
+        <button
+          type="button"
+          onClick={() => clip.toggle(quiz.key, quiz.audio.url, timing[1], timing[2])}
+          aria-label={playing ? "Stop" : "Play the letter"}
+          className="clay clay-press grid size-20 place-items-center rounded-full [--clay:#3cc6b4]"
+        >
+          {playing ? (
+            <PauseIcon weight="fill" className="size-8" aria-hidden />
+          ) : (
+            <PlayIcon weight="fill" className="size-8 translate-x-0.5" aria-hidden />
+          )}
+        </button>
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-3">
-        {quiz.options.map((option: IslandChoice) => (
+      <div dir="rtl" className="mt-4 grid grid-cols-3 gap-3">
+        {quiz.options.map((option) => (
           <button
-            key={option.id}
+            key={option}
             type="button"
-            onClick={() => pick(option.id)}
-            data-state={stateOf(option.id)}
-            className="brutal flex min-h-16 items-center gap-3 px-3 text-left"
+            onClick={() => q.pick(option)}
+            data-state={q.stateOf(option)}
+            aria-label={LETTERS.find((l) => l.char === option)?.en ?? option}
+            className="brutal min-h-20"
           >
-            <Landmark kind={option.landmark} hue={option.hue} className="size-14 shrink-0" />
-            <span className="leading-tight">
-              {option.en}
-              <span lang="ur" dir="rtl" className="urdu-text block text-base font-normal leading-[2]">
-                {option.ur}
-              </span>
+            <span lang="ar" translate="no" className="quran-text block text-4xl leading-[1.6]">
+              {option}
             </span>
           </button>
         ))}
       </div>
+      <Feedback right={q.right} wrong={q.wrongCount} revealed={q.revealed} />
+      {/* The citation waits until the answer is found: the Noorani card shows the same key under each letter. */}
+      {(q.right || q.revealed) && <p className="text-center text-xs text-[#0b1026]/60">Quran {quiz.key}</p>}
     </>
   );
 }
 
-function Reward({ island, next, headingRef }: { island: Island; next: NextIsland; headingRef: HeadingRef }) {
-  // Finishing the cards lights this island on the map (saved on this device only).
+function Reward({ stage, next, headingRef }: { stage: Stage; next: NextStageInfo; headingRef: HeadingRef }) {
+  // Finishing the cards lights this stage on the map and opens the next one (saved on this device only).
   useEffect(() => {
-    markIslandDone(island.id);
-  }, [island.id]);
+    markStageDone(stage.id);
+  }, [stage.id]);
 
   return (
     <div className="text-center">
@@ -460,10 +638,12 @@ function Reward({ island, next, headingRef }: { island: Island; next: NextIsland
       <h2 ref={headingRef} tabIndex={-1} className="mt-4 font-display-tight text-4xl font-semibold outline-none">
         Noor collected!
       </h2>
-      <p lang="ur" dir="rtl" className="urdu-text mt-1 text-3xl text-[#7a5a14]">
+      <p lang="ur" className="urdu-text mt-1 text-3xl text-[#7a5a14]">
         نور مل گیا!
       </p>
-      <p className="mt-2 text-base text-[#0b1026]/75">{island.en} now shines on your map.</p>
+      <p className="mt-2 text-base text-[#0b1026]/75">
+        Stage {stage.number} is done{next ? ` and stage ${stage.number + 1} is open` : ""}.
+      </p>
       <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <Link href="/kids" className="clay clay-press inline-flex min-h-14 items-center gap-2 px-6 font-bold [--clay:#fff4dc]">
           <ArrowLeftIcon weight="bold" className="size-5" aria-hidden />
@@ -475,7 +655,7 @@ function Reward({ island, next, headingRef }: { island: Island; next: NextIsland
             className="clay clay-press inline-flex min-h-14 items-center gap-3 px-6 font-bold [--clay:#f5c451]"
           >
             <span className="text-left leading-tight">
-              Next island
+              Next stage
               <span className="block text-xs font-semibold">{next.en}</span>
             </span>
             <ArrowRightIcon weight="bold" className="size-5" aria-hidden />

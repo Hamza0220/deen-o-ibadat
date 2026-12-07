@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowRightIcon, PauseIcon, PlayIcon, SkipForwardIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, PauseIcon, PlayIcon, SkipForwardIcon, TranslateIcon } from "@phosphor-icons/react";
 import type { KidsAyah } from "@/lib/kids/content";
 import { DawnValley, Stars } from "./Scenery";
 import { useAyahPlayer } from "./useAyahPlayer";
 
 /**
  * The Gate of Noor (kids-world-plan.md §2.1). A carved door in the dark; the child taps it, the doors swing
- * open, light floods out, the night lifts like a curtain and a dawn valley appears. Then Quran 14:1 ("...that
- * you might bring mankind out of darknesses into the light") is shown and recited, exactly as the source gives it.
+ * open, light floods out, the night lifts like a curtain and a dawn valley appears. The door opens with
+ * Bismillah (Quran 1:1), shown and recited exactly as the source gives it, with its Urdu translation read aloud.
  */
 
 type Stage = "dark" | "opening" | "light" | "ayah";
 
-export type GateCredits = { reciter: string; ur: string; en: string };
+export type GateCredits = { reciter: string; ur: string; en: string; urduVoice: string };
 
 export function NoorGate({
   ayah,
@@ -28,6 +28,7 @@ export function NoorGate({
   const [stage, setStage] = useState<Stage>("dark");
   const timers = useRef<number[]>([]);
   const player = useAyahPlayer(ayah?.audio ?? null);
+  const urduVoice = useAyahPlayer(ayah ? { url: ayah.urduAudio, timings: [] } : null);
 
   useEffect(() => {
     const pending = timers.current;
@@ -51,6 +52,7 @@ export function NoorGate({
 
   function enter() {
     player.stop();
+    urduVoice.stop();
     onEnter();
   }
 
@@ -127,22 +129,39 @@ export function NoorGate({
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-white/80">&ldquo;{ayah.english}&rdquo;</p>
                 <p className="mt-4 text-xs text-white/60">
-                  Recited by {credits.reciter} · Urdu: {credits.ur} · English: {credits.en} · Quran Foundation
+                  Recited by {credits.reciter} · Urdu text: {credits.ur} · Urdu voice: {credits.urduVoice} (everyayah.com) · English:{" "}
+                  {credits.en} · Quran Foundation
                 </p>
               </>
             ) : (
-              <p className="font-display-tight text-3xl text-[#fff8e6]">From darkness into the light</p>
+              <p className="font-display-tight text-3xl text-[#fff8e6]">Welcome to Noor World</p>
             )}
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               {player.available && (
-                <button
-                  type="button"
-                  onClick={player.toggle}
-                  className="inline-flex min-h-14 items-center gap-2 rounded-full border border-white/30 px-6 font-semibold text-[#fff8e6] transition-colors hover:bg-white/10"
-                >
-                  {player.playing ? <PauseIcon weight="fill" aria-hidden /> : <PlayIcon weight="fill" aria-hidden />}
-                  {player.playing ? "Pause" : "Listen again"}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      urduVoice.stop();
+                      player.toggle();
+                    }}
+                    className="inline-flex min-h-14 items-center gap-2 rounded-full border border-white/30 px-5 font-semibold text-[#fff8e6] transition-colors hover:bg-white/10"
+                  >
+                    {player.playing ? <PauseIcon weight="fill" aria-hidden /> : <PlayIcon weight="fill" aria-hidden />}
+                    {player.playing ? "Pause" : "Listen"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      player.stop();
+                      urduVoice.toggle();
+                    }}
+                    className="inline-flex min-h-14 items-center gap-2 rounded-full border border-white/30 px-5 font-semibold text-[#fff8e6] transition-colors hover:bg-white/10"
+                  >
+                    {urduVoice.playing ? <PauseIcon weight="fill" aria-hidden /> : <TranslateIcon weight="bold" aria-hidden />}
+                    <span lang="ur" className="urdu-text leading-[1.9]">ترجمہ</span>
+                  </button>
+                </div>
               )}
               <button
                 type="button"
