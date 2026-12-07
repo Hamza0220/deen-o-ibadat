@@ -95,9 +95,11 @@ export function TasbeehCounter() {
     setSaveFailed(!save(next));
   }
 
+  // Reads the latest saved count, so very fast taps are never lost.
   function tap() {
-    const next = count + 1;
-    update({ ...state, counts: { ...state.counts, [state.selected]: next } });
+    const latest = parse(readRaw());
+    const next = (latest.counts[latest.selected] ?? 0) + 1;
+    update({ ...latest, counts: { ...latest.counts, [latest.selected]: next } });
     buzz(target > 0 && next % target === 0 ? [60, 60, 120] : 12);
   }
 

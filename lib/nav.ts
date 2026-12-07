@@ -1,5 +1,6 @@
 import {
   BookOpenTextIcon,
+  CalendarCheckIcon,
   ChatsCircleIcon,
   ClockIcon,
   CompassIcon,
@@ -28,6 +29,7 @@ export const NAV: NavItem[] = [
 /** Every other tool, shown on the More page and in the desktop sidebar. */
 export const MORE: NavItem[] = [
   { href: "/search", label: "Search the Quran", urdu: "قرآن میں تلاش", text: "Find an ayah in Urdu, Arabic or English", Icon: MagnifyingGlassIcon },
+  { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon },
   { href: "/tasbeeh", label: "Tasbeeh", urdu: "تسبیح", text: "Tap to count your dhikr", Icon: HandTapIcon },
   { href: "/qibla", label: "Qibla", urdu: "قبلہ", text: "Direction of the Kaaba", Icon: CompassIcon },
   { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon },
