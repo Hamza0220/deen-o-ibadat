@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon, BookOpenTextIcon } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
+import { BookmarksList } from "@/components/quran/Bookmarks";
 import { ContinueReading } from "@/components/quran/ContinueReading";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -18,6 +19,7 @@ export default function QuranPage() {
         subtitle="Choose the mushaf you are used to. Page and line layout match the printed copy."
       />
       <ContinueReading />
+      <BookmarksList className="mb-6" />
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {MUSHAFS.map((m) => (
           <li key={m.key}>

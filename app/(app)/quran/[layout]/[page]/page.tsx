@@ -8,6 +8,7 @@ import { TajweedLegend } from "@/components/quran/TajweedLegend";
 import { MushafPage } from "@/components/quran/MushafPage";
 import { PageRecitation } from "@/components/quran/PageRecitation";
 import { PageTranslation } from "@/components/quran/PageTranslation";
+import { BookmarkButton } from "@/components/quran/Bookmarks";
 import { ReaderControls } from "@/components/quran/ReaderControls";
 import { getBismillah, getMushafPage, getMushafPageTranslations } from "@/lib/quran/mushaf";
 import { getMushafConfig, type MushafKey } from "@/lib/quran/mushaf-config";
@@ -74,6 +75,7 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
+              <BookmarkButton layout={config.key} page={page} label={surahsHere} />
               <MushafFitToggle />
               <MushafLinesToggle compact />
             </div>
