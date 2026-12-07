@@ -15,12 +15,13 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 
 export const THEME_KEY = "dio:v1:theme";
 export const TEXT_SIZE_KEY = "dio:v1:text-size";
+export const MUSHAF_LINES_KEY = "dio:v1:mushaf-lines";
 
 /**
  * Runs in <head> before React loads. Kept tiny and dependency-free.
  * Default is "light" (the lead's choice). "system" follows the device setting.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}}catch(e){}})()`;
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}}catch(e){}})()`;
 
 function isTheme(value: string | null): value is ThemeChoice {
   return value !== null && (THEMES as readonly string[]).includes(value);
@@ -74,5 +75,26 @@ export function applyTextSize(size: TextSize): void {
     window.localStorage.setItem(TEXT_SIZE_KEY, size);
   } catch {
     // Same as above: apply for this visit even if it cannot be saved.
+  }
+}
+
+/** Ruled lines under each mushaf line, like a printed IndoPak mushaf. On by default. */
+export function readMushafLines(): boolean {
+  try {
+    return window.localStorage.getItem(MUSHAF_LINES_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Shows or hides the ruled lines and remembers the choice on this device. */
+export function applyMushafLines(on: boolean): void {
+  const root = document.documentElement;
+  if (on) root.removeAttribute("data-mushaf-lines");
+  else root.setAttribute("data-mushaf-lines", "off");
+  try {
+    window.localStorage.setItem(MUSHAF_LINES_KEY, on ? "on" : "off");
+  } catch {
+    // Applies for this visit even if it cannot be saved.
   }
 }

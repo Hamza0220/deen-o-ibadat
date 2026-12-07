@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { MobileTopBar, Sidebar, TabBar } from "./AppNav";
+import { Suspense, type ReactNode } from "react";
+import { MobileTopBar, Sidebar, SidebarFallback, TabBar, TabBarFallback } from "./AppNav";
 
 /**
  * App frame used by every page inside app/(app):
@@ -15,15 +15,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <Sidebar />
+      {/* usePathname() must sit inside Suspense so dynamic pages can still prerender */}
+      <Suspense fallback={<SidebarFallback />}>
+        <Sidebar />
+      </Suspense>
       <MobileTopBar />
       <main
         id="content"
-        className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:pb-12 lg:pl-[19rem] lg:pr-8 lg:pt-10"
+        className="w-full px-4 pb-32 pt-6 sm:px-6 lg:pb-12 lg:pl-[19rem] lg:pr-8 lg:pt-10"
       >
-        {children}
+        {/* Pages use the full width next to the sidebar; capped only on very wide screens. */}
+        <div className="mx-auto w-full max-w-[100rem]">{children}</div>
       </main>
-      <TabBar />
+      <Suspense fallback={<TabBarFallback />}>
+        <TabBar />
+      </Suspense>
     </div>
   );
 }

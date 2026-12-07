@@ -5,7 +5,7 @@ Read in this order:
 | # | File | For whom | What it covers |
 |---|---|---|---|
 | 1 | [`product-plan.md`](product-plan.md) | Everyone | Why: problem evidence from real users, features, design principles, event rules, judging |
-| 2 | [`work-plan.md`](work-plan.md) | Everyone, **Replit Agent first** | Who builds what, folder ownership, branches, Replit Agent prompts, day-by-day timeline |
+| 2 | [`work-plan.md`](work-plan.md) | Everyone | **Current phases, services and timeline (Section 0)**; older Replit notes kept as history |
 | 3 | [`screens-and-flows.md`](screens-and-flows.md) | Builders | Every screen, its states and words; design tokens; the 12 main user flows |
 | 4 | [`technical-spec.md`](technical-spec.md) | Builders | Stack, folders, routes, API contracts, database SQL with row-level security, Quran text protection, security, deployment |
 | 5 | [`git-replit-guide.md`](git-replit-guide.md) | Lead (Hamza) | Step by step in Roman Urdu: accounts and keys, moving to Replit, daily merge, deploy |

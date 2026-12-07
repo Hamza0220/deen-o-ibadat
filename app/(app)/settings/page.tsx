@@ -1,4 +1,5 @@
 import { PageTransition } from "@/components/app/PageTransition";
+import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextSizeSwitcher } from "@/components/ui/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
@@ -14,7 +15,7 @@ export default function SettingsPage() {
         title="Make it comfortable"
         subtitle="These choices are saved on this device only."
       />
-      <div className="grid max-w-2xl gap-6">
+      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
         <section aria-labelledby="theme-title" className="neu-raised p-6">
           <h2 id="theme-title" className="font-semibold">Appearance</h2>
           <p className="mt-1 text-sm text-muted">Sepia is gentle on the eyes if dark mode feels harsh.</p>
@@ -24,6 +25,11 @@ export default function SettingsPage() {
           <h2 id="size-title" className="font-semibold">Text size</h2>
           <p className="mt-1 text-sm text-muted">Applies to the whole app, including Quran text.</p>
           <TextSizeSwitcher className="mt-4" />
+        </section>
+        <section aria-labelledby="mushaf-title" className="neu-raised p-6">
+          <h2 id="mushaf-title" className="font-semibold">Mushaf</h2>
+          <p className="mt-1 text-sm text-muted">Thin lines under each line of the page, like a printed IndoPak mushaf.</p>
+          <MushafLinesToggle className="mt-4" />
         </section>
       </div>
     </PageTransition>

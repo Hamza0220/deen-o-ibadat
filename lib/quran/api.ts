@@ -1,4 +1,5 @@
 import "server-only";
+import { cached } from "@/lib/cache/redis";
 
 /**
  * Quran content API client (server only).
@@ -111,11 +112,19 @@ function buildQuery(params?: QueryParams): string {
 
 /**
  * GET a v4 content path, e.g. quranGet("/verses/by_key/2:185", { fields: "text_uthmani" }).
- * Retries once with a fresh token on 401, as the Quran Foundation docs advise.
+ * Answers come from the shared Redis cache when possible (kept 1 day, well
+ * inside the 7-day limit of the Developer Terms); otherwise from the API.
  */
 export async function quranGet<T>(path: string, params?: QueryParams): Promise<T> {
   const cfg = qfConfig();
   const query = buildQuery(params);
+  const source = cfg ? cfg.env : "public";
+  return cached(`qf:v1:${source}:${path}${query}`, QF_CACHE_LIFE.revalidate, () => fetchFromSource<T>(path, query));
+}
+
+/** Calls the API directly. Retries once with a fresh token on 401, as the Quran Foundation docs advise. */
+async function fetchFromSource<T>(path: string, query: string): Promise<T> {
+  const cfg = qfConfig();
 
   if (!cfg) {
     const res = await fetch(`${DEPRECATED_PUBLIC_API}${path}${query}`);

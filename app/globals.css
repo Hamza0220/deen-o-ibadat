@@ -370,6 +370,67 @@ body {
 .float-slow { animation: float-slow 7s ease-in-out infinite; }
 
 /* =====================================================================
+   Mushaf reader (components/quran/MushafPage.tsx)
+   Line sizes follow the page width (container query units), so each line
+   keeps the printed mushaf's line breaks on phones and desktops.
+   ===================================================================== */
+/* Inside a layer so Tailwind utilities (e.g. justify-center) can override. */
+@layer components {
+  .mushaf-page {
+    container-type: inline-size;
+    color: var(--text);
+  }
+  .mushaf-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    white-space: nowrap;
+    font-size: calc(var(--mushaf-scale) * 1cqi);
+    line-height: 1.95;
+    min-height: calc(var(--mushaf-scale) * 1.95cqi);
+  }
+  /* Ruled lines under each line, like a printed IndoPak mushaf (toggle: data-mushaf-lines="off"). */
+  html:not([data-mushaf-lines="off"]) .mushaf-page .mushaf-line {
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  html:not([data-mushaf-lines="off"]) .mushaf-page .mushaf-line:last-child {
+    border-bottom-color: transparent;
+  }
+  .mushaf-end {
+    color: var(--accent);
+  }
+  .mushaf-surah {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 0.25rem 0;
+    min-height: calc(var(--mushaf-scale) * 1.95cqi);
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    border-radius: 0.75rem;
+    outline: 3px double color-mix(in srgb, var(--accent) 35%, transparent);
+    outline-offset: 3px;
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
+  .mushaf-surah-ar {
+    font-family: var(--nf-quran), "Amiri Quran", serif;
+    font-size: calc(var(--mushaf-scale) * 0.9cqi);
+  }
+  .mushaf-surah-en {
+    font-family: var(--nf-body), sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mushaf-frame {
+    outline: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    outline-offset: -10px;
+  }
+}
+
+/* =====================================================================
    App page transitions (React <ViewTransition>, see components/app/PageTransition.tsx)
    Old content leaves fast, new content arrives gently (Next.js guide).
    ===================================================================== */

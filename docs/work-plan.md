@@ -3,13 +3,55 @@
 Team: **MindForge** | Lead: Hamza | Track: **Quran**
 Deadline: **Sun 13 Dec 2026, 11:59 PM EST = Mon 14 Dec, 9:59 AM Karachi (PKT)**
 
-Two builders work in parallel:
-- **Claude Code** (local, in this folder on the lead's computer)
-- **Replit Agent** (on Replit, in the same project)
+> **Update, 7 Dec:** all work now happens locally with Claude Code in this folder. Replit Agent built the first Iftar Table and Ask a Teacher screens; they are merged. Section 0 below is the current plan. Sections 2 to 6, 8 and 10 describe the old Replit split and are kept only as history.
 
-The full product plan (problem evidence, features, content rules, judging) is in `product-plan.md` in this folder (the lead's original copy: `E:\hackathon\buildathon\06-mvp-plan-deen-o-ibadat.md`). This file only covers **who builds what, where, and how the work is merged**.
+The full product plan (problem evidence, features, content rules, judging) is in `product-plan.md` in this folder (the lead's original copy: `E:\hackathon\buildathon\06-mvp-plan-deen-o-ibadat.md`).
 
-> **Replit Agent: read this whole file before you change anything. Section 6 is written for you.**
+---
+
+## 0. Current plan (updated 7 Dec)
+
+### 0.1 Services we use (every buildathon perk, each where it improves a feature)
+
+| Service | What it does for us | Status |
+|---|---|---|
+| **Quran Foundation API** | Quran text, mushaf layouts, fonts, translations, tafsir, recitation audio | Live |
+| **Upstash Redis** | Shared cache of API answers, so pages open fast on every server (kept 1 day; the QF limit is 7 days) | Live |
+| **QAF API** | Search of 8,000+ classical Arabic books (tafsir, hadith, fiqh). Shows sources, with book and page, next to questions in Ask a Teacher and in Tonight's "go deeper". Text shown unaltered; never translated or summarised by AI. Server-only key; 2,500 searches a week, so answers are cached in Redis | Key needed (`QAF_API_KEY`) |
+| **Tarteel QUL** | Downloadable Quran data: the 13-line IndoPak layout, word-by-word meanings, ayah timings for highlighting during recitation. Check each resource's licence before use and credit it | To do |
+| **Supabase** | Database and live updates for Iftar Table and Ask a Teacher | Project needed |
+| **Vercel** | Public link (functions run in Washington, next to Redis) | At the end of phase 7 |
+| **GitHub** | Code backup; pushed as we go (repo `deen-o-ibadat`) | Remote to connect |
+
+### 0.2 Phases
+
+| # | Phase | What "done" means | Status |
+|---|---|---|---|
+| 1 | Landing and app shell | Light premium landing, sidebar and tab bar, page transitions, full-width grid on every page | Done |
+| 2 | Quran reader | 6 mushaf layouts, surah headings, ruled lines, last page remembered, Redis cache | Done |
+| 3 | **Tonight** | Tonight's juz, key ayat with Urdu and English translation, recitation audio with reciter credit, short tafsir, QAF "go deeper" sources, pace and Taraweeh start date, preview mode | Next |
+| 4 | Backend: Iftar Table and Ask a Teacher | Supabase tables and security rules, API routes, teacher passcode login, live updates; QAF sources beside each question; answers only from human teachers | |
+| 5 | Reader extras with QUL | 13-line IndoPak, tap a word for its meaning, ayah highlight while listening | |
+| 6 | Catch-up and family cards | Missed nights summary, family questions for after Taraweeh | |
+| 7 | Trust pages and launch | `/privacy`, `/terms`, `/about` (QF requirement), `CREDITS.md`, deploy to Vercel, test with people (with consent) | |
+| 8 | Polish, video, submit | Feature freeze Saturday evening, demo video (4 minutes or less), submission notes | |
+
+### 0.3 Timeline (Karachi time)
+
+| Day | Work |
+|---|---|
+| Mon 7 Dec | Phases 1 and 2 finished; start phase 3 |
+| Tue 8 Dec | Phase 3 finished |
+| Wed 9 Dec | Phase 4 (Supabase project and QAF key needed by today) |
+| Thu 10 Dec | Phases 5 and 6 |
+| Fri 11 Dec | Phase 7: trust pages, deploy, tests with people |
+| Sat 12 Dec | Fixes and polish; **feature freeze in the evening** |
+| Sun 13 Dec | Demo video, final push, **submit on Sunday evening PKT**. No code changes after |
+
+### 0.4 Rules that do not change
+- Quran text, hadith and tafsir always come from the source, unaltered and cited. AI never writes, translates or summarises them.
+- Keys live only in `.env.local` (and later in Vercel settings). Never in chat, never in git.
+- Caches of Quran Foundation content last at most 7 days.
 
 **All project documents (in `docs/`):**
 | File | What it covers |
@@ -185,7 +227,9 @@ When done, list what you built, how to test it, and anything you could not finis
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Iftar, Ask | `.env.local` and Replit Secrets | Safe in browser (protected by row-level security) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server routes only (teacher answers, admin edits) | `.env.local` and Replit Secrets | **Never** in browser code |
 | `TOKEN_PEPPER` | Hashing admin tokens and IPs (server routes) | `.env.local` and Replit Secrets (same value) | **Never** in browser code |
-| `QF_CLIENT_ID`, `QF_CLIENT_SECRET` | Quran content script (Claude Code) | `.env.local` only | **Never** in browser code |
+| `QF_ENV`, `QF_CLIENT_ID`, `QF_CLIENT_SECRET` | Quran Foundation API (server) | `.env.local`, later Vercel | **Never** in browser code |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared cache (server) | `.env.local`, later Vercel | **Never** in browser code |
+| `QAF_API_KEY` | Classical sources search (server) | `.env.local`, later Vercel | **Never** in browser code |
 
 A `.env.example` file (no real values) will list these names. The real values are never pasted into chat or committed.
 
@@ -224,7 +268,7 @@ Done when: a user asks, a teacher logs in with a passcode, answers, and the answ
 
 ---
 
-## 10. Day-by-day timeline (Karachi time)
+## 10. Day-by-day timeline (old Replit split; the current timeline is in Section 0.3)
 
 | Day | Claude Code (local) | Replit Agent | Lead (Hamza) |
 |---|---|---|---|
