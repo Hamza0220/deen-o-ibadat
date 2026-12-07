@@ -1,0 +1,78 @@
+/**
+ * Theme and text-size preferences.
+ *
+ * Stored on the device only (localStorage), never sent to a server.
+ * The inline script in app/layout.tsx applies them before the first paint,
+ * so there is no flash of the wrong theme (see Next.js docs:
+ * node_modules/next/dist/docs/app/guides/preventing-flash-before-hydration.md).
+ */
+
+export const THEMES = ["system", "light", "dark", "sepia"] as const;
+export type ThemeChoice = (typeof THEMES)[number];
+
+export const TEXT_SIZES = ["small", "normal", "large", "xlarge"] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
+export const THEME_KEY = "dio:v1:theme";
+export const TEXT_SIZE_KEY = "dio:v1:text-size";
+
+/**
+ * Runs in <head> before React loads. Kept tiny and dependency-free.
+ * Default is "light" (the lead's choice). "system" follows the device setting.
+ */
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}}catch(e){}})()`;
+
+function isTheme(value: string | null): value is ThemeChoice {
+  return value !== null && (THEMES as readonly string[]).includes(value);
+}
+
+function isTextSize(value: string | null): value is TextSize {
+  return value !== null && (TEXT_SIZES as readonly string[]).includes(value);
+}
+
+/** Reads the saved choice (browser only). Falls back safely if storage is blocked. */
+export function readThemeChoice(): ThemeChoice {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    return isTheme(saved) ? saved : "light";
+  } catch {
+    return "light";
+  }
+}
+
+export function readTextSize(): TextSize {
+  try {
+    const saved = window.localStorage.getItem(TEXT_SIZE_KEY);
+    return isTextSize(saved) ? saved : "normal";
+  } catch {
+    return "normal";
+  }
+}
+
+/** Turns "system" into the real theme using the device setting. */
+export function resolveTheme(choice: ThemeChoice): Exclude<ThemeChoice, "system"> {
+  if (choice !== "system") return choice;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/** Applies and saves the theme. */
+export function applyThemeChoice(choice: ThemeChoice): void {
+  document.documentElement.setAttribute("data-theme", resolveTheme(choice));
+  try {
+    window.localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    // Storage can be full or blocked; the theme still applies for this visit.
+  }
+}
+
+/** Applies and saves the text size. "normal" removes the attribute. */
+export function applyTextSize(size: TextSize): void {
+  const root = document.documentElement;
+  if (size === "normal") root.removeAttribute("data-text-size");
+  else root.setAttribute("data-text-size", size);
+  try {
+    window.localStorage.setItem(TEXT_SIZE_KEY, size);
+  } catch {
+    // Same as above: apply for this visit even if it cannot be saved.
+  }
+}

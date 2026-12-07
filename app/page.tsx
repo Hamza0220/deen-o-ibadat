@@ -1,69 +1,483 @@
-import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  CalendarCheckIcon,
+  ChatsCircleIcon,
+  CheckIcon,
+  ForkKnifeIcon,
+  HeadphonesIcon,
+  MoonStarsIcon,
+  PauseIcon,
+  SealCheckIcon,
+  ShieldCheckIcon,
+  WaveformIcon,
+} from "@phosphor-icons/react/ssr";
+import { Logo } from "@/components/brand/Logo";
+import { AyahBlock } from "@/components/quran/AyahBlock";
+import { Button } from "@/components/ui/Button";
+import { IconBadge } from "@/components/ui/IconBadge";
+import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { getVerses, type Verse } from "@/lib/quran/verses";
 
-export default function Home() {
+/* ---------------------------------------------------------------------
+   Landing page: ONE continuous story in light "dawn" colours.
+   Hero = Breathe-style layout + Quran.com-style ayah backdrop.
+   Each full-screen panel = a real problem, our answer, and a related ayah.
+   All Quran text comes from the API (never typed by hand).
+   --------------------------------------------------------------------- */
+
+// Keys chosen for their meaning; the text itself always comes from the source.
+const HERO_KEYS = ["97:1", "97:2", "97:3", "97:4", "97:5"]; // Surah Al-Qadr
+const STORY_KEYS = {
+  reflect: "38:29",
+  capacity: "2:286",
+  ease: "94:5",
+  feeding: "76:8",
+  askKnowledge: "16:43",
+  preserved: "15:9",
+  ramadan: "2:185",
+} as const;
+
+export default async function LandingPage() {
+  const [hero, story] = await Promise.all([
+    getVerses(HERO_KEYS),
+    getVerses(Object.values(STORY_KEYS)),
+  ]);
+  const byKey = new Map(story.map((v) => [v.key, v]));
+  const v = (key: string) => byKey.get(key);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="dawn-page min-h-svh pb-24 md:pb-0">
+      <a
+        href="#story"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-raised focus:px-4 focus:py-2"
+      >
+        Skip to content
+      </a>
+      <TopNav />
+      <Hero backdrop={hero} />
+
+      <main id="story">
+        <Story
+          eyebrow="Taraweeh"
+          icon={<MoonStarsIcon size={26} weight="light" />}
+          title={<>&ldquo;I&apos;m just pretending to pray.&rdquo;</>}
+          problem="Words of a Reddit user, and of many others every Ramadan: standing for an hour without understanding the recitation."
+          answer="Before Taraweeh, a three-minute brief of tonight's portion: the themes, the key ayat with their sources, and the names and stories to listen for. Then put the phone away and pray."
+          visual={<TonightMock />}
+          verse={v(STORY_KEYS.reflect)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        <Story
+          reverse
+          eyebrow="Tired and busy"
+          icon={<HeadphonesIcon size={26} weight="light" />}
+          title="Too tired to read? Listen."
+          problem="Sehri, work, a long commute, iftar to prepare. Many people say they have no energy left to sit and read."
+          answer="Every brief has an audio version with a transcript, for the bus, the kitchen, or the walk to the masjid."
+          visual={<AudioMock />}
+          verse={v(STORY_KEYS.capacity)}
+        />
+        <Story
+          eyebrow="No guilt"
+          icon={<CalendarCheckIcon size={26} weight="light" />}
+          title="Missed a night? Catch up in two minutes."
+          problem="Falling behind turns into guilt, and guilt makes it harder to start again."
+          answer="No streaks, no points, no red marks. A calm map of the thirty nights and a two-minute catch-up whenever you return."
+          visual={<NightsMock />}
+          verse={v(STORY_KEYS.ease)}
+        />
+        <Story
+          reverse
+          eyebrow="Iftar Table"
+          icon={<ForkKnifeIcon size={26} weight="light" />}
+          title="No one should break their fast alone."
+          problem="Community iftars end up with ten trays of rice and no dates, and some people quietly stay away."
+          answer="Share one link. See who brings what, and keep extra plates that anyone can reserve, with no questions and no labels."
+          visual={<IftarMock />}
+          verse={v(STORY_KEYS.feeding)}
+        />
+        <Story
+          eyebrow="Ask a Teacher"
+          icon={<ChatsCircleIcon size={26} weight="light" />}
+          title="Ask the people of knowledge."
+          problem="A question comes up during the brief, and there is no one to ask."
+          answer="Volunteer, vetted teachers answer questions about the recitation. For learning, not fatwas."
+          visual={<AskMock />}
+          verse={v(STORY_KEYS.askKnowledge)}
+        />
+        <Story
+          reverse
+          eyebrow="Our promise"
+          icon={<ShieldCheckIcon size={26} weight="light" />}
+          title="The words of Allah, handled with care."
+          problem="Some apps mix translation with commentary, or show text that nobody checked."
+          answer="Arabic comes unaltered from a verified source, is checked automatically, and every brief is reviewed by an alim. Every ayah has a “Report an error” button."
+          visual={<CareMock />}
+          verse={v(STORY_KEYS.preserved)}
+        />
+        <FinalCall verse={v(STORY_KEYS.ramadan)} />
+      </main>
+
+      <SiteFooter />
+      <MobileCta />
+    </div>
+  );
+}
+
+/* ------------------------------ Navigation ------------------------------ */
+
+function TopNav() {
+  return (
+    <header className="fixed inset-x-0 top-3 z-50 px-3 sm:top-4 sm:px-6">
+      <nav
+        aria-label="Main"
+        className="glass mx-auto flex max-w-6xl items-center justify-between rounded-full py-2 pl-4 pr-2 sm:pl-5"
+      >
+        <Link href="/" aria-label="Deen o Ibadat home" className="rounded-full">
+          <Logo />
+        </Link>
+        <ul className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
+          {[
+            ["#story", "Taraweeh"],
+            ["#iftar", "Iftar Table"],
+            ["#ask", "Ask a Teacher"],
+            ["#promise", "Our promise"],
+          ].map(([href, label]) => (
+            <li key={href}>
+              <a href={href} className="rounded-full px-3.5 py-2 transition-colors hover:bg-raised hover:text-text">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <Button href="/dashboard" variant="gold" className="rounded-full px-5">
+          Open app
+        </Button>
+      </nav>
+    </header>
+  );
+}
+
+/* --------------------------------- Hero --------------------------------- */
+
+function Hero({ backdrop }: { backdrop: Verse[] }) {
+  return (
+    <section aria-labelledby="hero-title" className="relative flex min-h-svh flex-col overflow-hidden px-4 pt-28 sm:px-6">
+      {/* Quran.com-style backdrop: Surah Al-Qadr, unaltered, very faint */}
+      {backdrop.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4" aria-hidden="true">
+          <p lang="ar" dir="rtl" translate="no" className="ayah-backdrop max-w-6xl text-[clamp(2.2rem,6.2vw,5.8rem)]">
+            {backdrop.map((verse) => verse.textUthmani).join(" ")}
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center text-center">
+        <p className="glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+          <MoonStarsIcon size={16} weight="light" aria-hidden />
+          Ramadan companion · Free · No ads
+        </p>
+        <h1
+          id="hero-title"
+          className="font-display-tight mt-7 max-w-3xl text-[clamp(3rem,7.5vw,6.2rem)] font-semibold text-balance"
+        >
+          Understand every night of <span className="text-accent">Taraweeh.</span>
+        </h1>
+        <p className="mt-6 max-w-xl text-lg leading-8 text-muted text-pretty">
+          Three minutes before you pray. Then put your phone away, stand with your imam, and recognise what you hear.
+        </p>
+        <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+          <Button href="/dashboard" variant="gold" size="lg" className="rounded-full">
+            Open tonight&apos;s brief
+            <ArrowRightIcon size={18} weight="bold" aria-hidden />
+          </Button>
+          <Button href="#story" variant="glass" size="lg" className="rounded-full">
+            See how it works
+          </Button>
         </div>
-      </main>
+
+        {/* Floating glass widgets (desktop), like the Breathe reference */}
+        <div className="float-slow absolute -left-16 top-[64%] hidden w-64 xl:block" aria-hidden="true">
+          <div className="glass rounded-3xl p-4 text-left">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-accent">Tonight&apos;s brief</p>
+            <div className="mt-3 flex items-center gap-3">
+              <span className="metal-gold grid h-10 w-10 place-items-center rounded-full">
+                <PauseIcon size={16} weight="fill" />
+              </span>
+              <WaveBars />
+              <span className="text-xs tabular-nums text-muted">1:24</span>
+            </div>
+          </div>
+        </div>
+        <div className="float-slow absolute -right-16 top-[64%] hidden w-60 [animation-delay:1.5s] xl:block" aria-hidden="true">
+          <div className="glass rounded-3xl p-4 text-left">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-accent">Tonight</p>
+            <p className="font-display-tight mt-1 text-2xl font-semibold">Night 5 · Juz 5</p>
+            <div className="neu-inset mt-3 h-2 overflow-hidden rounded-full">
+              <div className="h-full w-1/6 rounded-full bg-gradient-to-r from-[#e2b04a] to-[#b97f21]" />
+            </div>
+            <p className="mt-2 text-xs text-muted">5 of 30 nights</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats bar */}
+      <div className="relative z-10 mx-auto mb-8 mt-12 w-full max-w-3xl">
+        <dl className="glass grid grid-cols-3 divide-x divide-[color:var(--border)] rounded-3xl px-2 py-4 text-center">
+          {[
+            ["30", "nights, one brief each"],
+            ["3 min", "to read or listen"],
+            ["0", "ads, accounts or streaks"],
+          ].map(([value, label]) => (
+            <div key={label} className="px-2">
+              <dt className="sr-only">{label}</dt>
+              <dd className="font-display-tight text-3xl font-semibold sm:text-4xl">{value}</dd>
+              <dd className="mt-1 text-xs leading-4 text-muted sm:text-sm">{label}</dd>
+            </div>
+          ))}
+        </dl>
+        {backdrop.length > 0 && (
+          <p className="mt-3 text-center text-xs text-muted">
+            In the background: Surah Al-Qadr (97:1–5), the Night of Decree.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------- Story -------------------------------- */
+
+function Story({
+  eyebrow,
+  icon,
+  title,
+  problem,
+  answer,
+  visual,
+  verse,
+  reverse = false,
+}: {
+  eyebrow: string;
+  icon: ReactNode;
+  title: ReactNode;
+  problem: string;
+  answer: string;
+  visual: ReactNode;
+  verse?: Verse;
+  reverse?: boolean;
+}) {
+  const id = eyebrow === "Iftar Table" ? "iftar" : eyebrow === "Ask a Teacher" ? "ask" : eyebrow === "Our promise" ? "promise" : undefined;
+  return (
+    <section id={id} className="flex min-h-svh scroll-mt-20 items-center px-4 py-24 sm:px-6" aria-label={eyebrow}>
+      <div className="reveal mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <div className={reverse ? "lg:order-2" : ""}>
+          <div className="flex items-center gap-3">
+            <IconBadge>{icon}</IconBadge>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>
+          </div>
+          <h2 className="font-display-tight mt-6 text-[clamp(2.4rem,5vw,4rem)] font-semibold text-balance">{title}</h2>
+          <p className="mt-5 max-w-lg leading-7 text-muted text-pretty">{problem}</p>
+          <p className="mt-4 max-w-lg text-lg leading-8 text-pretty">
+            <span className="font-semibold text-accent">Our answer: </span>
+            {answer}
+          </p>
+          <div className="mt-8">{visual}</div>
+        </div>
+        <div className={reverse ? "lg:order-1" : ""}>
+          {verse ? <AyahBlock verse={verse} /> : <VerseUnavailable />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function VerseUnavailable() {
+  return (
+    <p className="neu-inset px-5 py-6 text-sm text-muted">
+      This ayah could not be loaded right now. We never show Quran text we could not fetch from the source.
+    </p>
+  );
+}
+
+/* --------------------------- Small UI previews --------------------------- */
+
+function TonightMock() {
+  return (
+    <ul className="neu-raised max-w-md space-y-2.5 p-4" aria-label="What a nightly brief contains">
+      {[
+        { Icon: BookOpenTextIcon, t: "Three themes", s: "In plain language" },
+        { Icon: SealCheckIcon, t: "Key ayat", s: "Arabic, translation, source" },
+        { Icon: WaveformIcon, t: "Listen for", s: "Names and stories in the recitation" },
+      ].map(({ Icon, t, s }) => (
+        <li key={t} className="neu-inset flex items-center gap-3 px-3.5 py-3">
+          <Icon size={20} weight="light" className="shrink-0 text-accent" aria-hidden />
+          <div>
+            <p className="text-sm font-semibold">{t}</p>
+            <p className="text-xs text-muted">{s}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AudioMock() {
+  return (
+    <div className="neu-raised flex max-w-md items-center gap-4 p-4" aria-hidden="true">
+      <span className="metal-gold grid h-12 w-12 shrink-0 place-items-center rounded-full">
+        <HeadphonesIcon size={20} weight="regular" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">Night 5 · audio brief</p>
+        <div className="neu-inset mt-2 h-2 overflow-hidden rounded-full">
+          <div className="h-full w-2/5 rounded-full bg-gradient-to-r from-[#e2b04a] to-[#b97f21]" />
+        </div>
+      </div>
+      <span className="text-xs tabular-nums text-muted">3:00</span>
+    </div>
+  );
+}
+
+function NightsMock() {
+  return (
+    <div className="neu-raised max-w-md p-5" aria-hidden="true">
+      <div className="grid grid-cols-10 gap-2">
+        {Array.from({ length: 30 }, (_, i) => (
+          <span
+            key={i}
+            className={
+              i < 4 || i === 6
+                ? "aspect-square rounded-full bg-gradient-to-br from-[#e2b04a] to-[#b97f21]"
+                : "neu-inset aspect-square rounded-full"
+            }
+          />
+        ))}
+      </div>
+      <p className="mt-4 text-sm text-muted">Welcome back. Night 6 is ready in two minutes.</p>
+    </div>
+  );
+}
+
+function IftarMock() {
+  return (
+    <div className="neu-raised max-w-md p-5" aria-hidden="true">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold">Friday iftar · Masjid Noor</p>
+        <span className="text-xs font-semibold text-success">14 of 20 covered</span>
+      </div>
+      <div className="neu-inset mt-3 h-2 overflow-hidden rounded-full">
+        <div className="h-full w-[70%] rounded-full bg-gradient-to-r from-[#e2b04a] to-[#b97f21]" />
+      </div>
+      <ul className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        {["Mains · 3", "Rice · 2", "Dates · 1", "Extra plates · 6"].map((x) => (
+          <li key={x} className="neu-inset px-3 py-2 font-medium">{x}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AskMock() {
+  return (
+    <div className="max-w-md space-y-3" aria-hidden="true">
+      <div className="neu-raised rounded-2xl rounded-bl-md p-4 text-sm">
+        Why is this surah recited on so many nights?
+      </div>
+      <div className="glass ml-8 rounded-2xl rounded-br-md p-4 text-sm">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+          <SealCheckIcon size={14} weight="fill" /> Aalim · volunteer teacher
+        </p>
+        <p className="mt-1.5 text-muted">A short, sourced answer, written by a real teacher.</p>
+      </div>
+    </div>
+  );
+}
+
+function CareMock() {
+  return (
+    <ul className="grid max-w-md gap-2.5 sm:grid-cols-2">
+      {["Imported, never retyped", "Checked automatically", "Reviewed by an alim", "Clearly labelled"].map((x) => (
+        <li key={x} className="neu-raised-sm flex items-center gap-2 px-3.5 py-3 text-sm font-semibold">
+          <CheckIcon size={16} weight="bold" className="shrink-0 text-accent" aria-hidden />
+          {x}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function WaveBars() {
+  const heights = [8, 14, 22, 12, 18, 26, 16, 10, 20, 14, 8, 12];
+  return (
+    <span className="flex h-7 flex-1 items-center gap-[3px]">
+      {heights.map((h, i) => (
+        <span key={i} style={{ height: h }} className={`w-[3px] rounded-full ${i < 6 ? "bg-accent" : "bg-[color:var(--field-border)]"}`} />
+      ))}
+    </span>
+  );
+}
+
+/* ------------------------------ Final call ------------------------------ */
+
+function FinalCall({ verse }: { verse?: Verse }) {
+  return (
+    <section className="flex min-h-svh items-center px-4 py-24 sm:px-6" aria-labelledby="final-title">
+      <div className="reveal mx-auto w-full max-w-3xl text-center">
+        {verse && <AyahBlock verse={verse} variant="glass" align="center" />}
+        <h2 id="final-title" className="font-display-tight mt-12 text-[clamp(2.4rem,5vw,4rem)] font-semibold text-balance">
+          Make this Ramadan the one you understood.
+        </h2>
+        <p className="mt-4 leading-7 text-muted">
+          Ramadan 2027 is expected to begin around 8 February. Set your pace now and preview any night.
+        </p>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button href="/dashboard" variant="gold" size="lg" className="rounded-full">
+            Open the app
+            <ArrowRightIcon size={18} weight="bold" aria-hidden />
+          </Button>
+          <Button href="/iftar" variant="neu" size="lg" className="rounded-full">
+            Start an iftar
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------- Footer -------------------------------- */
+
+function SiteFooter() {
+  return (
+    <footer className="px-4 pb-10 sm:px-6">
+      <div className="gold-rule mx-auto max-w-6xl" aria-hidden />
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 pt-8 md:flex-row md:items-center md:justify-between">
+        <div>
+          <Logo />
+          <p className="mt-3 max-w-sm text-sm leading-6 text-muted">
+            Built for the Ramadan Global Buildathon 2026 by team MindForge. Quran text and translations from Quran
+            Foundation and Quran.com.
+          </p>
+        </div>
+        <ThemeSwitcher />
+      </div>
+    </footer>
+  );
+}
+
+/* Mobile: app-style sticky call to action */
+function MobileCta() {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+      <div className="glass flex items-center gap-3 rounded-full p-2 pl-5">
+        <p className="flex-1 text-sm font-semibold">Tonight&apos;s brief is ready</p>
+        <Button href="/dashboard" variant="gold" className="rounded-full">
+          Open
+          <ArrowRightIcon size={16} weight="bold" aria-hidden />
+        </Button>
+      </div>
     </div>
   );
 }

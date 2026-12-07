@@ -250,6 +250,8 @@ alter publication supabase_realtime add table public.iftar_events, public.iftar_
 3. Briefs store **only ayah keys** (like `"4:36"`), never their own copy of the Arabic. The text always comes from the checked Quran files, so a brief cannot contain altered text.
 4. Translation, tafsir excerpts and our own notes are stored and shown **separately and labelled**.
 
+> **Update (7 Dec, Quran Foundation Developer Terms):** website content must be refreshed from the API at least every 7 days, and Quran Foundation content or raw API data must NOT be stored in a repository or downloadable file (that counts as redistribution). So: Quran text is fetched on the server and cached for at most 7 days (`lib/quran/verses.ts`), and **no Quran JSON is committed to the repo**. The script below is kept only for local checks; its output folder must stay git-ignored.
+
 ### 6.2 `scripts/fetch-quran.mjs` (run by Claude Code, locally)
 - Authenticates with the Quran Foundation API using `QF_CLIENT_ID` / `QF_CLIENT_SECRET` (prefer the official SDK `@quranjs/api`, which handles authentication; **VERIFY** the current flow in the Developer Console docs).
 - Downloads for every juz: verse key, surah, ayah, Uthmani text, the chosen translations (English and Urdu, IDs recorded), and per-ayah recitation audio paths for one reciter (ID recorded).
@@ -325,6 +327,23 @@ Fails the build if any check fails:
 - Brief narration: recorded files in `public/audio/briefs/`. If none, the browser's speech synthesis may read the **English** brief, labelled "Computer voice".
 
 ---
+
+## 6.6 Quran Foundation Developer Terms: rules we must follow (read 7 Dec 2026, terms dated 2026-11-20)
+
+Source: https://api-docs.quran.foundation/legal/developer-terms/
+
+1. **Never modify the Quran text.** Presentation changes (themes, colours, playback speed) are fine.
+2. **Cache or store Quran Foundation content for at most 1 week** (`lib/quran/verses.ts` expires within 7 days).
+3. **No offline copies built from regular API responses.** Offline storage is only allowed through the Content Sync APIs (sync at least every 7 days). For the MVP: no service-worker or IndexedDB copies of Quran text, translations or tafsir.
+4. **Audio** (verses.quran.com, audio.qurancdn.com, quranicaudio.com, etc.) is Quran Foundation content: stream it from their URLs, never rehost it, and **credit Quran Foundation and the reciter** wherever audio plays.
+5. **Fonts and Mushaf images** from Quran Foundation may be cached or bundled, with an active Developer Console account and a visible credit to Quran Foundation. Never offer them separately.
+6. **No redistribution:** no Quran data in the repository, no download/export of raw data, no API of our own that serves it.
+7. **Snippets must keep their original context and meaning.** Every ayah chosen for a page is reviewed by the alim.
+8. **Summaries derived from Quran Foundation content** (e.g. tafsir summaries in briefs) follow the same rules: cite the source, never alter the meaning.
+9. **No AI training** on Quran Foundation content.
+10. **Public Privacy Policy and Terms of Use pages are required** (`/privacy`, `/terms`), following the Quran Foundation Developer Privacy Policy Requirements: https://api-docs.quran.foundation/legal/developer-privacy
+11. **Security:** TLS, least-privilege, secrets only on the server, rotate secrets if exposed, report any suspected breach to Quran Foundation within 24 hours. Access tokens and rate-limit values are confidential: never log or share them.
+12. **Credit Quran Foundation** in a reasonably accessible place (footer, About page, under each ayah).
 
 ## 7. Night and pace logic (`lib/quran/pace.ts`)
 

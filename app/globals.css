@@ -1,26 +1,388 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* =====================================================================
+   Deen o Ibadat design system
+   - Neumorphism  : app surfaces and controls (raised cards, inset fields)
+   - Skeuomorphism: premium "objects" only (gold lamp-metal CTA, paper grain)
+   - Glassmorphism: navigation chrome and overlays (top bar, tab bar, sheets)
+   Every text pair below was checked for WCAG AA contrast (4.5:1+).
+   Source of truth: design-system/deen-o-ibadat/MASTER.md
+   ===================================================================== */
+
+/* ---------- Light (default): warm ivory paper ---------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3eee4;
+  --surface: #f3eee4;            /* same as bg: required for neumorphism */
+  --raised: #f8f4ec;             /* slightly lifted panels */
+  --text: #1c1917;
+  --muted: #57534e;
+  --accent: #8f5a0a;             /* gold text, links, focus */
+  --accent-contrast: #ffffff;
+  --border: rgba(28, 25, 23, 0.1);
+  --field-border: #9a8f84;       /* 3:1+ boundary for inputs */
+  --success: #2f6f4e;
+  --danger: #a8281f;
+
+  --neu-dark: rgba(140, 118, 86, 0.3);
+  --neu-light: rgba(255, 255, 255, 0.9);
+
+  --glass-bg: rgba(250, 246, 238, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 8px 32px rgba(60, 45, 20, 0.12);
+
+  --hero-from: #1a1f2c;          /* hero stays "night" in every theme */
+  --hero-to: #0d1018;
 }
 
+/* ---------- Dark: deep night ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11151e;
+  --surface: #11151e;
+  --raised: #171c27;
+  --text: #ede9e1;
+  --muted: #a8a29e;
+  --accent: #e2b04a;
+  --accent-contrast: #11151e;
+  --border: rgba(255, 255, 255, 0.08);
+  --field-border: #6b6f7a;
+  --success: #6fcf9a;
+  --danger: #f2867e;
+
+  --neu-dark: rgba(0, 0, 0, 0.55);
+  --neu-light: rgba(255, 255, 255, 0.045);
+
+  --glass-bg: rgba(20, 25, 36, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Sepia: easy on the eyes (no glare, no dark mode) ---------- */
+[data-theme="sepia"] {
+  color-scheme: light;
+  --bg: #efe3c8;
+  --surface: #efe3c8;
+  --raised: #f4ead3;
+  --text: #3b3024;
+  --muted: #5e4e3a;
+  --accent: #7e520b;
+  --accent-contrast: #ffffff;
+  --border: rgba(59, 48, 36, 0.12);
+  --field-border: #8f7d64;
+  --success: #2f6f4e;
+  --danger: #9e2a20;
+
+  --neu-dark: rgba(122, 96, 56, 0.32);
+  --neu-light: rgba(255, 250, 236, 0.85);
+
+  --glass-bg: rgba(244, 234, 211, 0.66);
+  --glass-border: rgba(255, 250, 236, 0.6);
+  --glass-shadow: 0 8px 32px rgba(80, 60, 30, 0.14);
+}
+
+/* ---------- Tailwind tokens (use as bg-surface, text-muted, ...) ---------- */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-line: var(--border);
+  --color-field: var(--field-border);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  /* next/font sets --nf-* on <html> (see app/layout.tsx) */
+  --font-sans: var(--nf-body);
+  --font-display: var(--nf-display);
+  --font-quran: var(--nf-quran);
+  --font-urdu: var(--nf-urdu);
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Compatibility: Replit-built components refer to the old template font. */
+:root {
+  --font-geist-sans: var(--nf-body);
+}
+
+/* ---------- Text size setting (Settings > Text size) ---------- */
+html { font-size: 100%; }
+html[data-text-size="small"] { font-size: 93.75%; }
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="xlarge"] { font-size: 125%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--nf-body), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Visible keyboard focus everywhere */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* =====================================================================
+   Style utilities
+   ===================================================================== */
+
+@layer components {
+  /* --- Neumorphism: raised surface (cards, panels) --- */
+  .neu-raised {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    box-shadow:
+      8px 8px 20px var(--neu-dark),
+      -8px -8px 20px var(--neu-light);
+  }
+
+  /* Smaller raised element (chips, icon buttons, small cards) */
+  .neu-raised-sm {
+    background: var(--surface);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border);
+    box-shadow:
+      4px 4px 10px var(--neu-dark),
+      -4px -4px 10px var(--neu-light);
+  }
+
+  /* --- Neumorphism: pressed / inset (inputs, wells, progress tracks) --- */
+  .neu-inset {
+    background: var(--surface);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--field-border);
+    box-shadow:
+      inset 3px 3px 7px var(--neu-dark),
+      inset -3px -3px 7px var(--neu-light);
+  }
+
+  /* --- Neumorphic button that physically "presses" --- */
+  .neu-press {
+    transition:
+      box-shadow 180ms var(--ease-calm),
+      transform 180ms var(--ease-calm);
+  }
+  .neu-press:hover {
+    box-shadow:
+      6px 6px 14px var(--neu-dark),
+      -6px -6px 14px var(--neu-light);
+  }
+  .neu-press:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 3px 3px 7px var(--neu-dark),
+      inset -3px -3px 7px var(--neu-light);
+  }
+
+  /* --- Skeuomorphism: polished lamp-gold metal (primary CTA only) --- */
+  .metal-gold {
+    color: #1c1917;
+    background:
+      linear-gradient(
+        160deg,
+        #f6dc97 0%,
+        #edc66c 12%,
+        #e2b04a 26%,
+        #cf9733 42%,
+        #b97f21 55%,
+        #cf9733 68%,
+        #e8c064 82%,
+        #f3d68a 92%,
+        #c58c2a 100%
+      );
+    border: 1px solid #8f5a0a;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      inset 0 -2px 3px rgba(120, 72, 6, 0.35),
+      0 1px 2px rgba(60, 35, 0, 0.35),
+      0 8px 18px rgba(143, 90, 10, 0.28);
+    text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+    transition:
+      transform 220ms var(--ease-calm),
+      box-shadow 220ms var(--ease-calm),
+      filter 220ms var(--ease-calm);
+  }
+  .metal-gold:hover {
+    filter: brightness(1.04) saturate(1.05);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      inset 0 -2px 3px rgba(120, 72, 6, 0.35),
+      0 2px 4px rgba(60, 35, 0, 0.35),
+      0 12px 26px rgba(143, 90, 10, 0.34);
+  }
+  .metal-gold:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 4px rgba(120, 72, 6, 0.45),
+      0 1px 2px rgba(60, 35, 0, 0.3);
+  }
+
+  /* --- Skeuomorphism: paper / parchment grain overlay --- */
+  .grain {
+    position: relative;
+    isolation: isolate;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 1;
+  }
+  [data-theme="dark"] .grain::after {
+    mix-blend-mode: screen;
+    opacity: 0.05;
+  }
+
+  /* --- Glassmorphism: navigation chrome and overlays --- */
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  /* Glass that always sits on the dark "night" hero */
+  .glass-night {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
+
+  /* Night sky hero background (same in every theme) */
+  .night-sky {
+    color: #ede9e1;
+    background:
+      radial-gradient(1200px 600px at 75% -10%, rgba(226, 176, 74, 0.18), transparent 60%),
+      radial-gradient(900px 500px at 10% 110%, rgba(80, 110, 170, 0.18), transparent 60%),
+      linear-gradient(180deg, var(--hero-from), var(--hero-to));
+  }
+
+  /* Display headings */
+  .font-display-tight {
+    font-family: var(--nf-display), ui-serif, Georgia, serif;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+  }
+
+  /* Quran Arabic: always RTL, larger, generous line height */
+  .quran-text {
+    font-family: var(--nf-quran), "Amiri Quran", serif;
+    direction: rtl;
+    font-size: 1.6em;
+    line-height: 2.3;
+  }
+
+  /* Urdu: Nastaliq needs extra line height */
+  .urdu-text {
+    font-family: var(--nf-urdu), "Noto Nastaliq Urdu", serif;
+    direction: rtl;
+    line-height: 2.2;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* =====================================================================
+   Landing: light "dawn" story page (Breathe-style layout, Quran.com-style
+   ayah backdrop). One continuous page, no boxed sections.
+   ===================================================================== */
+@layer components {
+  /* Soft dawn sky that flows down the whole page */
+  .dawn-page {
+    background:
+      radial-gradient(1100px 700px at 50% -8%, rgba(246, 205, 140, 0.45), transparent 62%),
+      radial-gradient(900px 600px at 100% 18%, rgba(230, 196, 160, 0.28), transparent 60%),
+      radial-gradient(900px 700px at 0% 55%, rgba(214, 200, 170, 0.32), transparent 60%),
+      radial-gradient(1000px 700px at 100% 92%, rgba(236, 200, 140, 0.3), transparent 60%),
+      linear-gradient(180deg, #fbf3e6 0%, #f6efe3 30%, #f3eee4 60%, #f1e8d8 100%);
+  }
+  [data-theme="dark"] .dawn-page {
+    background:
+      radial-gradient(1100px 700px at 50% -8%, rgba(226, 176, 74, 0.18), transparent 62%),
+      linear-gradient(180deg, #151a25 0%, #11151e 100%);
+  }
+  [data-theme="sepia"] .dawn-page {
+    background:
+      radial-gradient(1100px 700px at 50% -8%, rgba(220, 170, 90, 0.35), transparent 62%),
+      linear-gradient(180deg, #f3e6cb 0%, #efe3c8 100%);
+  }
+
+  /* Large Arabic text used as a quiet backdrop (like Quran.com's header) */
+  .ayah-backdrop {
+    font-family: var(--nf-quran), "Amiri Quran", serif;
+    direction: rtl;
+    color: var(--accent);
+    opacity: 0.09;
+    line-height: 1.9;
+    text-align: center;
+    user-select: none;
+  }
+
+  /* Gold hairline divider that fades at both ends */
+  .gold-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+  }
+
+  /* Gentle reveal on scroll (CSS scroll-driven; static where unsupported) */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(28px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+.float-slow { animation: float-slow 7s ease-in-out infinite; }
+
+/* Glass fallback where backdrop-filter is not supported */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--raised); }
+  .glass-night { background: rgba(26, 31, 44, 0.92); }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
