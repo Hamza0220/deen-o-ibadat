@@ -116,12 +116,12 @@ export async function listEvents(): Promise<IftarEvent[]> {
 }
 
 export async function getEvent(id: string): Promise<IftarEvent | null> {
-  assertUuid(id, "Event identifier");
+  if (!UUID_PATTERN.test(id)) return null;
   return readStore().events.find((event) => event.id === id) ?? null;
 }
 
 export async function listSignups(eventId: string): Promise<IftarSignup[]> {
-  assertUuid(eventId, "Event identifier");
+  if (!UUID_PATTERN.test(eventId)) return [];
   return readStore().signups.filter((signup) => signup.event_id === eventId);
 }
 
