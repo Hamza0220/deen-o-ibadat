@@ -389,6 +389,12 @@ body {
     line-height: 1.95;
     min-height: calc(var(--mushaf-scale) * 1.95cqi);
   }
+  /* Translation choice (components/tonight/TranslationToggle.tsx): both are in
+     the page, only the chosen one is shown. English is the default. */
+  html:not([data-tr="ur"]) [data-tr-lang="ur"],
+  html[data-tr="ur"] [data-tr-lang="en"] {
+    display: none !important; /* must win over any display utility on the element */
+  }
   /* Ruled lines under each line, like a printed IndoPak mushaf (toggle: data-mushaf-lines="off"). */
   html:not([data-mushaf-lines="off"]) .mushaf-page .mushaf-line {
     border-bottom: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);

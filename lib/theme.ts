@@ -16,12 +16,13 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 export const THEME_KEY = "dio:v1:theme";
 export const TEXT_SIZE_KEY = "dio:v1:text-size";
 export const MUSHAF_LINES_KEY = "dio:v1:mushaf-lines";
+export const TRANSLATION_KEY = "dio:v1:translation";
 
 /**
  * Runs in <head> before React loads. Kept tiny and dependency-free.
  * Default is "light" (the lead's choice). "system" follows the device setting.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}}catch(e){}})()`;
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="ur"){d.setAttribute("data-tr","ur")}}catch(e){}})()`;
 
 function isTheme(value: string | null): value is ThemeChoice {
   return value !== null && (THEMES as readonly string[]).includes(value);
@@ -94,6 +95,29 @@ export function applyMushafLines(on: boolean): void {
   else root.setAttribute("data-mushaf-lines", "off");
   try {
     window.localStorage.setItem(MUSHAF_LINES_KEY, on ? "on" : "off");
+  } catch {
+    // Applies for this visit even if it cannot be saved.
+  }
+}
+
+export type TranslationLang = "en" | "ur";
+
+/** Which translation the reader wants under the Arabic. English by default. */
+export function readTranslation(): TranslationLang {
+  try {
+    return window.localStorage.getItem(TRANSLATION_KEY) === "ur" ? "ur" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+/** Shows the chosen translation everywhere (CSS uses html[data-tr]) and remembers it. */
+export function applyTranslation(lang: TranslationLang): void {
+  const root = document.documentElement;
+  if (lang === "ur") root.setAttribute("data-tr", "ur");
+  else root.removeAttribute("data-tr");
+  try {
+    window.localStorage.setItem(TRANSLATION_KEY, lang);
   } catch {
     // Applies for this visit even if it cannot be saved.
   }
