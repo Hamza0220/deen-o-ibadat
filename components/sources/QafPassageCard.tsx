@@ -48,6 +48,13 @@ export function QafPassageCard({
       <p lang="ar" dir="rtl" translate="no" className="classical-text text-text">
         {source.text}
       </p>
+      {/* We never machine-translate classical texts; Qaf gives the original Arabic only. */}
+      <p className="mt-2 text-xs text-muted">
+        <span data-tr-lang="ur" lang="ur" className="urdu-text">
+          اس عبارت کا اردو ترجمہ دستیاب نہیں۔ مطلب کسی استاد سے پوچھیں۔
+        </span>
+        <span data-tr-lang="en">No translation is available for this classical passage. Ask a teacher what it means.</span>
+      </p>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
         <div className="min-w-0 text-sm">
           <p className="flex flex-wrap items-center gap-x-2 font-semibold">

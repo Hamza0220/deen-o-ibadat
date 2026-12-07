@@ -7,9 +7,10 @@ import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
 import { TajweedLegend } from "@/components/quran/TajweedLegend";
 import { MushafPage } from "@/components/quran/MushafPage";
 import { PageRecitation } from "@/components/quran/PageRecitation";
+import { PageTranslation } from "@/components/quran/PageTranslation";
 import { ReaderControls } from "@/components/quran/ReaderControls";
-import { getBismillah, getMushafPage } from "@/lib/quran/mushaf";
-import { getMushafConfig } from "@/lib/quran/mushaf-config";
+import { getBismillah, getMushafPage, getMushafPageTranslations } from "@/lib/quran/mushaf";
+import { getMushafConfig, type MushafKey } from "@/lib/quran/mushaf-config";
 import { getRecitationRange } from "@/lib/quran/recitation";
 import { getChapters, getJuzs } from "@/lib/quran/structure";
 import { RECITER } from "@/lib/quran/tonight";
@@ -38,6 +39,7 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
     getBismillah(),
   ]);
 
+  const surahNames = Object.fromEntries(chapters.map((c) => [c.id, c.nameSimple]));
   const chapterNames = Object.fromEntries(chapters.map((c) => [c.id, { arabic: c.nameArabic, simple: c.nameSimple }]));
   const surahsHere = data.chapterIds.map((id) => chapters.find((c) => c.id === id)?.nameSimple).filter(Boolean).join(" · ");
   const [firstSurah, firstAyah] = data.firstKey.split(":").map(Number);
@@ -101,8 +103,12 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
           <PageAudio
             firstKey={data.firstKey}
             lastKey={data.lastKey}
-            surahNames={Object.fromEntries(chapters.map((c) => [c.id, c.nameSimple]))}
+            surahNames={surahNames}
           />
+        </Suspense>
+
+        <Suspense fallback={<div className="neu-raised mt-4 h-40 motion-safe:animate-pulse" aria-label="Loading translation" />}>
+          <PageTranslations mushaf={config.key} page={page} surahNames={surahNames} />
         </Suspense>
 
         {config.font.type === "per-page" && config.font.version === "v4" && <TajweedLegend />}
@@ -129,6 +135,20 @@ async function PageAudio({
   if (!firstKey || !lastKey) return null;
   const ayat = await getRecitationRange(firstKey, lastKey).catch(() => []);
   return <PageRecitation ayat={ayat} reciter={RECITER.name} surahNames={surahNames} />;
+}
+
+/** The translation under the page loads on its own, so the page shows first. */
+async function PageTranslations({
+  mushaf,
+  page,
+  surahNames,
+}: {
+  mushaf: MushafKey;
+  page: number;
+  surahNames: Record<number, string>;
+}) {
+  const ayat = await getMushafPageTranslations(mushaf, page).catch(() => []);
+  return <PageTranslation ayat={ayat} surahNames={surahNames} />;
 }
 
 function ReaderSkeleton() {

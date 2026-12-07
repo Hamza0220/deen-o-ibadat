@@ -23,7 +23,7 @@ export const MUSHAF_FIT_KEY = "dio:v1:mushaf-fit";
  * Runs in <head> before React loads. Kept tiny and dependency-free.
  * Default is "light" (the lead's choice). "system" follows the device setting.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="ur"){d.setAttribute("data-tr","ur")}if(localStorage.getItem("${MUSHAF_FIT_KEY}")==="off"){d.setAttribute("data-mushaf-fit","off")}}catch(e){}})()`;
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="en"){d.setAttribute("data-tr","en")}if(localStorage.getItem("${MUSHAF_FIT_KEY}")==="off"){d.setAttribute("data-mushaf-fit","off")}}catch(e){}})()`;
 
 function isTheme(value: string | null): value is ThemeChoice {
   return value !== null && (THEMES as readonly string[]).includes(value);
@@ -103,19 +103,19 @@ export function applyMushafLines(on: boolean): void {
 
 export type TranslationLang = "en" | "ur";
 
-/** Which translation the reader wants under the Arabic. English by default. */
+/** Which translation the reader wants under the Arabic. Urdu by default; English is the option. */
 export function readTranslation(): TranslationLang {
   try {
-    return window.localStorage.getItem(TRANSLATION_KEY) === "ur" ? "ur" : "en";
+    return window.localStorage.getItem(TRANSLATION_KEY) === "en" ? "en" : "ur";
   } catch {
-    return "en";
+    return "ur";
   }
 }
 
 /** Shows the chosen translation everywhere (CSS uses html[data-tr]) and remembers it. */
 export function applyTranslation(lang: TranslationLang): void {
   const root = document.documentElement;
-  if (lang === "ur") root.setAttribute("data-tr", "ur");
+  if (lang === "en") root.setAttribute("data-tr", "en");
   else root.removeAttribute("data-tr");
   try {
     window.localStorage.setItem(TRANSLATION_KEY, lang);

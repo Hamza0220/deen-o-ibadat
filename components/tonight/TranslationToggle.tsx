@@ -18,14 +18,14 @@ function subscribe(onChange: () => void) {
   };
 }
 
-const getServerSnapshot = (): TranslationLang => "en";
+const getServerSnapshot = (): TranslationLang => "ur";
 
 const OPTIONS: { value: TranslationLang; label: string; lang: string }[] = [
-  { value: "en", label: "English", lang: "en" },
   { value: "ur", label: "اردو", lang: "ur" },
+  { value: "en", label: "English", lang: "en" },
 ];
 
-/** English or Urdu translation (and tafsir). Saved on this device. */
+/** Urdu (default) or English translation, everywhere in the app. Saved on this device. */
 export function TranslationToggle({ className }: { className?: string }) {
   const current = useSyncExternalStore(subscribe, readTranslation, getServerSnapshot);
 

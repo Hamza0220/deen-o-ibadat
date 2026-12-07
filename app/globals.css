@@ -415,9 +415,9 @@ body {
     min-height: calc(var(--mushaf-scale) * 1.95cqi);
   }
   /* Translation choice (components/tonight/TranslationToggle.tsx): both are in
-     the page, only the chosen one is shown. English is the default. */
-  html:not([data-tr="ur"]) [data-tr-lang="ur"],
-  html[data-tr="ur"] [data-tr-lang="en"] {
+     the page, only the chosen one is shown. Urdu is the default. */
+  html:not([data-tr="en"]) [data-tr-lang="en"],
+  html[data-tr="en"] [data-tr-lang="ur"] {
     display: none !important; /* must win over any display utility on the element */
   }
   /* Ruled lines under each line, like a printed IndoPak mushaf (toggle: data-mushaf-lines="off"). */

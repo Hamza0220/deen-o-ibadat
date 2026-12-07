@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { getMushafConfig, type MushafConfig, type MushafKey } from "./mushaf-config";
 import { getChapters, type Chapter } from "./structure";
+import { TRANSLATIONS, translationText } from "./verses";
 
 /**
  * Mushaf pages built line by line from the Quran Foundation API.
@@ -206,4 +207,35 @@ export async function getMushafPage(key: MushafKey, page: number): Promise<Musha
     firstKey: verses[0]?.verse_key ?? "",
     lastKey: verses[verses.length - 1]?.verse_key ?? "",
   };
+}
+
+export type PageTranslation = { key: string; en: string; ur: string };
+
+/**
+ * English and Urdu translation of every ayah that appears on a mushaf page
+ * (an ayah that starts on the page before is included whole).
+ * Cached at most 7 days (Developer Terms).
+ */
+export async function getMushafPageTranslations(key: MushafKey, page: number): Promise<PageTranslation[]> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const cfg = getMushafConfig(key)!;
+  const out: PageTranslation[] = [];
+  let current: number | null = 1;
+  while (current) {
+    const data: {
+      verses: { verse_key: string; translations?: { resource_id: number; text: string }[] }[];
+      pagination?: { next_page: number | null };
+    } = await quranGet(`/verses/by_page/${page}`, {
+      mushaf: cfg.id,
+      translations: `${TRANSLATIONS.en.id},${TRANSLATIONS.ur.id}`,
+      per_page: 50,
+      page: current,
+    });
+    for (const v of data.verses) {
+      out.push({ key: v.verse_key, en: translationText(v, "en"), ur: translationText(v, "ur") });
+    }
+    current = data.pagination?.next_page ?? null;
+  }
+  return out;
 }

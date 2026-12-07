@@ -17,8 +17,12 @@ export type Lang = keyof typeof TRANSLATIONS;
 export type Verse = {
   key: string;
   textUthmani: string;
+  /** English translation (Saheeh International) */
   translation: string;
   translationName: string;
+  /** Urdu translation (Fatah Muhammad Jalandhari) */
+  urdu: string;
+  urduName: string;
   source: ReturnType<typeof quranSource>;
 };
 
@@ -41,33 +45,38 @@ function cleanTranslation(html: string): string {
     .trim();
 }
 
-/** One verse with its translation, refreshed daily and never older than 7 days. */
-export async function getVerse(key: string, lang: Lang = "en"): Promise<Verse> {
+/** Text of one translation from an API verse, cleaned of footnote markers and tags. */
+export function translationText(verse: { translations?: { resource_id: number; text: string }[] }, lang: Lang): string {
+  return cleanTranslation(verse.translations?.find((x) => x.resource_id === TRANSLATIONS[lang].id)?.text ?? "");
+}
+
+/** One verse with its English and Urdu translations, refreshed daily and never older than 7 days. */
+export async function getVerse(key: string): Promise<Verse> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
-  const t = TRANSLATIONS[lang];
   const data = await quranGet<{ verse: ApiVerse }>(`/verses/by_key/${key}`, {
     fields: "text_uthmani",
-    translations: t.id,
+    translations: `${TRANSLATIONS.en.id},${TRANSLATIONS.ur.id}`,
   });
-  const translation = data.verse.translations?.find((x) => x.resource_id === t.id)?.text ?? "";
   return {
     key: data.verse.verse_key,
     textUthmani: data.verse.text_uthmani,
-    translation: cleanTranslation(translation),
-    translationName: t.name,
+    translation: translationText(data.verse, "en"),
+    translationName: TRANSLATIONS.en.name,
+    urdu: translationText(data.verse, "ur"),
+    urduName: TRANSLATIONS.ur.name,
     source: quranSource(),
   };
 }
 
 /** Several verses at once (in parallel). Failed ones are left out, never faked. */
-export async function getVerses(keys: string[], lang: Lang = "en"): Promise<Verse[]> {
-  const results = await Promise.allSettled(keys.map((k) => getVerse(k, lang)));
+export async function getVerses(keys: string[]): Promise<Verse[]> {
+  const results = await Promise.allSettled(keys.map((k) => getVerse(k)));
   return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
 }
 
-/** Human-readable source line for any verse we show. */
-export function sourceLabel(verse: Verse): string {
+/** Human-readable source line for any verse we show, for the English or Urdu translation. */
+export function sourceLabel(verse: Verse, lang: Lang = "en"): string {
   const text = verse.source === "quran-foundation" ? "Quran Foundation" : "Quran.com";
-  return `Arabic: ${text} · Translation: ${verse.translationName}`;
+  return `Arabic: ${text} · Translation: ${lang === "ur" ? verse.urduName : verse.translationName}`;
 }

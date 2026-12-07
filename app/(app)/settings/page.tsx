@@ -1,5 +1,6 @@
 import { PageTransition } from "@/components/app/PageTransition";
 import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
+import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextSizeSwitcher } from "@/components/ui/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
@@ -25,6 +26,13 @@ export default function SettingsPage() {
           <h2 id="size-title" className="font-semibold">Text size</h2>
           <p className="mt-1 text-sm text-muted">Applies to the whole app, including Quran text.</p>
           <TextSizeSwitcher className="mt-4" />
+        </section>
+        <section aria-labelledby="translation-title" className="neu-raised p-6">
+          <h2 id="translation-title" className="font-semibold">Translation</h2>
+          <p className="mt-1 text-sm text-muted">
+            Shown under the Arabic everywhere: ayat, the mushaf pages, tafsir and the daily hadith. Urdu by default.
+          </p>
+          <TranslationToggle className="mt-4 self-start" />
         </section>
         <section aria-labelledby="mushaf-title" className="neu-raised p-6">
           <h2 id="mushaf-title" className="font-semibold">Mushaf</h2>

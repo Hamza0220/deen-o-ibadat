@@ -3,7 +3,8 @@ import { sourceLabel } from "@/lib/quran/verses";
 import { cn } from "@/lib/cn";
 
 /**
- * Shows one ayah exactly as the source returns it, with its translation and
+ * Shows one ayah exactly as the source returns it, with its Urdu or English
+ * translation (the reader's choice, see TranslationToggle) and
  * a clear citation. Quranic text is marked translate="no" (Quran Foundation
  * guidance) and lang="ar" dir="rtl".
  */
@@ -31,13 +32,22 @@ export function AyahBlock({
           {verse.textUthmani}
         </p>
         <div className={cn("gold-rule my-5", align === "center" ? "mx-auto w-40" : "w-32")} aria-hidden />
-        <blockquote className="font-display-tight text-xl font-medium leading-snug text-pretty sm:text-2xl">
+        {verse.urdu && (
+          <blockquote data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text text-xl font-medium sm:text-2xl">
+            {verse.urdu}
+          </blockquote>
+        )}
+        <blockquote
+          data-tr-lang={verse.urdu ? "en" : undefined}
+          className="font-display-tight text-xl font-medium leading-snug text-pretty sm:text-2xl"
+        >
           &ldquo;{verse.translation}&rdquo;
         </blockquote>
         <figcaption className="mt-4 text-sm text-muted">
           <span className="font-semibold text-accent">Quran {verse.key}</span>
           <span className="mx-2" aria-hidden>·</span>
-          <span>{sourceLabel(verse)}</span>
+          <span data-tr-lang={verse.urdu ? "en" : undefined}>{sourceLabel(verse)}</span>
+          {verse.urdu && <span data-tr-lang="ur">{sourceLabel(verse, "ur")}</span>}
         </figcaption>
       </div>
     </figure>
