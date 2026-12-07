@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, type UIEvent } from "react";
 import { GearSixIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
@@ -28,11 +29,29 @@ export function SidebarFallback() {
   return <SidebarView pathname="" />;
 }
 
+/** How long the scrollbar stays visible after the last scroll event. */
+const SCROLLBAR_HIDE_MS = 900;
+
 function SidebarView({ pathname }: { pathname: string }) {
   const current = activeIndex(pathname);
+  const hideTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+
+  // Show the scrollbar only while the sidebar scrolls (see .scroll-reveal). Set directly on the
+  // element so scrolling never re-renders the sidebar.
+  function revealScrollbar(event: UIEvent<HTMLElement>) {
+    const el = event.currentTarget;
+    el.dataset.scrolling = "";
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => delete el.dataset.scrolling, SCROLLBAR_HIDE_MS);
+  }
 
   return (
-    <aside className="glass fixed inset-y-4 left-4 z-40 hidden w-64 flex-col overflow-y-auto rounded-[1.75rem] p-4 lg:flex">
+    <aside
+      onScroll={revealScrollbar}
+      className="glass scroll-reveal fixed inset-y-4 left-4 z-40 hidden w-64 flex-col overflow-y-auto rounded-[1.75rem] p-4 lg:flex"
+    >
       <Link href="/" className="rounded-xl px-2 py-1.5" aria-label="Deen o Ibadat, back to the start page">
         <Logo />
       </Link>

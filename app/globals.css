@@ -274,6 +274,31 @@ body {
     backdrop-filter: blur(18px) saturate(1.3);
   }
 
+  /*
+   * Scrollbar that stays hidden until the area is scrolled (data-scrolling is
+   * set by the scroll handler and removed shortly after scrolling stops).
+   * The track keeps its width, so nothing moves when it appears.
+   */
+  .scroll-reveal {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .scroll-reveal[data-scrolling] {
+    scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+  }
+  @supports not (scrollbar-color: auto) {
+    .scroll-reveal::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-reveal::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: transparent;
+    }
+    .scroll-reveal[data-scrolling]::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted) 45%, transparent);
+    }
+  }
+
   /* Night sky hero background (same in every theme) */
   .night-sky {
     color: #ede9e1;
