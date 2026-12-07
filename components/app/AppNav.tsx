@@ -2,32 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BookOpenTextIcon,
-  ChatsCircleIcon,
-  ForkKnifeIcon,
-  GearSixIcon,
-  HouseIcon,
-  MoonStarsIcon,
-  ScrollIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { GearSixIcon, ScrollIcon } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { MORE, NAV, activeIndex, isActive } from "@/lib/nav";
 import { cn } from "@/lib/cn";
-
-/** Main app sections. Five at most, so the mobile tab bar stays usable. */
-const NAV: { href: string; label: string; Icon: Icon }[] = [
-  { href: "/dashboard", label: "Home", Icon: HouseIcon },
-  { href: "/tonight", label: "Tonight", Icon: MoonStarsIcon },
-  { href: "/quran", label: "Quran", Icon: BookOpenTextIcon },
-  { href: "/iftar", label: "Iftar", Icon: ForkKnifeIcon },
-  { href: "/ask", label: "Ask", Icon: ChatsCircleIcon },
-];
-
-function activeIndex(pathname: string): number {
-  return NAV.findIndex((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-}
 
 /**
  * Direction for the page slide: moving to a tab on the right slides forward,
@@ -53,14 +32,14 @@ function SidebarView({ pathname }: { pathname: string }) {
   const current = activeIndex(pathname);
 
   return (
-    <aside className="glass fixed inset-y-4 left-4 z-40 hidden w-64 flex-col rounded-[1.75rem] p-4 lg:flex">
+    <aside className="glass fixed inset-y-4 left-4 z-40 hidden w-64 flex-col overflow-y-auto rounded-[1.75rem] p-4 lg:flex">
       <Link href="/" className="rounded-xl px-2 py-1.5" aria-label="Deen o Ibadat, back to the start page">
         <Logo />
       </Link>
 
       <nav aria-label="App" className="mt-8 flex-1">
         <ul className="space-y-1.5">
-          {NAV.map(({ href, label, Icon }, index) => {
+          {NAV.filter((item) => item.href !== "/more").map(({ href, label, Icon }, index) => {
             const active = index === current;
             return (
               <li key={href}>
@@ -80,31 +59,31 @@ function SidebarView({ pathname }: { pathname: string }) {
             );
           })}
         </ul>
+
+        <p className="mt-6 px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-muted">More</p>
+        <ul className="mt-2 space-y-1">
+          {MORE.map(({ href, label, Icon }) => {
+            const active = isActive(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-sm font-semibold transition-colors",
+                    active ? "neu-raised-sm text-text" : "text-muted hover:bg-raised hover:text-text",
+                  )}
+                >
+                  <Icon size={20} weight={active ? "duotone" : "light"} className={active ? "text-accent" : ""} aria-hidden />
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
 
-      <div className="space-y-3">
-        <Link
-          href="/hadith"
-          aria-current={pathname === "/hadith" ? "page" : undefined}
-          className={cn(
-            "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-sm font-semibold transition-colors",
-            pathname === "/hadith" ? "neu-raised-sm text-text" : "text-muted hover:bg-raised hover:text-text",
-          )}
-        >
-          <ScrollIcon size={20} weight="light" aria-hidden />
-          Hadith of the day
-        </Link>
-        <Link
-          href="/settings"
-          aria-current={pathname === "/settings" ? "page" : undefined}
-          className={cn(
-            "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-sm font-semibold transition-colors",
-            pathname === "/settings" ? "neu-raised-sm text-text" : "text-muted hover:bg-raised hover:text-text",
-          )}
-        >
-          <GearSixIcon size={20} weight="light" aria-hidden />
-          Settings
-        </Link>
+      <div className="mt-4">
         <ThemeSwitcher compact className="w-full justify-between" />
       </div>
     </aside>

@@ -1,0 +1,42 @@
+import {
+  BookOpenTextIcon,
+  ChatsCircleIcon,
+  ClockIcon,
+  ForkKnifeIcon,
+  GearSixIcon,
+  HouseIcon,
+  MoonStarsIcon,
+  ScrollIcon,
+  SquaresFourIcon,
+} from "@phosphor-icons/react/ssr";
+import type { Icon } from "@phosphor-icons/react";
+
+export type NavItem = { href: string; label: string; urdu: string; text: string; Icon: Icon };
+
+/** The mobile tab bar: five at most, like native apps. Everything else lives under More. */
+export const NAV: NavItem[] = [
+  { href: "/dashboard", label: "Home", urdu: "ہوم", text: "Your day at a glance", Icon: HouseIcon },
+  { href: "/tonight", label: "Tonight", urdu: "آج رات", text: "Tonight's Taraweeh", Icon: MoonStarsIcon },
+  { href: "/quran", label: "Quran", urdu: "قرآن", text: "Mushaf with translation", Icon: BookOpenTextIcon },
+  { href: "/prayer", label: "Prayer", urdu: "نماز", text: "Prayer times, Sehri and Iftar", Icon: ClockIcon },
+  { href: "/more", label: "More", urdu: "مزید", text: "All tools", Icon: SquaresFourIcon },
+];
+
+/** Every other tool, shown on the More page and in the desktop sidebar. */
+export const MORE: NavItem[] = [
+  { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon },
+  { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon },
+  { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon },
+  { href: "/settings", label: "Settings", urdu: "ترتیبات", text: "Theme, text size, translation, install", Icon: GearSixIcon },
+];
+
+export function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Which tab is active. Pages under More light up the More tab. */
+export function activeIndex(pathname: string): number {
+  const index = NAV.findIndex((item) => isActive(pathname, item.href));
+  if (index >= 0) return index;
+  return MORE.some((item) => isActive(pathname, item.href)) ? NAV.length - 1 : -1;
+}

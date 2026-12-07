@@ -14,6 +14,7 @@ import { InstallApp } from "@/components/app/InstallApp";
 import { PageTransition } from "@/components/app/PageTransition";
 import { HadithCard } from "@/components/hadith/HadithCard";
 import { HadithStreak } from "@/components/hadith/HadithStreak";
+import { PrayerTimes } from "@/components/prayer/PrayerTimes";
 import { AyahBlock } from "@/components/quran/AyahBlock";
 import { Button } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
@@ -62,6 +63,11 @@ export default async function DashboardPage() {
 
       {/* Only shows when the browser can install the app in one tap */}
       <InstallApp onlyWhenInstallable className="neu-raised mb-6 p-5 lg:hidden" />
+
+      {/* Next prayer, Sehri and Iftar: what people check most, so it comes first */}
+      <section aria-label="Prayer times" className="neu-raised mb-6 p-5 sm:p-6">
+        <PrayerTimes compact />
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Tonight: the main card (skeuomorphic paper) */}
