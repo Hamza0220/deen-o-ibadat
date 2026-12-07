@@ -72,6 +72,23 @@ export async function getMushafIndex(key: MushafKey) {
   return { totalPages: pages.length, chapterStart };
 }
 
+/** The page of one ayah in a layout, from the layout's page index. Null if not found. */
+export async function getVersePage(key: MushafKey, verseKey: string): Promise<number | null> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const cfg = getMushafConfig(key)!;
+  const [surah, ayah] = verseKey.split(":").map(Number);
+  const data = await quranGet<{ pages: ApiPage[] }>("/pages", { mushaf: cfg.id });
+  const pages = [...data.pages].sort((a, b) => a.page_number - b.page_number);
+  for (const p of pages) {
+    const range = p.verse_mapping[String(surah)];
+    if (!range) continue;
+    const [from, to = from] = range.split("-").map(Number);
+    if (ayah >= from && ayah <= to) return p.page_number;
+  }
+  return null;
+}
+
 /** The bismillah, taken unaltered from the words of ayah 1:1 (without its ayah-end marker). */
 export async function getBismillah(): Promise<{ uthmani: string; indopak: string }> {
   "use cache";

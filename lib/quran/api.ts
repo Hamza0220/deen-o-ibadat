@@ -122,6 +122,15 @@ export async function quranGet<T>(path: string, params?: QueryParams): Promise<T
   return cached(`qf:v1:${source}:${path}${query}`, QF_CACHE_LIFE.revalidate, () => fetchFromSource<T>(path, query));
 }
 
+/**
+ * GET without the Redis cache, for whole-Quran files (about 1 MB each, above
+ * Redis's value limit). Callers must cache the result themselves ("use cache"
+ * with QF_CACHE_LIFE), so the 7-day limit still holds.
+ */
+export async function quranGetLarge<T>(path: string, params?: QueryParams): Promise<T> {
+  return fetchFromSource<T>(path, buildQuery(params));
+}
+
 /** Calls the API directly. Retries once with a fresh token on 401, as the Quran Foundation docs advise. */
 async function fetchFromSource<T>(path: string, query: string): Promise<T> {
   const cfg = qfConfig();

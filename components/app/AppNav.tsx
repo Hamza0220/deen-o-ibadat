@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GearSixIcon, ScrollIcon } from "@phosphor-icons/react";
+import { GearSixIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { MORE, NAV, activeIndex, isActive } from "@/lib/nav";
@@ -101,11 +101,11 @@ export function MobileTopBar() {
         </Link>
         <div className="flex gap-2">
           <Link
-            href="/hadith"
-            aria-label="Hadith of the day"
+            href="/search"
+            aria-label="Search the Quran"
             className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted"
           >
-            <ScrollIcon size={22} weight="light" aria-hidden />
+            <MagnifyingGlassIcon size={22} weight="light" aria-hidden />
           </Link>
           <Link
             href="/settings"
