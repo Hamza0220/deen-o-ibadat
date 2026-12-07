@@ -79,8 +79,8 @@ async function fetchSection(edition: string, section: number): Promise<Section> 
   throw new Error(`Hadith API: ${edition} section ${section} unavailable`);
 }
 
-/** All hadith of a book that have Arabic, Urdu and English text, in order. */
-async function bookHadith(section: number): Promise<Hadith[]> {
+/** All hadith of a book of Sahih al-Bukhari that have Arabic, Urdu and English text, in order. */
+export async function bookHadith(section: number): Promise<Hadith[]> {
   const [ara, urd, eng] = await Promise.all(
     ["ara-bukhari", "urd-bukhari", "eng-bukhari"].map((edition) => fetchSection(edition, section)),
   );
@@ -126,5 +126,45 @@ export async function getDailyHadith(): Promise<DailyHadith> {
     date: iso,
     hijri: { ...hijri, monthEn, monthUr },
     theme: { en: theme.en, ur: theme.ur },
+  };
+}
+
+export type GradedHadith = Omit<Hadith, "book"> & {
+  /** e.g. "Jami' at-Tirmidhi" */
+  collection: string;
+  /** Grading by named scholars, exactly as the source gives it (empty for Sahih al-Bukhari) */
+  grades: { name: string; grade: string }[];
+};
+
+const COLLECTIONS = {
+  bukhari: { name: "Sahih al-Bukhari", sunnah: "bukhari" },
+  tirmidhi: { name: "Jami' at-Tirmidhi", sunnah: "tirmidhi" },
+} as const;
+
+type SingleHadith = { hadiths: { hadithnumber: number; text: string; grades?: { name: string; grade: string }[] }[] };
+
+async function fetchOne(edition: string, n: number): Promise<SingleHadith> {
+  "use cache";
+  cacheLife("days");
+  for (const ext of ["min.json", "json"]) {
+    const res = await fetch(`${CDN}/${edition}/${n}.${ext}`);
+    if (res.ok) return (await res.json()) as SingleHadith;
+  }
+  throw new Error(`Hadith API: ${edition} ${n} unavailable`);
+}
+
+/** One hadith by number, in Arabic, Urdu and English, with its grading. Shown unaltered. */
+export async function getHadith(collection: keyof typeof COLLECTIONS, n: number): Promise<GradedHadith> {
+  const [ara, urd, eng] = await Promise.all(["ara", "urd", "eng"].map((l) => fetchOne(`${l}-${collection}`, n)));
+  const a = ara.hadiths[0];
+  const info = COLLECTIONS[collection];
+  return {
+    number: n,
+    arabic: a.text.trim(),
+    urdu: urd.hadiths[0]?.text.trim() ?? "",
+    english: eng.hadiths[0]?.text.trim() ?? "",
+    url: `https://sunnah.com/${info.sunnah}:${n}`,
+    collection: info.name,
+    grades: a.grades ?? [],
   };
 }

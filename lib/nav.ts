@@ -6,11 +6,13 @@ import {
   CompassIcon,
   ForkKnifeIcon,
   GearSixIcon,
+  HandsPrayingIcon,
   HandTapIcon,
   HouseIcon,
   MagnifyingGlassIcon,
   MoonStarsIcon,
   ScrollIcon,
+  SparkleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
@@ -32,6 +34,8 @@ export const MORE: NavItem[] = [
   { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon },
   { href: "/tasbeeh", label: "Tasbeeh", urdu: "تسبیح", text: "Tap to count your dhikr", Icon: HandTapIcon },
   { href: "/qibla", label: "Qibla", urdu: "قبلہ", text: "Direction of the Kaaba", Icon: CompassIcon },
+  { href: "/duas", label: "Duas and adhkar", urdu: "دعائیں اور اذکار", text: "From the Quran and Sahih al-Bukhari", Icon: HandsPrayingIcon },
+  { href: "/names", label: "Names of Allah", urdu: "اسماء الحسنیٰ", text: "The 99 names, from the hadith", Icon: SparkleIcon },
   { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon },
   { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon },
   { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon },
