@@ -1,3 +1,11 @@
+# Deen o Ibadat (Faith & Worship)
+
+A free, ad-free Ramadan and Quran web app for the Ramadan Global Buildathon 2026 (team MindForge, Quran track).
+
+> **Working on this project (people or AI agents)? Start with [`docs/README.md`](docs/README.md)**, then [`docs/work-plan.md`](docs/work-plan.md). They say what we are building, who builds which module, which folders each builder may edit, and how work is merged.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
