@@ -10,6 +10,7 @@ import {
   MoonStarsIcon,
   ScrollIcon,
 } from "@phosphor-icons/react/ssr";
+import { InstallApp } from "@/components/app/InstallApp";
 import { PageTransition } from "@/components/app/PageTransition";
 import { HadithCard } from "@/components/hadith/HadithCard";
 import { HadithStreak } from "@/components/hadith/HadithStreak";
@@ -58,6 +59,9 @@ export default async function DashboardPage() {
           Preview mode. Ramadan 2027 is expected to begin around 8 February.
         </p>
       </header>
+
+      {/* Only shows when the browser can install the app in one tap */}
+      <InstallApp onlyWhenInstallable className="neu-raised mb-6 p-5 lg:hidden" />
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Tonight: the main card (skeuomorphic paper) */}

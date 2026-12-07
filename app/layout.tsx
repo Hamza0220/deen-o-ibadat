@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri_Quran, Cormorant_Garamond, Montserrat, Noto_Nastaliq_Urdu } from "next/font/google";
+import { INSTALL_CAPTURE_SCRIPT } from "@/lib/install";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -44,9 +45,14 @@ export const metadata: Metadata = {
   description:
     "A free, ad-free Ramadan and Quran companion. Understand tonight's Taraweeh recitation before you pray, share iftar with your community, and ask volunteer teachers.",
   applicationName: "Deen o Ibadat",
+  // Opened from the home screen, it runs full screen like an installed app.
+  appleWebApp: { capable: true, title: "Deen o Ibadat", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
+  // Lets the bottom tab bar sit above the iPhone home indicator (safe-area insets).
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3eee4" },
     { media: "(prefers-color-scheme: dark)", color: "#11151e" },
@@ -64,6 +70,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Applies the saved theme and text size before the first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Keeps the browser's "install app" offer until the Install button asks for it. */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

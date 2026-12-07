@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/app/InstallApp";
 import { PageTransition } from "@/components/app/PageTransition";
 import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
@@ -38,6 +39,9 @@ export default function SettingsPage() {
           <h2 id="mushaf-title" className="font-semibold">Mushaf</h2>
           <p className="mt-1 text-sm text-muted">Thin lines under each line of the page, like a printed IndoPak mushaf.</p>
           <MushafLinesToggle className="mt-4" />
+        </section>
+        <section aria-label="Install the app" className="neu-raised p-6">
+          <InstallApp />
         </section>
       </div>
     </PageTransition>
