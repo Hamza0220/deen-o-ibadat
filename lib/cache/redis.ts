@@ -33,6 +33,31 @@ function warn(action: string, error: unknown) {
 }
 
 /**
+ * Fixed-window counter: allows `limit` hits per `windowSeconds` for `key`.
+ * Used to protect paid or limited APIs (QAF searches) and public write routes.
+ * Without Redis it allows the request, so local development still works.
+ */
+export async function rateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<{ ok: boolean; retryAfter: number }> {
+  const db = redis();
+  if (!db) return { ok: true, retryAfter: 0 };
+  try {
+    const bucket = Math.floor(Date.now() / 1000 / windowSeconds);
+    const redisKey = `rl:v1:${key}:${bucket}`;
+    const count = await db.incr(redisKey);
+    if (count === 1) await db.expire(redisKey, windowSeconds);
+    const retryAfter = (bucket + 1) * windowSeconds - Math.floor(Date.now() / 1000);
+    return { ok: count <= limit, retryAfter };
+  } catch (error) {
+    warn("rate limit", error);
+    return { ok: true, retryAfter: 0 };
+  }
+}
+
+/**
  * Returns the cached value for `key`, or runs `load`, stores the result for
  * `ttlSeconds` and returns it. Errors from `load` are never cached.
  */

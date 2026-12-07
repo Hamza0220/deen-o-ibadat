@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { createQuestion } from "./data";
+import { createQuestion, LIVE_BACKEND } from "./data";
 import { AskInput, AskNotice, AskPrimaryButton, AskTextarea } from "./AskUI";
 import type { AskInput as AskInputValue } from "./types";
 
@@ -56,6 +56,6 @@ export function AskForm({ onSent }: { onSent: () => void }) {
     </div>
     {error && <AskNotice tone="warning">{error}</AskNotice>}
     <AskPrimaryButton type="submit" disabled={busy}>{busy ? "Sending…" : "Send question"}</AskPrimaryButton>
-    <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">Sample data · This demo saves questions on this device only.</p>
+    <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">{LIVE_BACKEND ? "Your question is visible to volunteer teachers. It appears publicly only once a teacher answers it." : "Sample data · This demo saves questions on this device only."}</p>
   </form>;
 }

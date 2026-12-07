@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createSignup, getEvent, listSignups, reportEvent } from "./data";
+import { createSignup, getEvent, listSignups, LIVE_BACKEND, reportEvent, subscribeToIftarUpdates } from "./data";
 import type { IftarCategory, IftarEvent, IftarSignup } from "./types";
 import { IFTAR_CATEGORIES } from "./types";
 import { IftarShell } from "./IftarShell";
@@ -36,10 +36,8 @@ export function PublicEventPage({ id }: { id: string }) {
   }, [id]);
   useEffect(() => {
     const initialLoad = window.setTimeout(() => { void refresh(); }, 0);
-    const onChange = () => void refresh();
-    window.addEventListener("storage", onChange);
-    window.addEventListener("iftar-demo-updated", onChange);
-    return () => { window.clearTimeout(initialLoad); window.removeEventListener("storage", onChange); window.removeEventListener("iftar-demo-updated", onChange); };
+    const unsubscribe = subscribeToIftarUpdates(() => void refresh());
+    return () => { window.clearTimeout(initialLoad); unsubscribe(); };
   }, [refresh]);
 
   const covered = useMemo(() => Math.min(event?.headcount ?? 0, signups.filter((item) => item.category !== "extra_plate").reduce((sum, item) => sum + item.plates, 0)), [event?.headcount, signups]);
@@ -70,7 +68,7 @@ export function PublicEventPage({ id }: { id: string }) {
     e.preventDefault(); setReportError(""); setReportState("");
     if (!reportReason.trim() || reportReason.trim().length > 500) { setReportError("Please tell us what should be reviewed (up to 500 characters)."); return; }
     setReportBusy(true);
-    try { await reportEvent(id, reportReason.trim()); setReportReason(""); setReportState("Thank you. This report was saved locally in this demo only; it was not sent to a team."); }
+    try { await reportEvent(id, reportReason.trim()); setReportReason(""); setReportState(LIVE_BACKEND ? "Thank you. Our team will review this iftar." : "Thank you. This report was saved locally in this demo only; it was not sent to a team."); }
     catch (cause) { setReportError(cause instanceof Error ? cause.message : "Could not save this report."); }
     finally { setReportBusy(false); }
   }
@@ -141,11 +139,11 @@ export function PublicEventPage({ id }: { id: string }) {
             {reportError && <InlineNotice tone="warning">{reportError}</InlineNotice>}
             {reportState && <InlineNotice tone="success">{reportState}</InlineNotice>}
             <PrimaryButton type="submit" disabled={reportBusy}>{reportBusy ? "Saving…" : "Send report"}</PrimaryButton>
-            <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">Demo only: reports are saved on this device and are not sent to a team.</p>
+            <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">{LIVE_BACKEND ? "Reports go to our small review team. Please do not include personal details." : "Demo only: reports are saved on this device and are not sent to a team."}</p>
           </form>}
         </Panel>
       </aside>
     </div>
-    <div className="mt-6 border-t border-[var(--border,#E6E1D6)] pt-5 text-sm text-[var(--muted,#5B6070)]"><Link href="/iftar" className="min-h-11 inline-flex items-center underline underline-offset-4">Back to Iftar Table</Link><span className="mx-2">·</span><span>Sample data · Local-only demo</span></div>
+    <div className="mt-6 border-t border-[var(--border,#E6E1D6)] pt-5 text-sm text-[var(--muted,#5B6070)]"><Link href="/iftar" className="min-h-11 inline-flex items-center underline underline-offset-4">Back to Iftar Table</Link>{!LIVE_BACKEND && <><span className="mx-2">·</span><span>Sample data · Local-only demo</span></>}</div>
   </IftarShell>;
 }

@@ -9,6 +9,7 @@ import {
   ScrollIcon,
 } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
+import { ClassicalTafsir, ClassicalTafsirSkeleton } from "@/components/tonight/ClassicalTafsir";
 import { NightSetup } from "@/components/tonight/NightSetup";
 import { RecitationPlayer } from "@/components/tonight/RecitationPlayer";
 import { SourceText, TonightAyah } from "@/components/tonight/TonightAyah";
@@ -158,6 +159,9 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
                 </div>
               </details>
             )}
+            <Suspense fallback={<ClassicalTafsirSkeleton />}>
+              <ClassicalTafsir verseKey={opening[0].key} arabic={opening[0].arabic} />
+            </Suspense>
           </section>
 
           <section aria-labelledby="all-title">
@@ -283,6 +287,7 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
                 Tafsir: {TAFSIRS.en.name}; {TAFSIRS.ur.name}.
               </li>
               <li>Recitation: {RECITER.name}, audio via Quran Foundation.</li>
+              <li>Classical tafsir passages: Qaf library (qaf.ai), original Arabic, unaltered.</li>
             </ul>
             <p className="mt-4 text-xs leading-5 text-muted">
               A short brief for this night, reviewed by a teacher, is being prepared. Until then this page shows the

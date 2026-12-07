@@ -1,3 +1,5 @@
+import type { QafSource } from "@/components/sources/QafPassageCard";
+
 export type TeacherType = "qari" | "hafiz" | "alim";
 export type QuestionStatus = "open" | "answered" | "hidden";
 export type ReportTarget = "question" | "answer";
@@ -24,8 +26,13 @@ export type Answer = {
   question_id: string;
   teacher_id: string;
   body: string;
+  /** Classical passages the teacher attached (Qaf), shown unaltered. */
+  sources?: QafSource[];
   created_at: string;
 };
+
+/** Most passages a teacher can attach to one answer. */
+export const MAX_ANSWER_SOURCES = 3;
 
 export type Report = {
   id: string;

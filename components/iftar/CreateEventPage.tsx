@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { createEvent } from "./data";
+import { createEvent, LIVE_BACKEND } from "./data";
 import { IftarShell } from "./IftarShell";
 import { InlineNotice, PageHeading, Panel, PrimaryButton, SecondaryButton, TextInput } from "./IftarUI";
 import type { EventInput } from "./types";
@@ -64,7 +64,7 @@ export function CreateEventPage() {
   }
 
   return <IftarShell>
-    <PageHeading title={created ? "Your iftar is ready" : "Start an iftar"} subtitle={created ? "Share the public page with neighbours. Keep the preview link private." : "A few details help neighbours know when and where to gather."} backHref="/iftar" backLabel="Iftar Table" />
+    <PageHeading title={created ? "Your iftar is ready" : "Start an iftar"} subtitle={created ? "Share the public page with neighbours. Keep the admin link private." : "A few details help neighbours know when and where to gather."} backHref="/iftar" backLabel="Iftar Table" />
     {created ? <div className="max-w-2xl space-y-5">
       <Panel><div className="mb-5 flex size-11 items-center justify-center rounded-full bg-[var(--success,#2F7D55)]/10 text-lg font-semibold text-[var(--success,#2F7D55)]" aria-hidden="true">✓</div>
         <h2 className="min-w-0 break-words text-xl font-semibold [overflow-wrap:anywhere]">{form.title}</h2><p className="mt-1 break-words text-sm text-[var(--muted,#5B6070)] [overflow-wrap:anywhere]">{form.event_date} · {form.event_time} · {form.area}</p>
@@ -73,8 +73,8 @@ export function CreateEventPage() {
           else void copy("Public link", publicUrl);
         }}>Share</SecondaryButton><Link href={`/iftar/${created.id}`} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--accent,#946714)] underline underline-offset-4">Open public page</Link></div></div>
       </Panel>
-      <Panel><p className="font-semibold">Admin preview link</p><p className="mt-1 break-all text-sm text-[var(--muted,#5B6070)]">{adminUrl}</p><div className="mt-3"><SecondaryButton onClick={() => void copy("Admin preview link", adminUrl)}>Copy admin link</SecondaryButton></div>
-        <div className="mt-4"><InlineNotice tone="warning"><strong>Keep this private. Anyone with this link can edit or close the event.</strong> This is a browser-only demo marker, not real authentication. Do not use private information.</InlineNotice></div>
+      <Panel><p className="font-semibold">{LIVE_BACKEND ? "Your private admin link" : "Admin preview link"}</p><p className="mt-1 break-all text-sm text-[var(--muted,#5B6070)]">{adminUrl}</p><div className="mt-3"><SecondaryButton onClick={() => void copy("Admin preview link", adminUrl)}>Copy admin link</SecondaryButton></div>
+        <div className="mt-4"><InlineNotice tone="warning"><strong>Keep this private. Anyone with this link can edit or close the event.</strong> {LIVE_BACKEND ? "Save it now: it is shown only once and cannot be recovered." : "This is a browser-only demo marker, not real authentication. Do not use private information."}</InlineNotice></div>
       </Panel>
       <p aria-live="polite" className="text-sm text-[var(--muted,#5B6070)]">{copied}</p>
     </div> : <Panel className="max-w-2xl">
@@ -91,7 +91,7 @@ export function CreateEventPage() {
           <PrimaryButton type="submit" disabled={busy}>{busy ? "Creating…" : "Create iftar"}</PrimaryButton>
           <Link href="/iftar" className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-[var(--muted,#5B6070)] hover:bg-[var(--bg,#FAF7F0)]">Cancel</Link>
         </div>
-        <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">Sample data · Local-only demo · No real authentication</p>
+        <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">{LIVE_BACKEND ? "Visible to anyone with the link. Use a general area only, never an exact address." : "Sample data · Local-only demo · No real authentication"}</p>
       </form>
     </Panel>}
   </IftarShell>;

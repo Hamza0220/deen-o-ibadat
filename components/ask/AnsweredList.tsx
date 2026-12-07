@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { QafPassageCard } from "@/components/sources/QafPassageCard";
 import { ReportForm } from "./ReportForm";
 import { TeacherBadge } from "./AskUI";
 import type { AnsweredQuestion } from "./types";
@@ -27,6 +28,10 @@ export function AnsweredList({ questions }: { questions: AnsweredQuestion[] }) {
       {reportTarget?.type === "question" && reportTarget.id === question.id && <ReportForm targetType="question" targetId={question.id} onClose={() => setReportTarget(null)} />}
       {question.answers.map((answer) => <div key={answer.id} className="mt-4 min-w-0 border-l-2 border-[var(--accent,#946714)] pl-4 sm:pl-5">
         <p className="whitespace-pre-wrap break-words leading-7 [overflow-wrap:anywhere]">{answer.body}</p>
+        {answer.sources && answer.sources.length > 0 && <div className="mt-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted,#5B6070)]">Sources the teacher attached</p>
+          <div className="grid gap-3">{answer.sources.map((source) => <QafPassageCard key={source.id} source={source} />)}</div>
+        </div>}
         <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
           <span className="break-words font-semibold [overflow-wrap:anywhere]">{answer.teacher.display_name}</span><TeacherBadge type={answer.teacher.teacher_type} />
           <time dateTime={answer.created_at} className="text-sm text-[var(--muted,#5B6070)]">{formatTime(answer.created_at)}</time>

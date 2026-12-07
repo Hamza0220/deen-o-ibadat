@@ -298,6 +298,15 @@ body {
     line-height: 2.3;
   }
 
+  /* Classical Arabic book passages (Qaf): prose, so smaller than Quran text */
+  .classical-text {
+    font-family: var(--nf-quran), "Amiri Quran", serif;
+    direction: rtl;
+    font-size: 1.15em;
+    line-height: 2.1;
+    overflow-wrap: anywhere;
+  }
+
   /* Urdu: Nastaliq needs extra line height */
   .urdu-text {
     font-family: var(--nf-urdu), "Noto Nastaliq Urdu", serif;

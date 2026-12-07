@@ -29,12 +29,24 @@ The full product plan (problem evidence, features, content rules, judging) is in
 |---|---|---|---|
 | 1 | Landing and app shell | Light premium landing, sidebar and tab bar, page transitions, full-width grid on every page | Done |
 | 2 | Quran reader | 6 mushaf layouts, surah headings, ruled lines, last page remembered, Redis cache | Done |
-| 3 | **Tonight** | Tonight's juz, key ayat with Urdu and English translation, recitation audio with reciter credit, short tafsir, QAF "go deeper" sources, pace and Taraweeh start date, preview mode | Next |
-| 4 | Backend: Iftar Table and Ask a Teacher | Supabase tables and security rules, API routes, teacher passcode login, live updates; QAF sources beside each question; answers only from human teachers | |
+| 3 | **Tonight** | Tonight's juz, key ayat with Urdu and English translation, recitation audio with reciter credit, short tafsir, QAF classical tafsir passages, Taraweeh start date | Done |
+| 4 | Backend: Iftar Table and Ask a Teacher | Supabase tables and security rules, API routes, teacher passcode login, live updates; QAF sources attached by teachers and a public library search; answers only from human teachers | Code done; goes live when the Supabase keys are added (see below) |
 | 5 | Reader extras with QUL | 13-line IndoPak, tap a word for its meaning, ayah highlight while listening | |
 | 6 | Catch-up and family cards | Missed nights summary, family questions for after Taraweeh | |
 | 7 | Trust pages and launch | `/privacy`, `/terms`, `/about` (QF requirement), `CREDITS.md`, deploy to Vercel, test with people (with consent) | |
 | 8 | Polish, video, submit | Feature freeze Saturday evening, demo video (4 minutes or less), submission notes | |
+
+### Phase 4: how to switch on the live database
+
+The code works in two modes. Without Supabase keys it is a local demo (data stays in the browser). With the keys it is live for everyone.
+
+1. Supabase dashboard → **SQL Editor** → New query → paste all of `supabase/migrations/0001_init.sql` → **Run**.
+2. Supabase → **Project Settings → API**: copy the Project URL, the anon (publishable) key and the service_role (secret) key into `.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). `TOKEN_PEPPER` is already filled with a random value. Never paste keys in chat.
+3. Restart `npm run dev` (the `NEXT_PUBLIC_` values are read at start).
+4. Add a teacher on your own computer: `node scripts/create-teacher.mjs "Display name" alim`. It prints a passcode once; give it to the teacher privately.
+
+QAF (classical books) is already live: Tonight shows classical tafsir passages for the night's first ayah, Ask has a library search, and teachers can attach up to 3 passages to an answer. The server re-reads each attached passage from Qaf, so stored text is exactly what Qaf publishes.
+
 
 ### 0.3 Timeline (Karachi time)
 

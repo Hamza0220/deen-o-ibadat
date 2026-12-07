@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { createReport } from "./data";
+import { createReport, LIVE_BACKEND } from "./data";
 import { AskNotice, AskPrimaryButton, AskTextarea } from "./AskUI";
 import type { ReportTarget } from "./types";
 
@@ -25,7 +25,7 @@ export function ReportForm({ targetType, targetId, onClose }: {
     try {
       await createReport(targetType, targetId, reason.trim());
       setReason("");
-      setMessage("This report was saved on this device only. It was not sent to a team.");
+      setMessage(LIVE_BACKEND ? "Thank you. Our team will review this." : "This report was saved on this device only. It was not sent to a team.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The report could not be saved. Try again.");
     } finally { setBusy(false); }
@@ -37,7 +37,7 @@ export function ReportForm({ targetType, targetId, onClose }: {
       {error && <AskNotice tone="warning">{error}</AskNotice>}
       {message && <AskNotice tone="success">{message}</AskNotice>}
       <div className="flex flex-wrap gap-2"><AskPrimaryButton type="submit" disabled={busy}>{busy ? "Saving…" : "Send report"}</AskPrimaryButton><button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,#946714)]">Close</button></div>
-      <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">Demo only: reports are stored locally and are not sent to a team.</p>
+      <p className="text-xs leading-5 text-[var(--muted,#5B6070)]">{LIVE_BACKEND ? "Reports go to our small review team. Please do not include personal details." : "Demo only: reports are stored locally and are not sent to a team."}</p>
     </form>
   </div>;
 }
