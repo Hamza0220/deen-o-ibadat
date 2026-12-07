@@ -17,12 +17,13 @@ export const THEME_KEY = "dio:v1:theme";
 export const TEXT_SIZE_KEY = "dio:v1:text-size";
 export const MUSHAF_LINES_KEY = "dio:v1:mushaf-lines";
 export const TRANSLATION_KEY = "dio:v1:translation";
+export const MUSHAF_FIT_KEY = "dio:v1:mushaf-fit";
 
 /**
  * Runs in <head> before React loads. Kept tiny and dependency-free.
  * Default is "light" (the lead's choice). "system" follows the device setting.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="ur"){d.setAttribute("data-tr","ur")}}catch(e){}})()`;
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="ur"){d.setAttribute("data-tr","ur")}if(localStorage.getItem("${MUSHAF_FIT_KEY}")==="off"){d.setAttribute("data-mushaf-fit","off")}}catch(e){}})()`;
 
 function isTheme(value: string | null): value is ThemeChoice {
   return value !== null && (THEMES as readonly string[]).includes(value);
@@ -118,6 +119,29 @@ export function applyTranslation(lang: TranslationLang): void {
   else root.removeAttribute("data-tr");
   try {
     window.localStorage.setItem(TRANSLATION_KEY, lang);
+  } catch {
+    // Applies for this visit even if it cannot be saved.
+  }
+}
+
+/**
+ * Mushaf page size: "fit" shows the whole page on one screen (default);
+ * zoomed (fit off) uses the full width and scrolls.
+ */
+export function readMushafFit(): boolean {
+  try {
+    return window.localStorage.getItem(MUSHAF_FIT_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function applyMushafFit(fit: boolean): void {
+  const root = document.documentElement;
+  if (fit) root.removeAttribute("data-mushaf-fit");
+  else root.setAttribute("data-mushaf-fit", "off");
+  try {
+    window.localStorage.setItem(MUSHAF_FIT_KEY, fit ? "on" : "off");
   } catch {
     // Applies for this visit even if it cannot be saved.
   }

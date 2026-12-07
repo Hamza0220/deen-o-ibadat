@@ -380,6 +380,22 @@ body {
     container-type: inline-size;
     color: var(--text);
   }
+  /* "Fit page" (default): the page is only as wide as lets all its lines fit
+     the screen height. --page-ratio = page height / page width (set per layout);
+     --reader-chrome = height of everything around the page (header, frame,
+     page buttons, tab bar). Zoom (data-mushaf-fit="off") uses the full width. */
+  .mushaf-fit {
+    --reader-chrome: 22rem;
+  }
+  @media (min-width: 1024px) {
+    .mushaf-fit {
+      --reader-chrome: 15rem;
+    }
+  }
+  html:not([data-mushaf-fit="off"]) .mushaf-fit .mushaf-page {
+    max-width: max(11rem, calc((100svh - var(--reader-chrome)) / var(--page-ratio)));
+    margin-inline: auto;
+  }
   .mushaf-line {
     display: flex;
     align-items: center;
@@ -404,6 +420,16 @@ body {
   }
   .mushaf-end {
     color: var(--accent);
+  }
+  /* Tajweed colour key swatches follow the app theme (components/quran/TajweedLegend.tsx). */
+  .tj-swatch {
+    background: var(--tj-light);
+  }
+  html[data-theme="dark"] .tj-swatch {
+    background: var(--tj-dark);
+  }
+  html[data-theme="sepia"] .tj-swatch {
+    background: var(--tj-sepia);
   }
   .mushaf-surah {
     display: flex;

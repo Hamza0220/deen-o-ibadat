@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { ListIcon } from "@phosphor-icons/react/ssr";
+import { MushafFitToggle } from "@/components/quran/MushafFitToggle";
 import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
+import { TajweedLegend } from "@/components/quran/TajweedLegend";
 import { MushafPage } from "@/components/quran/MushafPage";
 import { ReaderControls } from "@/components/quran/ReaderControls";
 import { getBismillah, getMushafPage } from "@/lib/quran/mushaf";
@@ -66,14 +68,19 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
                 {juz ? `Juz ${juz.number} · ` : ""}Page {page} · {config.name}
               </p>
             </div>
-            <MushafLinesToggle compact className="shrink-0" />
+            <div className="flex shrink-0 gap-2">
+              <MushafFitToggle />
+              <MushafLinesToggle compact />
+            </div>
           </div>
         </header>
 
         <ReaderControls layout={config.key} page={page} totalPages={data.totalPages}>
           <article
             aria-label={`Page ${page}`}
-            className="mushaf-frame neu-raised grain bg-raised px-3 py-5 sm:px-6 sm:py-7"
+            className="mushaf-frame mushaf-fit neu-raised grain bg-raised px-3 py-3 sm:px-6 sm:py-7"
+            // Page height divided by page width, so "fit page" can size it to the screen.
+            style={{ ["--page-ratio" as string]: (config.lines * config.scale * 1.95) / 100 + 0.05 }}
           >
             <div className="relative z-[2]">
               <MushafPage
@@ -86,6 +93,8 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
             </div>
           </article>
         </ReaderControls>
+
+        {config.font.type === "per-page" && config.font.version === "v4" && <TajweedLegend />}
 
         <p className="mt-6 text-center text-xs text-muted">
           Quran text, layout and fonts provided by Quran Foundation. Shown unaltered.

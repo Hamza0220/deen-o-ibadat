@@ -86,6 +86,16 @@ export function MushafPage({
   const bismillahFamily = isIndopak ? INDOPAK_FAMILY : UTHMANI_FAMILY;
   const centered = page <= 2;
 
+  // Tajweed V4 fonts carry 3 colour palettes (0 light, 1 dark, 2 sepia).
+  // Quran Foundation docs: pick one with @font-palette-values per font family.
+  const isTajweed = config.font.type === "per-page" && config.font.version === "v4";
+  const paletteCss = isTajweed
+    ? `@font-palette-values --dio-tj-dark-${page}{font-family:"${main}";base-palette:1}` +
+      `@font-palette-values --dio-tj-sepia-${page}{font-family:"${main}";base-palette:2}` +
+      `html[data-theme="dark"] .tj-p${page}{font-palette:--dio-tj-dark-${page}}` +
+      `html[data-theme="sepia"] .tj-p${page}{font-palette:--dio-tj-sepia-${page}}`
+    : null;
+
   if (status === "error") {
     return (
       <div className="neu-inset px-5 py-10 text-center text-sm text-muted">
@@ -99,14 +109,18 @@ export function MushafPage({
       lang="ar"
       dir="rtl"
       translate="no"
-      className="mushaf-page"
+      className={cn("mushaf-page", isTajweed && `tj-p${page}`)}
       style={{ ["--mushaf-scale" as string]: config.scale }}
       aria-busy={status === "loading"}
     >
+      {paletteCss && <style>{paletteCss}</style>}
       {status === "loading" ? (
-        <div className="space-y-3 py-2" aria-label="Loading page">
+        <div aria-label="Loading page">
+          {/* Same line heights as the real page, so nothing jumps when the font arrives. */}
           {Array.from({ length: config.lines }, (_, i) => (
-            <div key={i} className="neu-inset h-[calc(var(--mushaf-scale)*1.55cqi)] motion-safe:animate-pulse" />
+            <div key={i} className="mushaf-line">
+              <span className="neu-inset block h-[55%] min-h-2 w-full motion-safe:animate-pulse" />
+            </div>
           ))}
         </div>
       ) : (
