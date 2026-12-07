@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { getMushafConfig, type MushafConfig, type MushafKey } from "./mushaf-config";
+import { getQulLayout, parseLocation, qulPageMappings, versesBetween, type QulLayout } from "./qul-layout";
 import { getChapters, getJuzs, getRukus, type Chapter, type Ruku } from "./structure";
 import { TRANSLATIONS, translationText } from "./verses";
 
@@ -26,7 +27,7 @@ export type MushafWord = {
 };
 
 export type MushafRow =
-  | { line: number; type: "words"; words: MushafWord[] }
+  | { line: number; type: "words"; words: MushafWord[]; centered?: boolean }
   | { line: number; type: "surah-name"; chapter: number }
   | { line: number; type: "bismillah"; chapter: number };
 
@@ -62,9 +63,7 @@ const chapterOf = (key: string) => Number(key.split(":")[0]);
 export async function getMushafIndex(key: MushafKey) {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
-  const cfg = getMushafConfig(key)!;
-  const data = await quranGet<{ pages: ApiPage[] }>("/pages", { mushaf: cfg.id });
-  const pages = [...data.pages].sort((a, b) => a.page_number - b.page_number);
+  const pages = await getSortedPages(key);
   const chapterStart: Record<number, number> = {};
   for (const p of pages) {
     for (const [surah, range] of Object.entries(p.verse_mapping)) {
@@ -86,8 +85,10 @@ function pageOfVerse(pages: ApiPage[], verseKey: string): number | null {
   return null;
 }
 
+/** Every page of a layout with its ayat ({ surah: "from-to" }), in page order. */
 async function getSortedPages(key: MushafKey): Promise<ApiPage[]> {
   const cfg = getMushafConfig(key)!;
+  if (cfg.layoutSource === "qul") return qulPageMappings(getQulLayout(key)!);
   const data = await quranGet<{ pages: ApiPage[] }>("/pages", { mushaf: cfg.id });
   return [...data.pages].sort((a, b) => a.page_number - b.page_number);
 }
@@ -208,6 +209,7 @@ export async function getMushafPage(key: MushafKey, page: number): Promise<Musha
   "use cache";
   cacheLife(QF_CACHE_LIFE);
   const cfg = getMushafConfig(key)!;
+  if (cfg.layoutSource === "qul") return getQulMushafPage(cfg, page);
   const [verses, chapterList, index, rukus] = await Promise.all([
     fetchPageVerses(cfg, page),
     getChapters(),
@@ -262,6 +264,12 @@ export async function getMushafPageTranslations(key: MushafKey, page: number): P
   "use cache";
   cacheLife(QF_CACHE_LIFE);
   const cfg = getMushafConfig(key)!;
+  if (cfg.layoutSource === "qul") {
+    const verses = await fetchVerses(qulPageVerseKeys(getQulLayout(key)!, page), {
+      translations: `${TRANSLATIONS.en.id},${TRANSLATIONS.ur.id}`,
+    });
+    return verses.map((v) => ({ key: v.verse_key, en: translationText(v, "en"), ur: translationText(v, "ur") }));
+  }
   const out: PageTranslation[] = [];
   let current: number | null = 1;
   while (current) {
@@ -280,4 +288,121 @@ export async function getMushafPageTranslations(key: MushafKey, page: number): P
     current = data.pagination?.next_page ?? null;
   }
   return out;
+}
+
+/* --------------------- Layouts from the Quranic Universal Library --------------------- */
+
+type ApiVerseWithExtras = ApiVerse & { translations?: { resource_id: number; text: string }[] };
+
+/** All ayah keys on a QUL page, in order. */
+function qulPageVerseKeys(layout: QulLayout, page: number): string[] {
+  const keys: string[] = [];
+  for (const line of layout.pageLines[page - 1] ?? []) {
+    if (line[0] !== "a") continue;
+    for (const key of versesBetween(layout, line[3], line[4])) if (keys[keys.length - 1] !== key) keys.push(key);
+  }
+  return keys;
+}
+
+/**
+ * Fetches some ayat from the Quran Foundation API, surah by surah, in blocks
+ * of 50 (cached by quranGet), and returns them in the order asked.
+ */
+async function fetchVerses(keys: string[], params: Record<string, string | number | boolean>): Promise<ApiVerseWithExtras[]> {
+  const blocks = new Map<string, { surah: number; block: number }>();
+  for (const key of keys) {
+    const [surah, ayah] = key.split(":").map(Number);
+    const block = Math.floor((ayah - 1) / 50) + 1;
+    blocks.set(`${surah}-${block}`, { surah, block });
+  }
+  const results = await Promise.all(
+    [...blocks.values()].map(({ surah, block }) =>
+      quranGet<{ verses: ApiVerseWithExtras[] }>(`/verses/by_chapter/${surah}`, { ...params, per_page: 50, page: block }),
+    ),
+  );
+  const byKey = new Map(results.flatMap((r) => r.verses).map((v) => [v.verse_key, v]));
+  return keys.map((k) => byKey.get(k)).filter((v): v is ApiVerseWithExtras => Boolean(v));
+}
+
+/**
+ * One page of a QUL layout. QUL says which words sit on each line; the words
+ * themselves (text, ayah markers, positions) come from Quran Foundation.
+ * Where QUL counts one more or one fewer word in an ayah than Quran Foundation
+ * (rare), each word is still placed exactly once, on the nearest line.
+ */
+async function getQulMushafPage(cfg: MushafConfig, page: number): Promise<MushafPageData> {
+  const layout = getQulLayout(cfg.key)!;
+  const lines = layout.pageLines[page - 1] ?? [];
+  const keys = qulPageVerseKeys(layout, page);
+  const [verses, rukus] = await Promise.all([
+    fetchVerses(keys, { words: true, word_fields: `${cfg.field},text_qpc_hafs,char_type_name,position` }),
+    getRukus().catch(() => [] as Ruku[]),
+  ]);
+  const rukuEnds = new Map(rukus.map((r) => [`${r.surah}:${r.lastAyah}`, r]));
+  const wordsOf = new Map(verses.map((v) => [v.verse_key, [...v.words].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))]));
+  const qulCount = (key: string) => {
+    const [surah, ayah] = key.split(":").map(Number);
+    return layout.verseWords[String(surah)]?.[ayah - 1] ?? 0;
+  };
+
+  // How many Quran Foundation words of each ayah are already on earlier lines.
+  const placed = new Map<string, number>();
+  const rows: MushafRow[] = [];
+  let lastChapter = 0;
+
+  for (const line of lines) {
+    if (line[0] === "n") {
+      lastChapter = line[3];
+      rows.push({ line: line[1], type: "surah-name", chapter: line[3] });
+      continue;
+    }
+    if (line[0] === "b") {
+      // A bismillah follows its surah's name, which may be the line above or (rarely) on the page before.
+      let chapter = lastChapter;
+      if (!chapter) {
+        const next = lines.find((l) => l[0] === "a" && l[1] > line[1]);
+        if (next && next[0] === "a") chapter = parseLocation(next[3]).surah;
+      }
+      rows.push({ line: line[1], type: "bismillah", chapter });
+      continue;
+    }
+
+    const [, lineNumber, centered, from, to] = line;
+    const first = parseLocation(from);
+    const last = parseLocation(to);
+    const words: MushafWord[] = [];
+    for (const key of versesBetween(layout, from, to)) {
+      const qf = wordsOf.get(key) ?? [];
+      const isFirst = key === `${first.surah}:${first.ayah}`;
+      const isLast = key === `${last.surah}:${last.ayah}`;
+      // The first word of this ayah on the page, if the ayah began on the page before.
+      if (!placed.has(key) && isFirst && first.word > 1) placed.set(key, Math.min(first.word, qf.length) - 1);
+      const endQul = isLast ? last.word : qulCount(key);
+      const end = endQul >= qulCount(key) ? qf.length : Math.min(endQul, qf.length);
+      const start = placed.get(key) ?? 0;
+      for (const w of qf.slice(start, Math.max(start, end))) {
+        const isEnd = w.char_type_name === "end";
+        words.push({
+          text: (w[cfg.field] ?? "") as string,
+          unicode: w.text_qpc_hafs ?? "",
+          type: w.char_type_name,
+          verseKey: key,
+          position: w.position ?? 0,
+          ...(isEnd && rukuEnds.has(key) ? { ruku: rukuEnds.get(key) } : {}),
+        });
+      }
+      placed.set(key, Math.max(start, end));
+    }
+    rows.push({ line: lineNumber, type: "words", words, centered: centered === 1 });
+  }
+
+  return {
+    mushaf: cfg.key,
+    page,
+    totalPages: layout.pages,
+    rows,
+    chapterIds: [...new Set(keys.map(chapterOf))],
+    firstKey: keys[0] ?? "",
+    lastKey: keys[keys.length - 1] ?? "",
+  };
 }

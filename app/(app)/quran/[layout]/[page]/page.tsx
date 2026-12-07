@@ -137,6 +137,8 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
           <p className="mt-2 text-center text-xs text-muted">
             Quran text, layout, fonts, word-by-word meanings and recitation ({RECITER.name}) provided by Quran
             Foundation. Shown unaltered. Tap any word to see its meaning.
+            {config.layoutSource === "qul" &&
+              " Page and line layout of the Taj Company 13-line mushaf from the Quranic Universal Library (qul.tarteel.ai)."}
           </p>
         </aside>
       </div>

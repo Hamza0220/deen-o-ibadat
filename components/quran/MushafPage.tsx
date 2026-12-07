@@ -190,7 +190,7 @@ export function MushafPage({
           return (
             <div
               key={`l-${row.line}`}
-              className={cn("mushaf-line", centered && "justify-center gap-[0.3em]")}
+              className={cn("mushaf-line", (centered || row.centered) && "justify-center gap-[0.3em]")}
               style={{ fontFamily: main }}
             >
               {row.words.map((word, i) => {

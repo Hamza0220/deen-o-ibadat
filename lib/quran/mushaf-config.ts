@@ -1,7 +1,9 @@
 /**
- * Mushaf layouts available in the reader. All data and fonts come from
+ * Mushaf layouts available in the reader. Text and fonts come from
  * Quran Foundation (IDs and URLs from their font-rendering docs:
  * https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering).
+ * Page layouts come from Quran Foundation too, except the IndoPak 13-line
+ * layout, which comes from the Quranic Universal Library (layoutSource "qul").
  * Page and line counts were checked against the API on 7 Dec 2026.
  *
  * Safe for client and server: contains no secrets.
@@ -9,6 +11,7 @@
 
 export type MushafKey =
   | "indopak-16"
+  | "indopak-13"
   | "indopak-15"
   | "madani"
   | "madani-tajweed"
@@ -23,8 +26,10 @@ export type MushafFont =
 
 export type MushafConfig = {
   key: MushafKey;
-  /** Quran Foundation `mushaf` parameter */
+  /** Quran Foundation `mushaf` parameter (for QUL layouts: the QF mushaf of the same script, used for word data only) */
   id: number;
+  /** Where the page and line layout comes from. Default: Quran Foundation. */
+  layoutSource?: "qul";
   name: string;
   description: string;
   pages: number;
@@ -46,6 +51,18 @@ export const MUSHAFS: MushafConfig[] = [
     field: "text_indopak_nastaleeq",
     font: { type: "single", family: "indopak" },
     scale: 5.3,
+  },
+  {
+    key: "indopak-13",
+    id: 7,
+    layoutSource: "qul",
+    name: "IndoPak 13-line",
+    description: "The 13-line Taj Company mushaf, with larger text. Layout from the Quranic Universal Library.",
+    pages: 847,
+    lines: 13,
+    field: "text_indopak_nastaleeq",
+    font: { type: "single", family: "indopak" },
+    scale: 6.4,
   },
   {
     key: "indopak-15",
