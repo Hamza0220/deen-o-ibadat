@@ -5,6 +5,7 @@ import {
   CompassIcon,
   ForkKnifeIcon,
   GearSixIcon,
+  HandTapIcon,
   HouseIcon,
   MoonStarsIcon,
   ScrollIcon,
@@ -25,6 +26,7 @@ export const NAV: NavItem[] = [
 
 /** Every other tool, shown on the More page and in the desktop sidebar. */
 export const MORE: NavItem[] = [
+  { href: "/tasbeeh", label: "Tasbeeh", urdu: "تسبیح", text: "Tap to count your dhikr", Icon: HandTapIcon },
   { href: "/qibla", label: "Qibla", urdu: "قبلہ", text: "Direction of the Kaaba", Icon: CompassIcon },
   { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon },
   { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon },
