@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { listEvents } from "./data";
 import type { IftarEvent } from "./types";
 import { IftarShell } from "./IftarShell";
+import { OpenEventLink } from "./OpenEventLink";
 import { InlineNotice, LoadingState, PageHeading, Panel } from "./IftarUI";
 
 export function StartPage() {
@@ -45,6 +46,10 @@ export function StartPage() {
       </Panel>
     </div>
     <div id="open-an-iftar" className="mt-9">
+      <Panel className="mb-6">
+        <h2 className="text-xl font-semibold">Have a link? Open it</h2>
+        <OpenEventLink />
+      </Panel>
       <div className="mb-4 flex items-end justify-between gap-4">
         <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent,#946714)]">Shared tables</p><h2 className="mt-1 break-words text-xl font-semibold [overflow-wrap:anywhere]">Find an iftar</h2></div>
         <Link href="/iftar/new" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[var(--accent,#946714)] underline underline-offset-4">Start one</Link>
