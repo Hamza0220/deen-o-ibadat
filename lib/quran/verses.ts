@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { quranGet, quranSource } from "./api";
+import { QF_CACHE_LIFE, quranGet, quranSource } from "./api";
 
 /**
  * Verse data for display. The Arabic text is shown EXACTLY as the source
@@ -41,16 +41,10 @@ function cleanTranslation(html: string): string {
     .trim();
 }
 
-/**
- * Quran Foundation Developer Terms: website content must be refreshed from the
- * API at least every 7 days, so cached content expires within 7 days.
- */
-const QF_CACHE = { revalidate: 60 * 60 * 24, expire: 60 * 60 * 24 * 7 } as const;
-
 /** One verse with its translation, refreshed daily and never older than 7 days. */
 export async function getVerse(key: string, lang: Lang = "en"): Promise<Verse> {
   "use cache";
-  cacheLife(QF_CACHE);
+  cacheLife(QF_CACHE_LIFE);
   const t = TRANSLATIONS[lang];
   const data = await quranGet<{ verse: ApiVerse }>(`/verses/by_key/${key}`, {
     fields: "text_uthmani",

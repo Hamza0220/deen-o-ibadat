@@ -31,7 +31,7 @@ export function StartPage() {
         <h2 className="max-w-lg break-words text-2xl font-semibold leading-tight tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-3xl">A meal is better when it is shared.</h2>
         <p className="mt-3 max-w-lg leading-7 text-[var(--muted,#5B6070)]">Bring a dish, find a place to gather, and let neighbours coordinate without sharing private details.</p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Link href="/iftar/new" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent,#946714)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-contrast,#FFFFFF)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text,#1E2230)]">Start an iftar</Link>
+          <Link href="/iftar/new" className="inline-flex min-h-11 items-center justify-center metal-gold rounded-[var(--radius-control)] px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text,#1E2230)]">Start an iftar</Link>
           <Link href="#open-an-iftar" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border,#E6E1D6)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--bg,#FAF7F0)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,#946714)]">Have a link? Open it</Link>
         </div>
       </Panel>
@@ -57,7 +57,7 @@ export function StartPage() {
       {error ? <Panel><InlineNotice tone="warning">{error}</InlineNotice><button onClick={() => void load()} className="mt-3 min-h-11 text-sm font-semibold underline">Try again</button></Panel>
         : events === null ? <Panel><LoadingState label="Loading shared iftars…" /></Panel>
           : events.filter((event) => event.status === "open").length === 0
-            ? <Panel><p className="font-semibold">No open iftars just yet.</p><p className="mt-1 text-sm text-[var(--muted,#5B6070)]">Start a table whenever you are ready.</p><Link href="/iftar/new" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent,#946714)] px-4 font-semibold text-[var(--accent-contrast,#FFFFFF)]">Start an iftar</Link></Panel>
+            ? <Panel><p className="font-semibold">No open iftars just yet.</p><p className="mt-1 text-sm text-[var(--muted,#5B6070)]">Start a table whenever you are ready.</p><Link href="/iftar/new" className="mt-4 inline-flex min-h-11 items-center metal-gold rounded-[var(--radius-control)] px-4 font-semibold">Start an iftar</Link></Panel>
             : <div className="grid gap-4 md:grid-cols-2">
               {events.filter((event) => event.status === "open").map((event) => <Link key={event.id} href={`/iftar/${event.id}`} className="group min-w-0 rounded-2xl border border-[var(--border,#E6E1D6)] bg-[var(--surface,#FFFFFF)] p-5 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,#946714)]">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><h3 className="min-w-0 break-words text-lg font-semibold [overflow-wrap:anywhere] group-hover:text-[var(--accent,#946714)]">{event.title}</h3><span className="shrink-0 rounded-full bg-[var(--success,#2F7D55)]/10 px-3 py-1 text-xs font-medium text-[var(--success,#2F7D55)]">Open</span></div>

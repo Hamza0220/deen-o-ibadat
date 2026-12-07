@@ -13,6 +13,12 @@ import "server-only";
  * one answers. The client secret never reaches the browser.
  */
 
+/**
+ * Cache lifetime for all Quran Foundation content. Developer Terms: content
+ * must not be cached longer than 1 week, so it refreshes daily and expires in 7 days.
+ */
+export const QF_CACHE_LIFE = { revalidate: 60 * 60 * 24, expire: 60 * 60 * 24 * 7 } as const;
+
 type QfEnv = "production" | "prelive";
 
 const QF_HOSTS: Record<QfEnv, { auth: string; api: string }> = {
