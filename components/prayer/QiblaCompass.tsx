@@ -2,21 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CompassIcon, MapPinIcon } from "@phosphor-icons/react";
-import { qiblaBearing } from "@/lib/prayer";
+import { CompassIcon } from "@phosphor-icons/react";
+import { distanceKm, qiblaBearing } from "@/lib/prayer";
 import { cn } from "@/lib/cn";
-import { usePrayerSettings } from "./hooks";
+import { useLiveLocation, usePrayerSettings } from "./hooks";
+import { LocationStatus } from "./PrayerTimes";
 
 const KAABA = { lat: 21.4225, lng: 39.8262 };
-
-/** Great-circle distance in km. */
-function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const h =
-    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
 
 type OrientationEventWithCompass = DeviceOrientationEvent & { webkitCompassHeading?: number };
 type SensorState = "idle" | "on" | "denied" | "unsupported";
@@ -47,6 +39,7 @@ function useHeading(active: boolean) {
  */
 export function QiblaCompass() {
   const settings = usePrayerSettings();
+  const locate = useLiveLocation(settings?.auto);
   const [sensor, setSensor] = useState<SensorState>("idle");
   const heading = useHeading(sensor === "on");
 
@@ -157,14 +150,15 @@ export function QiblaCompass() {
       </section>
 
       <section aria-labelledby="qibla-place" className="neu-raised content-start p-6">
-        <h2 id="qibla-place" className="flex items-center gap-2 font-semibold">
-          <MapPinIcon size={18} aria-hidden /> {place.name}
+        <h2 id="qibla-place" className="sr-only">
+          Your place
         </h2>
-        <p className="mt-1 text-sm text-muted">
+        <LocationStatus settings={settings} state={locate} />
+        <p className="mt-3 text-sm text-muted">
           {km.toLocaleString("en-US")} km to the Kaaba · {Math.round(bearing)}° from north
         </p>
         <Link href="/prayer" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:underline">
-          Change city or use my location
+          Choose a city instead
         </Link>
 
         {sensor !== "on" && (

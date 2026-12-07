@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRightIcon, CrosshairIcon, MoonIcon, SunHorizonIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CrosshairIcon, MapPinIcon, MoonIcon, SunHorizonIcon } from "@phosphor-icons/react";
 import {
   CITIES,
   formatCountdown,
@@ -16,7 +16,7 @@ import {
   type PrayerSettings,
 } from "@/lib/prayer";
 import { cn } from "@/lib/cn";
-import { useNow, usePrayerSettings } from "./hooks";
+import { requestLocation, useLiveLocation, useNow, usePrayerSettings, type LocateState } from "./hooks";
 
 const LABEL = Object.fromEntries(PRAYERS.map((p) => [p.key, p])) as Record<
   PrayerKey,
@@ -42,12 +42,57 @@ function Skeleton({ compact }: { compact: boolean }) {
 }
 
 /**
+ * Where the times are for, and whether they follow the reader's live location.
+ * Shared by the prayer page, the Home card and the Qibla page.
+ */
+export function LocationStatus({ settings, state }: { settings: PrayerSettings; state: LocateState }) {
+  const { place, auto } = settings;
+  let note: string;
+  if (!auto) note = "Chosen city";
+  else if (state === "locating") note = "Finding your location…";
+  else if (state === "denied") note = `Location is off, so this is for ${place.name}. Allow location for this site, or choose your city.`;
+  else if (state === "unavailable") note = "Your location could not be found right now. Showing the last known place.";
+  else if (place.gps) note = "Live location: times follow you wherever you are";
+  else note = "Waiting for your location…";
+
+  const showButton = !auto || state === "denied" || state === "unavailable" || state === "live";
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2" aria-live="polite">
+      <p className="flex min-w-0 items-start gap-2 text-sm">
+        <MapPinIcon
+          size={18}
+          weight={auto && place.gps && state !== "denied" ? "fill" : "regular"}
+          className={cn("mt-0.5 shrink-0", auto && place.gps ? "text-accent" : "text-muted")}
+          aria-hidden
+        />
+        <span className="min-w-0">
+          <span className="font-semibold">{place.name}</span>
+          <span className="block text-xs text-muted">{note}</span>
+        </span>
+      </p>
+      {showButton && (
+        <button
+          type="button"
+          onClick={() => requestLocation(true)}
+          className="neu-raised-sm neu-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold"
+        >
+          <CrosshairIcon size={14} aria-hidden />
+          {auto && state === "live" ? "Update" : "Use my location"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Today's prayer times, the next prayer with a countdown, and Sehri / Iftar.
  * `compact` is the Home card; the full version also has the settings.
  */
 export function PrayerTimes({ compact = false }: { compact?: boolean }) {
   const settings = usePrayerSettings();
   const now = useNow();
+  // Follows the reader's location: found when the page opens and again when they come back.
+  const locate = useLiveLocation(settings?.auto);
   if (!settings || !now) return <Skeleton compact={compact} />;
 
   const day = prayerDay(settings, now);
@@ -57,6 +102,9 @@ export function PrayerTimes({ compact = false }: { compact?: boolean }) {
 
   const summary = (
     <div className={cn("grid gap-4", !compact && "sm:grid-cols-2")}>
+      <div className={cn(!compact && "sm:col-span-2")}>
+        <LocationStatus settings={settings} state={locate} />
+      </div>
       <div className="neu-inset p-5" aria-live="off">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
           <Bilingual ur="اگلی نماز" en="Next prayer" className="normal-case tracking-normal" />
@@ -99,7 +147,7 @@ export function PrayerTimes({ compact = false }: { compact?: boolean }) {
           href="/prayer"
           className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
-          All times for {place.name} <ArrowRightIcon size={14} aria-hidden />
+          All prayer times <ArrowRightIcon size={14} aria-hidden />
         </Link>
       </div>
     );
@@ -142,7 +190,8 @@ export function PrayerTimes({ compact = false }: { compact?: boolean }) {
             })}
           </ul>
           <p className="mt-4 text-xs leading-5 text-muted">
-            Times are calculated for the city centre with {METHODS[settings.method]} and{" "}
+            Times are calculated on your device for {place.gps ? "your location" : "the city centre"} with{" "}
+            {METHODS[settings.method]} and{" "}
             {settings.asr === "hanafi" ? "Hanafi" : "Shafi'i"} Asr (adhan-js). If your local mosque&apos;s timetable
             differs, follow your mosque.
           </p>
@@ -155,35 +204,11 @@ export function PrayerTimes({ compact = false }: { compact?: boolean }) {
 
 function PrayerSettingsPanel({ settings }: { settings: PrayerSettings }) {
   const [status, setStatus] = useState<string | null>(null);
-  const isCustom = !CITIES.some((c) => c.name === settings.place.name && c.lat === settings.place.lat);
+  // Live location (or an old custom place) is not one of the listed cities.
+  const isCustom = settings.auto || !CITIES.some((c) => c.name === settings.place.name && c.lat === settings.place.lat);
 
   function update(next: Partial<PrayerSettings>) {
     if (!savePrayerSettings({ ...settings, ...next })) setStatus("This browser could not save your choice.");
-  }
-
-  function useMyLocation() {
-    if (!("geolocation" in navigator)) {
-      setStatus("This browser cannot share your location. Please choose a city.");
-      return;
-    }
-    setStatus("Finding your location…");
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        // Rounded to about 1 km: enough for prayer times, and it never leaves this device.
-        const round = (n: number) => Math.round(n * 100) / 100;
-        update({
-          place: {
-            name: "My location",
-            lat: round(position.coords.latitude),
-            lng: round(position.coords.longitude),
-            tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          },
-        });
-        setStatus("Using your location. It is saved on this device only.");
-      },
-      () => setStatus("Location was not shared. Please choose a city instead."),
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60 * 60 * 1000 },
-    );
   }
 
   const field = "mt-1.5 min-h-12 w-full rounded-xl border border-field bg-surface px-3.5 text-base";
@@ -203,10 +228,11 @@ function PrayerSettingsPanel({ settings }: { settings: PrayerSettings }) {
         value={isCustom ? "" : settings.place.name}
         onChange={(e) => {
           const city = CITIES.find((c) => c.name === e.target.value);
-          if (city) update({ place: city });
+          // Picking a city turns live location off; "Use my location" turns it back on.
+          if (city) update({ place: city, auto: false });
         }}
       >
-        {isCustom && <option value="">My location</option>}
+        {isCustom && <option value="">{settings.auto ? "My live location" : settings.place.name}</option>}
         {CITIES.map((c) => (
           <option key={c.name} value={c.name}>
             {c.name}
@@ -216,11 +242,11 @@ function PrayerSettingsPanel({ settings }: { settings: PrayerSettings }) {
 
       <button
         type="button"
-        onClick={useMyLocation}
+        onClick={() => requestLocation(true)}
         className="neu-raised-sm neu-press mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold"
       >
         <CrosshairIcon size={16} aria-hidden />
-        Use my location
+        {settings.auto ? "Update my location" : "Use my live location"}
       </button>
 
       <label className="mt-5 block text-sm font-semibold" htmlFor="prayer-method">
