@@ -6,10 +6,13 @@ import { MushafFitToggle } from "@/components/quran/MushafFitToggle";
 import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
 import { TajweedLegend } from "@/components/quran/TajweedLegend";
 import { MushafPage } from "@/components/quran/MushafPage";
+import { PageRecitation } from "@/components/quran/PageRecitation";
 import { ReaderControls } from "@/components/quran/ReaderControls";
 import { getBismillah, getMushafPage } from "@/lib/quran/mushaf";
 import { getMushafConfig } from "@/lib/quran/mushaf-config";
+import { getRecitationRange } from "@/lib/quran/recitation";
 import { getChapters, getJuzs } from "@/lib/quran/structure";
+import { RECITER } from "@/lib/quran/tonight";
 
 export const metadata = { title: "Reading", other: { google: "notranslate" } };
 
@@ -94,14 +97,38 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
           </article>
         </ReaderControls>
 
+        <Suspense fallback={<div className="neu-raised mt-4 h-20 motion-safe:animate-pulse" aria-label="Loading recitation" />}>
+          <PageAudio
+            firstKey={data.firstKey}
+            lastKey={data.lastKey}
+            surahNames={Object.fromEntries(chapters.map((c) => [c.id, c.nameSimple]))}
+          />
+        </Suspense>
+
         {config.font.type === "per-page" && config.font.version === "v4" && <TajweedLegend />}
 
         <p className="mt-6 text-center text-xs text-muted">
-          Quran text, layout and fonts provided by Quran Foundation. Shown unaltered.
+          Quran text, layout, fonts, word-by-word meanings and recitation ({RECITER.name}) provided by Quran
+          Foundation. Shown unaltered. Tap any word to see its meaning.
         </p>
       </div>
     </ViewTransition>
   );
+}
+
+/** The page's recitation loads after the page itself, so reading is never held up by audio. */
+async function PageAudio({
+  firstKey,
+  lastKey,
+  surahNames,
+}: {
+  firstKey: string;
+  lastKey: string;
+  surahNames: Record<number, string>;
+}) {
+  if (!firstKey || !lastKey) return null;
+  const ayat = await getRecitationRange(firstKey, lastKey).catch(() => []);
+  return <PageRecitation ayat={ayat} reciter={RECITER.name} surahNames={surahNames} />;
 }
 
 function ReaderSkeleton() {

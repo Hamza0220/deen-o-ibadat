@@ -18,6 +18,8 @@ export type MushafWord = {
   unicode: string;
   type: string; // word | end | pause | sajdah | rub-el-hizb
   verseKey: string;
+  /** Word number inside its ayah (1-based), as in the audio word timings */
+  position: number;
 };
 
 export type MushafRow =
@@ -38,6 +40,7 @@ export type MushafPageData = {
 
 type ApiWord = {
   char_type_name: string;
+  position?: number;
   line_number: number;
   page_number: number;
   code_v1?: string;
@@ -92,7 +95,7 @@ async function fetchPageVerses(cfg: MushafConfig, page: number): Promise<ApiVers
       {
         mushaf: cfg.id,
         words: true,
-        word_fields: `${cfg.field},text_qpc_hafs,line_number,page_number,char_type_name`,
+        word_fields: `${cfg.field},text_qpc_hafs,line_number,page_number,char_type_name,position`,
         per_page: 50,
         page: current,
       },
@@ -182,6 +185,7 @@ export async function getMushafPage(key: MushafKey, page: number): Promise<Musha
         unicode: w.text_qpc_hafs ?? "",
         type: w.char_type_name,
         verseKey: verse.verse_key,
+        position: w.position ?? 0,
       };
       // QCF docs: draw verse-end markers with the Unicode font, not the page font.
       if (isQcf && w.char_type_name === "end") word.text = word.unicode;

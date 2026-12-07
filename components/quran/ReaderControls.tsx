@@ -43,6 +43,7 @@ export function ReaderControls({
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (target?.closest?.("[data-word]")) return; // arrow keys move between words there
       if (event.key === "ArrowLeft" && nextHref) router.push(nextHref, { transitionTypes: ["nav-back"] });
       if (event.key === "ArrowRight" && prevHref) router.push(prevHref, { transitionTypes: ["nav-forward"] });
     }

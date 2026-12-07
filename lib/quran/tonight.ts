@@ -21,6 +21,13 @@ export const TAFSIRS = {
 /** Audio files are relative paths on this CDN (it allows cross-origin playback). */
 const AUDIO_BASE = "https://verses.quran.com/";
 
+/** Full URL of a recitation file: absolute URLs are kept, relative ones live on the audio CDN. */
+export function audioUrl(url: string): string {
+  if (/^https?:\/\//.test(url)) return url;
+  if (url.startsWith("//")) return `https:${url}`;
+  return AUDIO_BASE + url;
+}
+
 export type TonightVerse = {
   key: string;
   arabic: string;
@@ -132,9 +139,7 @@ export async function getJuzAudio(juz: number): Promise<AudioTrack[]> {
       { per_page: 50, page },
     );
     for (const f of data.audio_files) {
-      // Absolute URLs are kept; relative ones live on the audio CDN.
-      const url = /^https?:\/\//.test(f.url) ? f.url : f.url.startsWith("//") ? `https:${f.url}` : AUDIO_BASE + f.url;
-      tracks.push({ key: f.verse_key, url });
+      tracks.push({ key: f.verse_key, url: audioUrl(f.url) });
     }
     page = data.pagination?.next_page ?? null;
   }

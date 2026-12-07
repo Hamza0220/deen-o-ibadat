@@ -1,0 +1,77 @@
+import "server-only";
+import { cacheLife } from "next/cache";
+import { QF_CACHE_LIFE, quranGet } from "./api";
+import { getChapters } from "./structure";
+import { RECITER, audioUrl } from "./tonight";
+
+/**
+ * Human recitation for a range of ayat (one file per ayah), with the time
+ * each word is recited, from the Quran Foundation API. The reader uses the
+ * timings to highlight the ayah and word being recited. Never text-to-speech.
+ */
+
+/** [word position (1-based), start ms, end ms], relative to the start of the ayah's file */
+export type WordTiming = [position: number, start: number, end: number];
+
+export type RecitedAyah = { key: string; url: string; words: WordTiming[] };
+
+type ApiAudioFile = { verse_key: string; url: string; segments?: number[][] };
+
+const PER_PAGE = 50;
+
+/**
+ * The API gives segments as [index, position, start, end] (sometimes without
+ * the index). Keeps the last three numbers and drops malformed entries.
+ */
+function toTimings(segments: number[][] | undefined): WordTiming[] {
+  const timings: WordTiming[] = [];
+  for (const seg of segments ?? []) {
+    if (!Array.isArray(seg) || seg.length < 3) continue;
+    const [position, start, end] = seg.slice(-3);
+    if ([position, start, end].every(Number.isFinite) && position > 0 && end > start) {
+      timings.push([position, start, end]);
+    }
+  }
+  return timings.sort((a, b) => a[1] - b[1]);
+}
+
+const parseKey = (key: string) => key.split(":").map(Number) as [number, number];
+
+/** Every ayah from `firstKey` to `lastKey` (it may cross surahs), in reading order. */
+export async function getRecitationRange(firstKey: string, lastKey: string): Promise<RecitedAyah[]> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const [firstSurah, firstAyah] = parseKey(firstKey);
+  const [lastSurah, lastAyah] = parseKey(lastKey);
+  const chapters = await getChapters();
+
+  const requests: Promise<RecitedAyah[]>[] = [];
+  for (let surah = firstSurah; surah <= lastSurah; surah++) {
+    const from = surah === firstSurah ? firstAyah : 1;
+    const to = surah === lastSurah ? lastAyah : (chapters.find((c) => c.id === surah)?.versesCount ?? 0);
+    // Only the API pages that hold ayat from..to.
+    for (let page = Math.ceil(from / PER_PAGE); page <= Math.ceil(to / PER_PAGE); page++) {
+      requests.push(
+        quranGet<{ audio_files: ApiAudioFile[] }>(`/recitations/${RECITER.id}/by_chapter/${surah}`, {
+          fields: "segments",
+          per_page: PER_PAGE,
+          page,
+        }).then((data) =>
+          data.audio_files
+            .filter((f) => {
+              const ayah = parseKey(f.verse_key)[1];
+              return ayah >= from && ayah <= to;
+            })
+            .map((f) => ({ key: f.verse_key, url: audioUrl(f.url), words: toTimings(f.segments) })),
+        ),
+      );
+    }
+  }
+
+  const ayat = (await Promise.all(requests)).flat();
+  return ayat.sort((a, b) => {
+    const [sa, aa] = parseKey(a.key);
+    const [sb, ab] = parseKey(b.key);
+    return sa - sb || aa - ab;
+  });
+}

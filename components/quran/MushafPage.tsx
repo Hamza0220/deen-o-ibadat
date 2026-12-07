@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { onRecitePosition, type RecitePosition } from "@/components/tonight/audio";
 import type { MushafRow } from "@/lib/quran/mushaf";
 import { FONT_URLS, type MushafConfig } from "@/lib/quran/mushaf-config";
 import { cn } from "@/lib/cn";
+import { WordSheet, type SelectedWord } from "./WordSheet";
 
 /**
  * Renders one mushaf page line by line.
  * Quran fonts come from the Quran Foundation CDN. Text is shown only after its
  * font has loaded: QCF glyph codes and IndoPak waqf marks are wrong in any
  * other font (Quran Foundation font-rendering docs).
+ *
+ * Tap (or Enter on) a word to see its meaning. Arrow keys move between words
+ * (right to left). While the page recitation plays, the ayah and the word
+ * being recited are highlighted.
  */
 
 const UTHMANI_FAMILY = "DIO Uthmanic Hafs";
@@ -68,6 +75,34 @@ export function MushafPage({
   const fontKey = needed.map(([family]) => family).join("|");
   const status = state.key === fontKey ? state.status : "loading";
 
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<SelectedWord | null>(null);
+  const [focusIndex, setFocusIndex] = useState(0);
+  const [reciting, setReciting] = useState<RecitePosition>(null);
+  const closeSheet = useCallback(() => setSelected(null), []);
+
+  useEffect(() => onRecitePosition(setReciting), []);
+
+  /** Arrow keys walk the words (right to left); Enter or Space opens the meaning. */
+  function onWordKey(event: React.KeyboardEvent<HTMLElement>) {
+    const target = event.target as HTMLElement;
+    const index = Number(target.dataset.word);
+    if (!target.dataset.word || !Number.isInteger(index)) return;
+    const moves: Record<string, number> = { ArrowLeft: index + 1, ArrowRight: index - 1, Home: 0, End: Infinity };
+    if (event.key in moves) {
+      event.preventDefault();
+      event.stopPropagation(); // the reader uses the arrow keys for pages, but not while on a word
+      const words = pageRef.current?.querySelectorAll<HTMLElement>("[data-word]");
+      if (!words?.length) return;
+      const next = Math.min(words.length - 1, Math.max(0, moves[event.key]));
+      setFocusIndex(next);
+      words[next].focus();
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      target.click();
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
     Promise.all(needed.map(([family, url]) => loadFont(family, url)))
@@ -85,6 +120,7 @@ export function MushafPage({
   const bismillahText = isIndopak ? bismillah.indopak : bismillah.uthmani;
   const bismillahFamily = isIndopak ? INDOPAK_FAMILY : UTHMANI_FAMILY;
   const centered = page <= 2;
+  let wordIndex = 0; // tappable words in reading order, for keyboard focus
 
   // Tajweed V4 fonts carry 3 colour palettes (0 light, 1 dark, 2 sepia).
   // Quran Foundation docs: pick one with @font-palette-values per font family.
@@ -106,9 +142,11 @@ export function MushafPage({
 
   return (
     <div
+      ref={pageRef}
       lang="ar"
       dir="rtl"
       translate="no"
+      onKeyDown={onWordKey}
       className={cn("mushaf-page", isTajweed && `tj-p${page}`)}
       style={{ ["--mushaf-scale" as string]: config.scale }}
       aria-busy={status === "loading"}
@@ -149,20 +187,61 @@ export function MushafPage({
               className={cn("mushaf-line", centered && "justify-center gap-[0.3em]")}
               style={{ fontFamily: main }}
             >
-              {row.words.map((word, i) => (
-                <span
-                  key={i}
-                  data-verse={word.verseKey}
-                  className={word.type === "end" ? "mushaf-end" : undefined}
-                  style={word.type === "end" && isQcf ? { fontFamily: UTHMANI_FAMILY } : undefined}
-                >
-                  {word.text}
-                </span>
-              ))}
+              {row.words.map((word, i) => {
+                const inAyah = reciting?.key === word.verseKey;
+                if (word.type !== "word") {
+                  return (
+                    <span
+                      key={i}
+                      data-verse={word.verseKey}
+                      className={cn(word.type === "end" && "mushaf-end", inAyah && "is-reciting-ayah")}
+                      style={word.type === "end" && isQcf ? { fontFamily: UTHMANI_FAMILY } : undefined}
+                    >
+                      {word.text}
+                    </span>
+                  );
+                }
+                const index = wordIndex++;
+                const isSelected = selected?.key === word.verseKey && selected.position === word.position;
+                return (
+                  <span
+                    key={i}
+                    data-verse={word.verseKey}
+                    data-word={index}
+                    role="button"
+                    tabIndex={index === focusIndex ? 0 : -1}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setFocusIndex(index);
+                      setSelected({ key: word.verseKey, position: word.position });
+                    }}
+                    className={cn(
+                      "mushaf-word",
+                      inAyah && "is-reciting-ayah",
+                      inAyah && reciting?.position === word.position && "is-reciting-word",
+                      isSelected && "is-selected-word",
+                    )}
+                  >
+                    {word.text}
+                  </span>
+                );
+              })}
             </div>
           );
         })
       )}
+      {/* In <body>: the page frame's transforms would break position: fixed, and the sheet is English UI. */}
+      {selected &&
+        createPortal(
+          <WordSheet
+            word={selected}
+            script={isIndopak ? "indopak" : "uthmani"}
+            fontFamily={isIndopak ? INDOPAK_FAMILY : UTHMANI_FAMILY}
+            surahName={`Surah ${chapterNames[Number(selected.key.split(":")[0])]?.simple ?? ""}`}
+            onClose={closeSheet}
+          />,
+          document.body,
+        )}
     </div>
   );
 }

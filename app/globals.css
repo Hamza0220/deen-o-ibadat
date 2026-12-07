@@ -430,6 +430,38 @@ body {
   .mushaf-end {
     color: var(--accent);
   }
+  /* Tap a word for its meaning (components/quran/WordSheet.tsx). */
+  .mushaf-word {
+    cursor: pointer;
+    border-radius: 0.2em;
+    transition: background-color 120ms ease-out;
+  }
+  @media (hover: hover) {
+    .mushaf-word:hover {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+  }
+  .mushaf-word:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .mushaf-word.is-selected-word {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  /* Page recitation (components/quran/PageRecitation.tsx): the ayah, then the word being recited. */
+  .is-reciting-ayah {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .mushaf-word.is-reciting-word {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+    box-shadow: inset 0 -0.07em 0 var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mushaf-word {
+      transition: none;
+    }
+  }
   /* Tajweed colour key swatches follow the app theme (components/quran/TajweedLegend.tsx). */
   .tj-swatch {
     background: var(--tj-light);

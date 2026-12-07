@@ -17,3 +17,35 @@ export function onOtherPlay(id: string, onOther: () => void): () => void {
   window.addEventListener(EVENT, listener);
   return () => window.removeEventListener(EVENT, listener);
 }
+
+/** What the page recitation is reciting now, for highlighting (null = nothing). */
+export type RecitePosition = { key: string; position: number | null } | null;
+
+const POSITION_EVENT = "dio-recite-position";
+
+export function announceRecitePosition(position: RecitePosition): void {
+  window.dispatchEvent(new CustomEvent(POSITION_EVENT, { detail: position }));
+}
+
+/** Calls `onChange` whenever the reciting ayah or word changes. Returns the unsubscribe function. */
+export function onRecitePosition(onChange: (position: RecitePosition) => void): () => void {
+  const listener = (event: Event) => onChange((event as CustomEvent<RecitePosition>).detail ?? null);
+  window.addEventListener(POSITION_EVENT, listener);
+  return () => window.removeEventListener(POSITION_EVENT, listener);
+}
+
+const FROM_EVENT = "dio-recite-from";
+
+/** Asks the page recitation to start playing from ayah `key`. */
+export function requestReciteFrom(key: string): void {
+  window.dispatchEvent(new CustomEvent(FROM_EVENT, { detail: { key } }));
+}
+
+export function onReciteFromRequest(onRequest: (key: string) => void): () => void {
+  const listener = (event: Event) => {
+    const key = (event as CustomEvent<{ key: string }>).detail?.key;
+    if (key) onRequest(key);
+  };
+  window.addEventListener(FROM_EVENT, listener);
+  return () => window.removeEventListener(FROM_EVENT, listener);
+}

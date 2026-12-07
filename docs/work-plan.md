@@ -18,7 +18,7 @@ The full product plan (problem evidence, features, content rules, judging) is in
 | **Quran Foundation API** | Quran text, mushaf layouts, fonts, translations, tafsir, recitation audio | Live |
 | **Upstash Redis** | Shared cache of API answers, so pages open fast on every server (kept 1 day; the QF limit is 7 days) | Live |
 | **QAF API** | Search of 8,000+ classical Arabic books (tafsir, hadith, fiqh). Shows sources, with book and page, next to questions in Ask a Teacher and in Tonight's "go deeper". Text shown unaltered; never translated or summarised by AI. Server-only key; 2,500 searches a week, so answers are cached in Redis | Key needed (`QAF_API_KEY`) |
-| **Tarteel QUL** | Downloadable Quran data: the 13-line IndoPak layout, word-by-word meanings, ayah timings for highlighting during recitation. Check each resource's licence before use and credit it | To do |
+| **Tarteel QUL** | Downloadable Quran data: the 13-line IndoPak layout (needs a QUL sign-in to download; licence "not yet confirmed" on 7 Dec). Word meanings and recitation timings turned out to be in the Quran Foundation API, so they come from there | Waiting for the 13-line download |
 | **Supabase** | Database and live updates for Iftar Table and Ask a Teacher | Project needed |
 | **Vercel** | Public link (functions run in Washington, next to Redis) | At the end of phase 7 |
 | **GitHub** | Code backup; pushed as we go (repo `deen-o-ibadat`) | Remote to connect |
@@ -31,7 +31,7 @@ The full product plan (problem evidence, features, content rules, judging) is in
 | 2 | Quran reader | 6 mushaf layouts, surah headings, ruled lines, last page remembered, Redis cache | Done |
 | 3 | **Tonight** | Tonight's juz, key ayat with Urdu and English translation, recitation audio with reciter credit, short tafsir, QAF classical tafsir passages, Taraweeh start date | Done |
 | 4 | Backend: Iftar Table and Ask a Teacher | Supabase tables and security rules, API routes, teacher passcode login, live updates; QAF sources attached by teachers and a public library search; answers only from human teachers | Code done; goes live when the Supabase keys are added (see below) |
-| 5 | Reader extras with QUL | 13-line IndoPak, tap a word for its meaning, ayah highlight while listening | |
+| 5 | Reader extras with QUL | 13-line IndoPak, tap a word for its meaning, ayah highlight while listening | Tap a word (Urdu + English) and ayah/word highlight while listening: done (Quran Foundation data). 13-line IndoPak: waiting for the QUL file |
 | 6 | Catch-up and family cards | Missed nights summary, family questions for after Taraweeh | |
 | 7 | Trust pages and launch | `/privacy`, `/terms`, `/about` (QF requirement), `CREDITS.md`, deploy to Vercel, test with people (with consent) | |
 | 8 | Polish, video, submit | Feature freeze Saturday evening, demo video (4 minutes or less), submission notes | |
