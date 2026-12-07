@@ -430,6 +430,32 @@ body {
   .mushaf-end {
     color: var(--accent);
   }
+  /* Ruku end (components/quran/MushafPage.tsx): "ع" above the verse-end marker
+     and the surah's ruku number below it. Absolutely placed, so the printed
+     line breaks stay the same. */
+  .has-ruku {
+    position: relative;
+  }
+  .mushaf-ruku-sign,
+  .mushaf-ruku-n {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    line-height: 1;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* Never below 8px, so it stays readable on small phones yet fits short lines. */
+  .mushaf-ruku-sign {
+    top: 0;
+    font-size: max(0.5em, 0.5rem);
+  }
+  .mushaf-ruku-n {
+    bottom: 0;
+    font-size: max(0.5em, 0.5rem);
+  }
   /* Tap a word for its meaning (components/quran/WordSheet.tsx). */
   .mushaf-word {
     cursor: pointer;

@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { getMushafConfig, type MushafConfig, type MushafKey } from "./mushaf-config";
-import { getChapters, type Chapter } from "./structure";
+import { getChapters, getRukus, type Chapter, type Ruku } from "./structure";
 import { TRANSLATIONS, translationText } from "./verses";
 
 /**
@@ -21,6 +21,8 @@ export type MushafWord = {
   verseKey: string;
   /** Word number inside its ayah (1-based), as in the audio word timings */
   position: number;
+  /** On the verse-end marker of an ayah that closes a ruku */
+  ruku?: Ruku;
 };
 
 export type MushafRow =
@@ -190,8 +192,14 @@ export async function getMushafPage(key: MushafKey, page: number): Promise<Musha
   "use cache";
   cacheLife(QF_CACHE_LIFE);
   const cfg = getMushafConfig(key)!;
-  const [verses, chapterList, index] = await Promise.all([fetchPageVerses(cfg, page), getChapters(), getMushafIndex(key)]);
+  const [verses, chapterList, index, rukus] = await Promise.all([
+    fetchPageVerses(cfg, page),
+    getChapters(),
+    getMushafIndex(key),
+    getRukus().catch(() => [] as Ruku[]), // the page still shows if ruku data is unavailable
+  ]);
   const chapters = new Map(chapterList.map((c) => [c.id, c]));
+  const rukuEnds = new Map(rukus.map((r) => [`${r.surah}:${r.lastAyah}`, r]));
   const isQcf = cfg.field === "code_v1" || cfg.field === "code_v2";
 
   const lines = new Map<number, MushafWord[]>();
@@ -207,6 +215,7 @@ export async function getMushafPage(key: MushafKey, page: number): Promise<Musha
       };
       // QCF docs: draw verse-end markers with the Unicode font, not the page font.
       if (isQcf && w.char_type_name === "end") word.text = word.unicode;
+      if (w.char_type_name === "end" && rukuEnds.has(verse.verse_key)) word.ruku = rukuEnds.get(verse.verse_key);
       const list = lines.get(w.line_number) ?? [];
       list.push(word);
       lines.set(w.line_number, list);

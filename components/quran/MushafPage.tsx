@@ -23,6 +23,12 @@ const UTHMANI_FAMILY = "DIO Uthmanic Hafs";
 const INDOPAK_FAMILY = "DIO IndoPak Nastaleeq";
 const loaded = new Map<string, Promise<unknown>>();
 
+/** Writes a number in Urdu digits (IndoPak pages) or Arabic digits (Uthmani pages). */
+function localDigits(n: number, urdu: boolean): string {
+  const zero = urdu ? 0x06f0 : 0x0660;
+  return String(n).replace(/[0-9]/g, (d) => String.fromCharCode(zero + Number(d)));
+}
+
 function loadFont(family: string, url: string): Promise<unknown> {
   const existing = loaded.get(family);
   if (existing) return existing;
@@ -190,14 +196,33 @@ export function MushafPage({
               {row.words.map((word, i) => {
                 const inAyah = reciting?.key === word.verseKey;
                 if (word.type !== "word") {
+                  const ruku = word.ruku;
                   return (
                     <span
                       key={i}
                       data-verse={word.verseKey}
-                      className={cn(word.type === "end" && "mushaf-end", inAyah && "is-reciting-ayah")}
+                      className={cn(word.type === "end" && "mushaf-end", ruku && "has-ruku", inAyah && "is-reciting-ayah")}
                       style={word.type === "end" && isQcf ? { fontFamily: UTHMANI_FAMILY } : undefined}
                     >
                       {word.text}
+                      {/* Ruku end: "ع" above the verse-end marker and the surah's ruku number
+                          below it, placed absolutely so the printed line breaks stay the same.
+                          IndoPak text already carries its own "ع" sign, so only the number is added. */}
+                      {ruku && !isIndopak && (
+                        <span className="mushaf-ruku-sign" style={{ fontFamily: UTHMANI_FAMILY }} aria-hidden>
+                          ع
+                        </span>
+                      )}
+                      {ruku && (
+                        <span className="mushaf-ruku-n" style={{ fontFamily: bismillahFamily }} aria-hidden>
+                          {localDigits(ruku.surahRuku, isIndopak)}
+                        </span>
+                      )}
+                      {ruku && (
+                        <span className="sr-only" lang="en" dir="ltr">
+                          {`End of ruku ${ruku.surahRuku} of ${ruku.surahRukus} of this surah, ${ruku.versesCount} ayat, ruku ${ruku.juzRuku} of juz ${ruku.juz}.`}
+                        </span>
+                      )}
                     </span>
                   );
                 }

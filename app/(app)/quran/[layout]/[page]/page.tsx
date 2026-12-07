@@ -13,7 +13,7 @@ import { ReaderControls } from "@/components/quran/ReaderControls";
 import { getBismillah, getMushafPage, getMushafPageTranslations } from "@/lib/quran/mushaf";
 import { getMushafConfig, type MushafKey } from "@/lib/quran/mushaf-config";
 import { getRecitationRange } from "@/lib/quran/recitation";
-import { getChapters, getJuzs } from "@/lib/quran/structure";
+import { getChapters, getJuzs, getRukus, rukusBetween, type Ruku } from "@/lib/quran/structure";
 import { RECITER } from "@/lib/quran/tonight";
 
 export const metadata = { title: "Reading", other: { google: "notranslate" } };
@@ -33,11 +33,12 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
   const page = Number(pageParam);
   if (!config || !Number.isInteger(page) || page < 1 || page > config.pages) notFound();
 
-  const [data, chapters, juzs, bismillah] = await Promise.all([
+  const [data, chapters, juzs, bismillah, rukus] = await Promise.all([
     getMushafPage(config.key, page),
     getChapters(),
     getJuzs(),
     getBismillah(),
+    getRukus().catch(() => [] as Ruku[]),
   ]);
 
   const surahNames = Object.fromEntries(chapters.map((c) => [c.id, c.nameSimple]));
@@ -50,6 +51,7 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
     const [from, to] = range.split("-").map(Number);
     return firstAyah >= from && firstAyah <= to;
   });
+  const rukuLabel = describeRukus(rukusBetween(rukus, data.firstKey, data.lastKey), surahNames, data.chapterIds.length > 1);
 
   return (
     <ViewTransition
@@ -73,6 +75,7 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
               <p className="truncate text-xs text-muted">
                 {juz ? `Juz ${juz.number} · ` : ""}Page {page} · {config.name}
               </p>
+              {rukuLabel && <p className="truncate text-xs font-semibold text-accent">{rukuLabel}</p>}
             </div>
             <div className="flex shrink-0 gap-2">
               <BookmarkButton layout={config.key} page={page} label={surahsHere} />
@@ -110,12 +113,20 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
         </Suspense>
 
         <Suspense fallback={<div className="neu-raised mt-4 h-40 motion-safe:animate-pulse" aria-label="Loading translation" />}>
-          <PageTranslations mushaf={config.key} page={page} surahNames={surahNames} />
+          <PageTranslations mushaf={config.key} page={page} surahNames={surahNames} rukus={rukus} />
         </Suspense>
 
         {config.font.type === "per-page" && config.font.version === "v4" && <TajweedLegend />}
 
         <p className="mt-6 text-center text-xs text-muted">
+          <span data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text">
+            آیت کے نشان پر «ع» رکوع ختم ہونے کی علامت ہے، اور نشان کے نیچے کا عدد سورت میں اس رکوع کا نمبر ہے۔
+          </span>
+          <span data-tr-lang="en">
+            «ع» on an ayah marker shows where a ruku ends; the number under the marker is that ruku’s number in the surah.
+          </span>
+        </p>
+        <p className="mt-2 text-center text-xs text-muted">
           Quran text, layout, fonts, word-by-word meanings and recitation ({RECITER.name}) provided by Quran
           Foundation. Shown unaltered. Tap any word to see its meaning.
         </p>
@@ -144,13 +155,34 @@ async function PageTranslations({
   mushaf,
   page,
   surahNames,
+  rukus,
 }: {
   mushaf: MushafKey;
   page: number;
   surahNames: Record<number, string>;
+  rukus: Ruku[];
 }) {
   const ayat = await getMushafPageTranslations(mushaf, page).catch(() => []);
-  return <PageTranslation ayat={ayat} surahNames={surahNames} />;
+  const rukuEnds = Object.fromEntries(rukus.map((r) => [`${r.surah}:${r.lastAyah}`, r]));
+  return <PageTranslation ayat={ayat} surahNames={surahNames} rukuEnds={rukuEnds} />;
+}
+
+/**
+ * Which rukus this page shows, e.g. "Ruku 2–3 of 40", or per surah when the
+ * page holds more than one: "Al-Mulk ruku 2 of 2 · Al-Qalam ruku 1 of 2".
+ */
+function describeRukus(rukus: Ruku[], surahNames: Record<number, string>, perSurah: boolean): string {
+  const bySurah = new Map<number, Ruku[]>();
+  for (const r of rukus) bySurah.set(r.surah, [...(bySurah.get(r.surah) ?? []), r]);
+  return [...bySurah.entries()]
+    .map(([surah, list]) => {
+      const first = list[0].surahRuku;
+      const last = list[list.length - 1].surahRuku;
+      const range = first === last ? `${first}` : `${first}–${last}`;
+      const label = `ruku ${range} of ${list[0].surahRukus}`;
+      return perSurah ? `${surahNames[surah] ?? `Surah ${surah}`} ${label}` : `R${label.slice(1)}`;
+    })
+    .join(" · ");
 }
 
 function ReaderSkeleton() {
