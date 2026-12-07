@@ -40,7 +40,15 @@ function directionTo(target: number, current: number): ["nav-forward"] | ["nav-b
 /* ------------------------------ Desktop sidebar ------------------------------ */
 
 export function Sidebar() {
-  const pathname = usePathname();
+  return <SidebarView pathname={usePathname()} />;
+}
+
+/** Static version shown while the URL is not known yet (prerender), so nothing is highlighted. */
+export function SidebarFallback() {
+  return <SidebarView pathname="" />;
+}
+
+function SidebarView({ pathname }: { pathname: string }) {
   const current = activeIndex(pathname);
 
   return (
@@ -115,7 +123,14 @@ export function MobileTopBar() {
 /* ------------------------------ Mobile tab bar ------------------------------- */
 
 export function TabBar() {
-  const pathname = usePathname();
+  return <TabBarView pathname={usePathname()} />;
+}
+
+export function TabBarFallback() {
+  return <TabBarView pathname="" />;
+}
+
+function TabBarView({ pathname }: { pathname: string }) {
   const current = activeIndex(pathname);
 
   return (

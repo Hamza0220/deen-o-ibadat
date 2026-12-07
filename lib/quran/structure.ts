@@ -11,6 +11,8 @@ export type Chapter = {
   translatedName: string;
   versesCount: number;
   revelationPlace: string;
+  /** True when a bismillah is shown before ayah 1 (false for Al-Fatihah and At-Tawbah). */
+  bismillahPre: boolean;
 };
 
 export type Juz = {
@@ -28,6 +30,7 @@ type ApiChapter = {
   name_arabic: string;
   verses_count: number;
   revelation_place: string;
+  bismillah_pre: boolean;
   translated_name?: { name: string };
 };
 
@@ -48,6 +51,7 @@ export async function getChapters(): Promise<Chapter[]> {
     translatedName: c.translated_name?.name ?? "",
     versesCount: c.verses_count,
     revelationPlace: c.revelation_place,
+    bismillahPre: c.bismillah_pre,
   }));
 }
 

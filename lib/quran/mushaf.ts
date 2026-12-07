@@ -1,0 +1,205 @@
+import "server-only";
+import { cacheLife } from "next/cache";
+import { QF_CACHE_LIFE, quranGet } from "./api";
+import { getMushafConfig, type MushafConfig, type MushafKey } from "./mushaf-config";
+import { getChapters, type Chapter } from "./structure";
+
+/**
+ * Mushaf pages built line by line from the Quran Foundation API.
+ * Words already come in mushaf order; we only group them by line_number.
+ * Surah names and the bismillah are not in the word data, so they are added
+ * in the empty "heading" lines, as the Quran Foundation docs describe.
+ */
+
+export type MushafWord = {
+  /** Text in the layout's field (glyph codes for QCF, Unicode otherwise) */
+  text: string;
+  /** For QCF layouts, verse-end markers are drawn with the Unicode font */
+  unicode: string;
+  type: string; // word | end | pause | sajdah | rub-el-hizb
+  verseKey: string;
+};
+
+export type MushafRow =
+  | { line: number; type: "words"; words: MushafWord[] }
+  | { line: number; type: "surah-name"; chapter: number }
+  | { line: number; type: "bismillah"; chapter: number };
+
+export type MushafPageData = {
+  mushaf: MushafKey;
+  page: number;
+  totalPages: number;
+  rows: MushafRow[];
+  /** Surahs that appear on this page, in order */
+  chapterIds: number[];
+  firstKey: string;
+  lastKey: string;
+};
+
+type ApiWord = {
+  char_type_name: string;
+  line_number: number;
+  page_number: number;
+  code_v1?: string;
+  code_v2?: string;
+  text_qpc_hafs?: string;
+  text_indopak_nastaleeq?: string;
+};
+
+type ApiVerse = { verse_key: string; words: ApiWord[] };
+
+type ApiPage = { page_number: number; verse_mapping: Record<string, string> };
+
+const chapterOf = (key: string) => Number(key.split(":")[0]);
+
+/** Page index for one layout, plus the page where each surah starts. */
+export async function getMushafIndex(key: MushafKey) {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const cfg = getMushafConfig(key)!;
+  const data = await quranGet<{ pages: ApiPage[] }>("/pages", { mushaf: cfg.id });
+  const pages = [...data.pages].sort((a, b) => a.page_number - b.page_number);
+  const chapterStart: Record<number, number> = {};
+  for (const p of pages) {
+    for (const [surah, range] of Object.entries(p.verse_mapping)) {
+      if (range.split("-")[0] === "1" && !(Number(surah) in chapterStart)) chapterStart[Number(surah)] = p.page_number;
+    }
+  }
+  return { totalPages: pages.length, chapterStart };
+}
+
+/** The bismillah, taken unaltered from the words of ayah 1:1 (without its ayah-end marker). */
+export async function getBismillah(): Promise<{ uthmani: string; indopak: string }> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const data = await quranGet<{ verse: { words: ApiWord[] } }>("/verses/by_key/1:1", {
+    words: true,
+    word_fields: "text_qpc_hafs,text_indopak_nastaleeq",
+  });
+  const words = data.verse.words.filter((w) => w.char_type_name === "word");
+  return {
+    uthmani: words.map((w) => w.text_qpc_hafs ?? "").join(" "),
+    indopak: words.map((w) => w.text_indopak_nastaleeq ?? "").join(" "),
+  };
+}
+
+async function fetchPageVerses(cfg: MushafConfig, page: number): Promise<ApiVerse[]> {
+  const verses: ApiVerse[] = [];
+  let current: number | null = 1;
+  while (current) {
+    const data: { verses: ApiVerse[]; pagination?: { next_page: number | null } } = await quranGet(
+      `/verses/by_page/${page}`,
+      {
+        mushaf: cfg.id,
+        words: true,
+        word_fields: `${cfg.field},text_qpc_hafs,line_number,page_number,char_type_name`,
+        per_page: 50,
+        page: current,
+      },
+    );
+    verses.push(...data.verses);
+    current = data.pagination?.next_page ?? null;
+  }
+  return verses;
+}
+
+function buildRows(
+  pageNumber: number,
+  cfg: MushafConfig,
+  lines: Map<number, MushafWord[]>,
+  chapters: Map<number, Chapter>,
+): MushafRow[] {
+  const maxLine = Math.max(...lines.keys());
+  const rows: MushafRow[] = [];
+
+  // Pages 1 and 2 are decorated pages: the ayat sit low on the page (for
+  // example lines 11-16 in IndoPak 16-line) and the empty lines above are
+  // decoration, not heading slots. Only the line(s) directly above the first
+  // ayah hold the surah name (and the bismillah for Al-Baqarah).
+  if (pageNumber <= 2) {
+    const firstLine = Math.min(...lines.keys());
+    const chapter = chapterOf(lines.get(firstLine)![0].verseKey);
+    rows.push({ line: firstLine - 2, type: "surah-name", chapter });
+    if (chapters.get(chapter)?.bismillahPre) rows.push({ line: firstLine - 1, type: "bismillah", chapter });
+    for (let line = firstLine; line <= maxLine; line++) {
+      const words = lines.get(line);
+      if (words) rows.push({ line, type: "words", words });
+    }
+    return rows;
+  }
+
+  const lineCount = cfg.lines;
+
+  for (let line = 1; line <= lineCount; line++) {
+    const words = lines.get(line);
+    if (words) {
+      rows.push({ line, type: "words", words });
+      continue;
+    }
+    // Empty line: it is a heading slot for the surah that starts next.
+    let next = line + 1;
+    while (next <= lineCount && !lines.has(next)) next++;
+
+    if (next <= lineCount) {
+      const chapter = chapterOf(lines.get(next)![0].verseKey);
+      const pre = chapters.get(chapter)?.bismillahPre ?? false;
+      const isLastBeforeAyat = line === next - 1;
+      rows.push(
+        isLastBeforeAyat && pre ? { line, type: "bismillah", chapter } : { line, type: "surah-name", chapter },
+      );
+    } else {
+      // Bottom of the page: headings of the surah that starts on the next page.
+      const lastWords = [...rows].reverse().find((r) => r.type === "words") as Extract<MushafRow, { type: "words" }> | undefined;
+      if (!lastWords) continue;
+      const chapter = chapterOf(lastWords.words[lastWords.words.length - 1].verseKey) + 1;
+      if (chapter > 114) continue;
+      // Position inside the bottom block of empty lines: 0 = name, 1 = bismillah.
+      let blockFirst = line;
+      while (blockFirst - 1 >= 1 && !lines.has(blockFirst - 1)) blockFirst--;
+      const indexInBlock = line - blockFirst;
+      const pre = chapters.get(chapter)?.bismillahPre ?? false;
+      rows.push(indexInBlock === 1 && pre ? { line, type: "bismillah", chapter } : { line, type: "surah-name", chapter });
+    }
+  }
+  return rows;
+}
+
+/** One mushaf page, ready to render. Cached at most 7 days (Developer Terms). */
+export async function getMushafPage(key: MushafKey, page: number): Promise<MushafPageData> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const cfg = getMushafConfig(key)!;
+  const [verses, chapterList, index] = await Promise.all([fetchPageVerses(cfg, page), getChapters(), getMushafIndex(key)]);
+  const chapters = new Map(chapterList.map((c) => [c.id, c]));
+  const isQcf = cfg.field === "code_v1" || cfg.field === "code_v2";
+
+  const lines = new Map<number, MushafWord[]>();
+  for (const verse of verses) {
+    for (const w of verse.words) {
+      if (w.page_number !== page) continue;
+      const word: MushafWord = {
+        text: (w[cfg.field] ?? "") as string,
+        unicode: w.text_qpc_hafs ?? "",
+        type: w.char_type_name,
+        verseKey: verse.verse_key,
+      };
+      // QCF docs: draw verse-end markers with the Unicode font, not the page font.
+      if (isQcf && w.char_type_name === "end") word.text = word.unicode;
+      const list = lines.get(w.line_number) ?? [];
+      list.push(word);
+      lines.set(w.line_number, list);
+    }
+  }
+
+  const rows = buildRows(page, cfg, lines, chapters);
+  const chapterIds = [...new Set(verses.map((v) => chapterOf(v.verse_key)))];
+  return {
+    mushaf: key,
+    page,
+    totalPages: index.totalPages,
+    rows,
+    chapterIds,
+    firstKey: verses[0]?.verse_key ?? "",
+    lastKey: verses[verses.length - 1]?.verse_key ?? "",
+  };
+}

@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, ViewTransition } from "react";
+import { ListIcon } from "@phosphor-icons/react/ssr";
+import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
+import { MushafPage } from "@/components/quran/MushafPage";
+import { ReaderControls } from "@/components/quran/ReaderControls";
+import { getBismillah, getMushafPage } from "@/lib/quran/mushaf";
+import { getMushafConfig } from "@/lib/quran/mushaf-config";
+import { getChapters, getJuzs } from "@/lib/quran/structure";
+
+export const metadata = { title: "Reading", other: { google: "notranslate" } };
+
+/** Step 3: the mushaf page itself. */
+export default function ReaderPage({ params }: PageProps<"/quran/[layout]/[page]">) {
+  return (
+    <Suspense fallback={<ReaderSkeleton />}>
+      <Reader params={params} />
+    </Suspense>
+  );
+}
+
+async function Reader({ params }: { params: Promise<{ layout: string; page: string }> }) {
+  const { layout, page: pageParam } = await params;
+  const config = getMushafConfig(layout);
+  const page = Number(pageParam);
+  if (!config || !Number.isInteger(page) || page < 1 || page > config.pages) notFound();
+
+  const [data, chapters, juzs, bismillah] = await Promise.all([
+    getMushafPage(config.key, page),
+    getChapters(),
+    getJuzs(),
+    getBismillah(),
+  ]);
+
+  const chapterNames = Object.fromEntries(chapters.map((c) => [c.id, { arabic: c.nameArabic, simple: c.nameSimple }]));
+  const surahsHere = data.chapterIds.map((id) => chapters.find((c) => c.id === id)?.nameSimple).filter(Boolean).join(" · ");
+  const [firstSurah, firstAyah] = data.firstKey.split(":").map(Number);
+  const juz = juzs.find((j) => {
+    const range = j.verseMapping[String(firstSurah)];
+    if (!range) return false;
+    const [from, to] = range.split("-").map(Number);
+    return firstAyah >= from && firstAyah <= to;
+  });
+
+  return (
+    <ViewTransition
+      key={`${layout}-${page}`}
+      enter={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page-fade" }}
+      exit={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page-fade" }}
+      default="none"
+    >
+      <div className="mx-auto max-w-[38rem]">
+        <header className="mb-4 flex items-center justify-between gap-3">
+          <Link
+            href={`/quran/${config.key}`}
+            className="neu-raised-sm neu-press inline-flex min-h-11 items-center gap-2 px-3.5 text-sm font-semibold"
+          >
+            <ListIcon size={18} weight="bold" aria-hidden />
+            Surahs
+          </Link>
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0 text-right">
+              <h1 className="truncate font-semibold">{surahsHere}</h1>
+              <p className="truncate text-xs text-muted">
+                {juz ? `Juz ${juz.number} · ` : ""}Page {page} · {config.name}
+              </p>
+            </div>
+            <MushafLinesToggle compact className="shrink-0" />
+          </div>
+        </header>
+
+        <ReaderControls layout={config.key} page={page} totalPages={data.totalPages}>
+          <article
+            aria-label={`Page ${page}`}
+            className="mushaf-frame neu-raised grain bg-raised px-3 py-5 sm:px-6 sm:py-7"
+          >
+            <div className="relative z-[2]">
+              <MushafPage
+                config={config}
+                page={page}
+                rows={data.rows}
+                chapterNames={chapterNames}
+                bismillah={bismillah}
+              />
+            </div>
+          </article>
+        </ReaderControls>
+
+        <p className="mt-6 text-center text-xs text-muted">
+          Quran text, layout and fonts provided by Quran Foundation. Shown unaltered.
+        </p>
+      </div>
+    </ViewTransition>
+  );
+}
+
+function ReaderSkeleton() {
+  return (
+    <div className="mx-auto max-w-[38rem]" aria-label="Loading page">
+      <div className="neu-inset mb-4 h-11 w-40 motion-safe:animate-pulse" />
+      <div className="neu-raised h-[70vh] motion-safe:animate-pulse" />
+    </div>
+  );
+}
