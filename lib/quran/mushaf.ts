@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { getMushafConfig, type MushafConfig, type MushafKey } from "./mushaf-config";
-import { getChapters, getRukus, type Chapter, type Ruku } from "./structure";
+import { getChapters, getJuzs, getRukus, type Chapter, type Ruku } from "./structure";
 import { TRANSLATIONS, translationText } from "./verses";
 
 /**
@@ -74,14 +74,9 @@ export async function getMushafIndex(key: MushafKey) {
   return { totalPages: pages.length, chapterStart };
 }
 
-/** The page of one ayah in a layout, from the layout's page index. Null if not found. */
-export async function getVersePage(key: MushafKey, verseKey: string): Promise<number | null> {
-  "use cache";
-  cacheLife(QF_CACHE_LIFE);
-  const cfg = getMushafConfig(key)!;
+/** The first page (in page order) whose ayat include this one. Null if not found. */
+function pageOfVerse(pages: ApiPage[], verseKey: string): number | null {
   const [surah, ayah] = verseKey.split(":").map(Number);
-  const data = await quranGet<{ pages: ApiPage[] }>("/pages", { mushaf: cfg.id });
-  const pages = [...data.pages].sort((a, b) => a.page_number - b.page_number);
   for (const p of pages) {
     const range = p.verse_mapping[String(surah)];
     if (!range) continue;
@@ -89,6 +84,27 @@ export async function getVersePage(key: MushafKey, verseKey: string): Promise<nu
     if (ayah >= from && ayah <= to) return p.page_number;
   }
   return null;
+}
+
+async function getSortedPages(key: MushafKey): Promise<ApiPage[]> {
+  const cfg = getMushafConfig(key)!;
+  const data = await quranGet<{ pages: ApiPage[] }>("/pages", { mushaf: cfg.id });
+  return [...data.pages].sort((a, b) => a.page_number - b.page_number);
+}
+
+/** The page of one ayah in a layout, from the layout's page index. Null if not found. */
+export async function getVersePage(key: MushafKey, verseKey: string): Promise<number | null> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  return pageOfVerse(await getSortedPages(key), verseKey);
+}
+
+/** The page where each juz (para) starts in a layout, by juz number. */
+export async function getJuzStartPages(key: MushafKey): Promise<Record<number, number>> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const [pages, juzs] = await Promise.all([getSortedPages(key), getJuzs()]);
+  return Object.fromEntries(juzs.map((j) => [j.number, pageOfVerse(pages, j.firstKey) ?? 1]));
 }
 
 /** The bismillah, taken unaltered from the words of ayah 1:1 (without its ayah-end marker). */

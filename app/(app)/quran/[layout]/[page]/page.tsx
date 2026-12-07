@@ -60,76 +60,85 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
       exit={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page-fade" }}
       default="none"
     >
-      <div className="mx-auto max-w-[38rem]">
-        <header className="mb-4 flex items-center justify-between gap-3">
-          <Link
-            href={`/quran/${config.key}`}
-            className="neu-raised-sm neu-press inline-flex min-h-11 items-center gap-2 px-3.5 text-sm font-semibold"
-          >
-            <ListIcon size={18} weight="bold" aria-hidden />
-            Surahs
-          </Link>
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0 text-right">
-              <h1 className="truncate font-semibold">{surahsHere}</h1>
-              <p className="truncate text-xs text-muted">
-                {juz ? `Juz ${juz.number} · ` : ""}Page {page} · {config.name}
-              </p>
-              {rukuLabel && <p className="truncate text-xs font-semibold text-accent">{rukuLabel}</p>}
+      {/* Wide screens: the mushaf page on the left, recitation and translation in a
+          column on the right that scrolls on its own. Phones: one column. */}
+      <div className="mx-auto max-w-[38rem] xl:grid xl:max-w-[84rem] xl:grid-cols-[minmax(0,38rem)_minmax(20rem,1fr)] xl:items-start xl:gap-8">
+        <div className="min-w-0">
+          <header className="mb-4 flex items-center justify-between gap-3">
+            <Link
+              href={`/quran/${config.key}`}
+              className="neu-raised-sm neu-press inline-flex min-h-11 items-center gap-2 px-3.5 text-sm font-semibold"
+            >
+              <ListIcon size={18} weight="bold" aria-hidden />
+              Surahs
+            </Link>
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="min-w-0 text-right">
+                <h1 className="truncate font-semibold">{surahsHere}</h1>
+                <p className="truncate text-xs text-muted">
+                  {juz ? `Juz ${juz.number} · ` : ""}Page {page} · {config.name}
+                </p>
+                {rukuLabel && <p className="truncate text-xs font-semibold text-accent">{rukuLabel}</p>}
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <BookmarkButton layout={config.key} page={page} label={surahsHere} />
+                <MushafFitToggle />
+                <MushafLinesToggle compact />
+              </div>
             </div>
-            <div className="flex shrink-0 gap-2">
-              <BookmarkButton layout={config.key} page={page} label={surahsHere} />
-              <MushafFitToggle />
-              <MushafLinesToggle compact />
-            </div>
-          </div>
-        </header>
+          </header>
 
-        <ReaderControls layout={config.key} page={page} totalPages={data.totalPages}>
-          <article
-            aria-label={`Page ${page}`}
-            className="mushaf-frame mushaf-fit neu-raised grain bg-raised px-3 py-3 sm:px-6 sm:py-7"
-            // Page height divided by page width, so "fit page" can size it to the screen.
-            style={{ ["--page-ratio" as string]: (config.lines * config.scale * 1.95) / 100 + 0.05 }}
-          >
-            <div className="relative z-[2]">
-              <MushafPage
-                config={config}
-                page={page}
-                rows={data.rows}
-                chapterNames={chapterNames}
-                bismillah={bismillah}
-              />
-            </div>
-          </article>
-        </ReaderControls>
+          <ReaderControls layout={config.key} page={page} totalPages={data.totalPages}>
+            <article
+              aria-label={`Page ${page}`}
+              className="mushaf-frame mushaf-fit neu-raised grain bg-raised px-3 py-3 sm:px-6 sm:py-7"
+              // Page height divided by page width, so "fit page" can size it to the screen.
+              style={{ ["--page-ratio" as string]: (config.lines * config.scale * 1.95) / 100 + 0.05 }}
+            >
+              <div className="relative z-[2]">
+                <MushafPage
+                  config={config}
+                  page={page}
+                  rows={data.rows}
+                  chapterNames={chapterNames}
+                  bismillah={bismillah}
+                />
+              </div>
+            </article>
+          </ReaderControls>
+        </div>
 
-        <Suspense fallback={<div className="neu-raised mt-4 h-20 motion-safe:animate-pulse" aria-label="Loading recitation" />}>
-          <PageAudio
-            firstKey={data.firstKey}
-            lastKey={data.lastKey}
-            surahNames={surahNames}
-          />
-        </Suspense>
+        <aside
+          aria-label="Recitation and translation"
+          className="min-w-0 xl:sticky xl:top-2 xl:-mx-4 xl:-mt-4 xl:max-h-[calc(100svh-1rem)] xl:overflow-y-auto xl:overscroll-contain xl:p-4 xl:[&>*:first-child]:mt-0"
+        >
+          <Suspense fallback={<div className="neu-raised mt-4 h-20 motion-safe:animate-pulse" aria-label="Loading recitation" />}>
+            <PageAudio
+              firstKey={data.firstKey}
+              lastKey={data.lastKey}
+              surahNames={surahNames}
+            />
+          </Suspense>
 
-        <Suspense fallback={<div className="neu-raised mt-4 h-40 motion-safe:animate-pulse" aria-label="Loading translation" />}>
-          <PageTranslations mushaf={config.key} page={page} surahNames={surahNames} rukus={rukus} />
-        </Suspense>
+          <Suspense fallback={<div className="neu-raised mt-4 h-40 motion-safe:animate-pulse" aria-label="Loading translation" />}>
+            <PageTranslations mushaf={config.key} page={page} surahNames={surahNames} rukus={rukus} />
+          </Suspense>
 
-        {config.font.type === "per-page" && config.font.version === "v4" && <TajweedLegend />}
+          {config.font.type === "per-page" && config.font.version === "v4" && <TajweedLegend />}
 
-        <p className="mt-6 text-center text-xs text-muted">
-          <span data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text">
-            آیت کے نشان پر «ع» رکوع ختم ہونے کی علامت ہے، اور نشان کے نیچے کا عدد سورت میں اس رکوع کا نمبر ہے۔
-          </span>
-          <span data-tr-lang="en">
-            «ع» on an ayah marker shows where a ruku ends; the number under the marker is that ruku’s number in the surah.
-          </span>
-        </p>
-        <p className="mt-2 text-center text-xs text-muted">
-          Quran text, layout, fonts, word-by-word meanings and recitation ({RECITER.name}) provided by Quran
-          Foundation. Shown unaltered. Tap any word to see its meaning.
-        </p>
+          <p className="mt-6 text-center text-xs text-muted">
+            <span data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text">
+              آیت کے نشان پر «ع» رکوع ختم ہونے کی علامت ہے، اور نشان کے نیچے کا عدد سورت میں اس رکوع کا نمبر ہے۔
+            </span>
+            <span data-tr-lang="en">
+              «ع» on an ayah marker shows where a ruku ends; the number under the marker is that ruku’s number in the surah.
+            </span>
+          </p>
+          <p className="mt-2 text-center text-xs text-muted">
+            Quran text, layout, fonts, word-by-word meanings and recitation ({RECITER.name}) provided by Quran
+            Foundation. Shown unaltered. Tap any word to see its meaning.
+          </p>
+        </aside>
       </div>
     </ViewTransition>
   );
