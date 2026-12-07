@@ -615,3 +615,317 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ================================ Noor World (kids) ================================
+ * One job per style (kids-world-plan.md §3): skeuomorphism for the Gate of Noor,
+ * liquid glass for light and plaques, clay for islands and big buttons, brutalism
+ * for quiz answers, minimal cards for lessons. Fixed colours: the kids world looks
+ * the same in every App theme.
+ */
+@layer components {
+  .kids-world {
+    --kw-night: #0b1026;
+    --kw-gold: #f5c451;
+    --kw-teal: #3cc6b4;
+    --kw-rose: #f39bb0;
+    --kw-ink: #0b1026;
+    --kw-cream: #fff8e6;
+    --kw-text: #fdf8ee;
+    min-height: 100svh;
+    color: var(--kw-text);
+    background: var(--kw-night);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Dawn sky behind the world */
+  .kw-dawn-sky {
+    background:
+      radial-gradient(70% 45% at 50% 100%, rgba(255, 196, 120, 0.55), transparent 70%),
+      radial-gradient(80% 40% at 50% 0%, rgba(245, 196, 81, 0.1), transparent 70%),
+      linear-gradient(180deg, #0b1026 0%, #1e1a4f 30%, #4a3478 58%, #b5677e 82%, #f3a06c 100%);
+  }
+
+  /* Claymorphism: soft, puffy, touchable */
+  .clay {
+    color: var(--kw-ink);
+    background: var(--clay, #ffd86b);
+    border-radius: 28px;
+    box-shadow:
+      inset 0 -8px 14px rgba(0, 0, 0, 0.16),
+      inset 0 8px 14px rgba(255, 255, 255, 0.55),
+      0 14px 28px rgba(11, 16, 38, 0.35);
+    transition: transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 180ms ease;
+  }
+  .clay-press:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+  .clay-press:active {
+    transform: translateY(2px) scale(0.97);
+    box-shadow:
+      inset 0 -4px 8px rgba(0, 0, 0, 0.18),
+      inset 0 6px 10px rgba(255, 255, 255, 0.5),
+      0 6px 12px rgba(11, 16, 38, 0.3);
+  }
+
+  /* Liquid glass: light passing through glass */
+  .liquid-glass {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 28px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+      0 20px 50px rgba(5, 8, 25, 0.45);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0%, transparent 30%, transparent 70%, rgba(255, 255, 255, 0.1) 100%);
+  }
+
+  /* Neo-brutalism: bold, clear quiz feedback */
+  .brutal {
+    color: var(--kw-ink);
+    background: var(--kw-cream);
+    border: 3px solid var(--kw-ink);
+    border-radius: 18px;
+    box-shadow: 5px 5px 0 var(--kw-ink);
+    font-weight: 800;
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 160ms ease;
+  }
+  .brutal:active {
+    transform: translate(3px, 3px);
+    box-shadow: 2px 2px 0 var(--kw-ink);
+  }
+  .brutal[data-state="right"] {
+    background: #8ff0b8;
+  }
+  .brutal[data-state="wrong"] {
+    background: #ffb3a7;
+  }
+
+  /* Minimal lesson card */
+  .kw-card {
+    color: var(--kw-ink);
+    background: var(--kw-cream);
+    border-radius: 32px;
+    box-shadow: 0 30px 60px rgba(5, 8, 25, 0.35);
+  }
+
+  /* --- Gate of Noor: carved door that opens in 3D --- */
+  .noor-door {
+    perspective: 1400px;
+  }
+  .noor-door-leaf {
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    transition: transform 1700ms cubic-bezier(0.6, 0.04, 0.24, 1);
+  }
+  .noor-door-leaf[data-side="left"] {
+    transform-origin: left center;
+  }
+  .noor-door-leaf[data-side="right"] {
+    transform-origin: right center;
+  }
+  .noor-door[data-open] .noor-door-leaf[data-side="left"] {
+    transform: rotateY(-108deg);
+  }
+  .noor-door[data-open] .noor-door-leaf[data-side="right"] {
+    transform: rotateY(108deg);
+  }
+  .noor-door-handle {
+    transition: transform 400ms ease;
+  }
+  .noor-door[data-open] .noor-door-handle {
+    transform: rotate(-80deg);
+  }
+
+  /* Light behind the door, then flooding the screen */
+  .noor-glow {
+    opacity: 0.15;
+    transition: opacity 900ms ease 200ms, transform 1600ms ease 200ms;
+  }
+  .noor-door[data-open] .noor-glow {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  .noor-flood {
+    opacity: 0;
+    transform: scale(0.2);
+    background: radial-gradient(circle at 50% 45%, #fff7d6 0%, rgba(245, 196, 81, 0.85) 18%, rgba(245, 196, 81, 0.25) 45%, transparent 70%);
+    transition: opacity 1200ms ease 900ms, transform 2200ms cubic-bezier(0.2, 0.7, 0.2, 1) 900ms;
+  }
+  [data-stage="light"] .noor-flood,
+  [data-stage="ayah"] .noor-flood {
+    opacity: 1;
+    transform: scale(3);
+  }
+  .noor-rays {
+    background: repeating-conic-gradient(from 0deg, rgba(255, 236, 170, 0.35) 0deg 4deg, transparent 4deg 16deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 65%);
+    mask-image: radial-gradient(circle, #000 0%, transparent 65%);
+    animation: kw-spin 60s linear infinite;
+  }
+
+  /* The darkness lifts like a curtain */
+  .noor-curtain {
+    transition: transform 1800ms cubic-bezier(0.7, 0, 0.3, 1) 1400ms, opacity 1800ms ease 1400ms;
+  }
+  [data-stage="light"] .noor-curtain,
+  [data-stage="ayah"] .noor-curtain {
+    transform: translateY(-105%);
+    opacity: 0.6;
+  }
+
+  .kw-float {
+    animation: kw-float 4.5s ease-in-out infinite;
+  }
+  .kw-twinkle {
+    animation: kw-twinkle var(--tw, 3s) ease-in-out infinite;
+    animation-delay: var(--td, 0s);
+  }
+  .kw-flicker {
+    animation: kw-flicker 2.4s ease-in-out infinite;
+  }
+  .kw-rise {
+    animation: kw-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+  .kw-pulse-ring {
+    animation: kw-pulse-ring 2.2s ease-out infinite;
+  }
+  .kw-dawn-in {
+    animation: kw-dawn-in 1100ms ease both;
+  }
+  .kw-star-fly {
+    animation: kw-star-fly 1400ms cubic-bezier(0.3, 1.3, 0.4, 1) both;
+  }
+
+  /* A recited word lights up */
+  .kw-word[data-active] {
+    color: #b7791f;
+    text-shadow: 0 0 18px rgba(245, 196, 81, 0.55);
+  }
+}
+
+@keyframes kw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes kw-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes kw-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes kw-flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  60% {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+}
+@keyframes kw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kw-pulse-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+@keyframes kw-dawn-in {
+  from {
+    opacity: 0;
+    filter: brightness(1.8);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes kw-star-fly {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.3) rotate(-30deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-12px) scale(1.15) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* With reduced motion the global rule above stops animations; the door simply appears open. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass {
+    background: rgba(30, 30, 70, 0.9);
+  }
+}
+
+/* Gate of Noor, second part: the camera passes through the door, then the light settles behind the ayah. */
+@layer components {
+  .noor-door-wrap {
+    transition: opacity 900ms ease 1300ms, transform 2300ms cubic-bezier(0.55, 0, 0.2, 1) 500ms;
+  }
+  [data-stage="light"] .noor-door-wrap,
+  [data-stage="ayah"] .noor-door-wrap {
+    opacity: 0;
+    transform: scale(2.4);
+    pointer-events: none;
+  }
+  [data-stage="ayah"] .noor-flood {
+    opacity: 0.45;
+    transition: opacity 1500ms ease, transform 1500ms ease;
+  }
+  .kw-plaque .kw-word[data-active] {
+    color: #ffe08a;
+    text-shadow: 0 0 22px rgba(255, 224, 138, 0.8);
+  }
+  .kw-word {
+    transition: color 160ms ease, text-shadow 160ms ease;
+  }
+}
