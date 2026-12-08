@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   PauseIcon,
   PlayIcon,
@@ -12,7 +12,7 @@ import { ReciterPicker, reciterLabel, useChosenRecitation } from "@/components/q
 import type { Reciter } from "@/lib/quran/recitation";
 import type { AudioTrack } from "@/lib/quran/tonight";
 import { cn } from "@/lib/cn";
-import { announcePlay, onOtherPlay } from "./audio";
+import { useRecitation } from "@/components/quran/useRecitation";
 
 const PLAYER_ID = "juz-player";
 const SPEEDS = [1, 1.25] as const;
@@ -77,28 +77,16 @@ function saveMode(mode: Mode) {
   window.dispatchEvent(new Event(MODE_EVENT));
 }
 
-/** What the phone's lock screen and notification show while the juz plays */
-function showOnLockScreen(title: string, artist: string) {
-  if ("mediaSession" in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: "Deen o Ibadat · Tonight" });
-  }
-}
-
-/** How often, and after how long, an ayah that failed to load is tried again before giving up */
-const MAX_RETRIES = 3;
-const RETRY_MS = 1500;
-
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "juz", label: "Whole juz", hint: "Plays on without stopping" },
   { id: "ayah", label: "One ayah", hint: "Stops after each ayah" },
 ];
 
 /**
- * Plays tonight's juz (one human recitation file per ayah, from Quran Foundation; never text-to-speech).
- * - "Whole juz": one ayah flows into the next without a pause, to the end of the juz.
- * - "One ayah": stops after each ayah; Play goes on with the next one.
- * Two audio elements take turns: while one ayah plays, the next is already loading in the other, so there is no
- * gap between ayat. The phone's lock screen shows the ayah and has play, pause, next and previous.
+ * Plays tonight's juz (a human recitation from Quran Foundation; never text-to-speech).
+ * - "Whole juz": the surah's own continuous recording plays straight through, ayah after ayah, to the end of the juz.
+ * - "One ayah": stops at the end of each ayah; Play goes on with the next one.
+ * The phone's lock screen shows the ayah and has play, pause, next and previous.
  */
 function JuzPlayer({
   tracks,
@@ -112,44 +100,23 @@ function JuzPlayer({
   picker: ReactNode;
 }) {
   const mode = useSyncExternalStore(subscribeMode, readMode, () => "juz" as Mode);
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [waiting, setWaiting] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const [failed, setFailed] = useState(false);
-
-  // Audio state lives in refs: the element listeners are set up once and must always see the latest values.
-  const players = useRef<HTMLAudioElement[] | null>(null);
-  const active = useRef(0);
-  const at = useRef(0);
-  const wantPlay = useRef(false);
-  const speedNow = useRef<number>(1);
-  /** Retries of the current ayah after a network error (reset once it plays) */
-  const retries = useRef(0);
-
-  const track = tracks[index];
-  const [surah, ayah] = (track?.key ?? "0:0").split(":").map(Number);
 
   const label = (i: number) => {
     const [s, a] = (tracks[i]?.key ?? "0:0").split(":").map(Number);
     return `${surahNames[s] ?? `Surah ${s}`} · Ayah ${a}`;
   };
+  const player = useRecitation(tracks, {
+    id: PLAYER_ID,
+    label,
+    artist: reciter,
+    album: "Deen o Ibadat · Tonight",
+    stopEachAyah: () => readMode() === "ayah",
+  });
+  const { index, playing, waiting, failed, toggle, go } = player;
 
-  // Pause when another recitation starts on the page; stop everything when leaving the page.
-  useEffect(() => {
-    const off = onOtherPlay(PLAYER_ID, () => {
-      wantPlay.current = false;
-      players.current?.forEach((el) => el.pause());
-    });
-    return () => {
-      off();
-      players.current?.forEach((el) => {
-        el.pause();
-        el.removeAttribute("src");
-        el.load();
-      });
-    };
-  }, []);
+  const track = tracks[index];
+  const [surah, ayah] = (track?.key ?? "0:0").split(":").map(Number);
 
   if (tracks.length === 0) {
     return (
@@ -160,145 +127,9 @@ function JuzPlayer({
     );
   }
 
-  /** Puts ayah `i` into `el` (only if it holds a different one). */
-  function load(el: HTMLAudioElement, i: number) {
-    if (el.dataset.ayah !== String(i)) {
-      el.src = tracks[i].url;
-      el.dataset.ayah = String(i);
-    }
-    el.playbackRate = speedNow.current;
-  }
-
-  /** Starts loading ayah `i` in the element that is not playing, so it is ready the moment it is needed. */
-  function prepare(i: number) {
-    if (!players.current || i >= tracks.length) return;
-    load(players.current[1 - active.current], i);
-  }
-
-  function setupPlayers(): HTMLAudioElement[] {
-    if (players.current) return players.current;
-    const make = () => {
-      const el = new Audio();
-      el.preload = "auto";
-      el.addEventListener("playing", () => {
-        if (el !== players.current?.[active.current]) return;
-        retries.current = 0;
-        setPlaying(true);
-        setWaiting(false);
-      });
-      el.addEventListener("waiting", () => el === players.current?.[active.current] && setWaiting(true));
-      el.addEventListener("pause", () => {
-        // A pause at the end of an ayah is not a stop when the next one follows.
-        if (el === players.current?.[active.current] && !wantPlay.current) setPlaying(false);
-      });
-      el.addEventListener("error", () => {
-        if (el !== players.current?.[active.current]) return;
-        // A dropped connection should not end the juz: try the same ayah again, from where it stopped.
-        if (wantPlay.current && retries.current < MAX_RETRIES) {
-          retries.current++;
-          const resumeAt = el.currentTime;
-          setWaiting(true);
-          window.setTimeout(() => {
-            if (!wantPlay.current || el !== players.current?.[active.current]) return;
-            delete el.dataset.ayah;
-            load(el, at.current);
-            el.currentTime = resumeAt;
-            el.play().catch(() => undefined);
-          }, RETRY_MS * retries.current);
-          return;
-        }
-        wantPlay.current = false;
-        setFailed(true);
-        setPlaying(false);
-        setWaiting(false);
-      });
-      el.addEventListener("ended", () => {
-        if (el !== players.current?.[active.current]) return;
-        const next = at.current + 1;
-        if (next >= tracks.length) {
-          wantPlay.current = false;
-          setPlaying(false);
-          return;
-        }
-        moveTo(next);
-        if (readMode() === "juz" && wantPlay.current) start(next, true);
-        else {
-          wantPlay.current = false;
-          setPlaying(false);
-        }
-      });
-      return el;
-    };
-    players.current = [make(), make()];
-
-    // Lock screen and headphone buttons
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.setActionHandler("play", () => start(at.current, false));
-      navigator.mediaSession.setActionHandler("pause", pause);
-      navigator.mediaSession.setActionHandler("nexttrack", () => go(1));
-      navigator.mediaSession.setActionHandler("previoustrack", () => go(-1));
-    }
-    return players.current;
-  }
-
-  function moveTo(i: number) {
-    at.current = i;
-    setIndex(i);
-  }
-
-  /** Plays ayah `i`; `fromStart` rewinds it (otherwise a paused ayah resumes where it stopped). */
-  function start(i: number, fromStart: boolean) {
-    const pair = setupPlayers();
-    // If the other element already holds this ayah (prepared in advance), switch to it: no loading gap.
-    if (pair[active.current].dataset.ayah !== String(i) && pair[1 - active.current].dataset.ayah === String(i)) {
-      active.current = 1 - active.current;
-    }
-    const el = pair[active.current];
-    pair[1 - active.current].pause();
-    load(el, i);
-    if (fromStart || el.ended) el.currentTime = 0;
-
-    wantPlay.current = true;
-    setFailed(false);
-    setWaiting(true);
-    announcePlay(PLAYER_ID);
-    showOnLockScreen(label(i), reciter);
-    el.play().then(
-      () => prepare(i + 1),
-      (error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return; // replaced by a newer start
-        wantPlay.current = false;
-        setFailed(true);
-        setPlaying(false);
-        setWaiting(false);
-      },
-    );
-  }
-
-  function pause() {
-    wantPlay.current = false;
-    players.current?.forEach((el) => el.pause());
-    setPlaying(false);
-    setWaiting(false);
-  }
-
-  function toggle() {
-    if (wantPlay.current) pause();
-    else start(at.current, false);
-  }
-
-  function go(step: number) {
-    const i = Math.min(tracks.length - 1, Math.max(0, at.current + step));
-    if (i === at.current) return;
-    moveTo(i);
-    if (wantPlay.current) start(i, true);
-    else players.current?.forEach((el) => el.pause());
-  }
-
   function changeSpeed(s: (typeof SPEEDS)[number]) {
-    speedNow.current = s;
     setSpeed(s);
-    players.current?.forEach((el) => (el.playbackRate = s));
+    player.changeSpeed(s);
   }
 
   return (

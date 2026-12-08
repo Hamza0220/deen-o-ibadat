@@ -6,7 +6,9 @@ const isDev = process.env.NODE_ENV === "development";
  * Content Security Policy. The browser only ever talks to:
  * - this site (pages, API routes, next/font files),
  * - verses.quran.foundation for the mushaf fonts (loaded with FontFace in components/quran/MushafPage.tsx),
- * - verses.quran.com for recitation audio (lib/quran/tonight.ts, audioUrl).
+ * - verses.quran.com and mirrors.quranicaudio.com for ayah-by-ayah recitation audio (lib/quran/tonight.ts, audioUrl),
+ *   and download.quranicaudio.com for whole-surah recitation files (lib/quran/surah-audio.ts),
+ *   all as Quran Foundation's API gives them.
  * Quran Foundation API, Supabase, Upstash, Qaf and jsDelivr are called only from the server, so they are not listed.
  *
  * Scripts keep 'unsafe-inline' because the pages are static / partially prerendered (cacheComponents) and the
@@ -20,7 +22,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' data: https://verses.quran.foundation",
-  "media-src 'self' https://verses.quran.com https://everyayah.com",
+  "media-src 'self' https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
   "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

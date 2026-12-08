@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from "@phosphor-icons/react";
 import type { RecitedAyah, Reciter } from "@/lib/quran/recitation";
 import { ReciterPicker, reciterLabel, useChosenRecitation } from "./reciter";
-import {
-  announcePlay,
-  announceRecitePosition,
-  onOtherPlay,
-  onReciteFromRequest,
-} from "@/components/tonight/audio";
+import { announceRecitePosition, onReciteFromRequest } from "@/components/tonight/audio";
+import { useRecitation } from "./useRecitation";
 
 const PLAYER_ID = "page-recitation";
 
@@ -57,9 +53,9 @@ export function PageRecitation({
 }
 
 /**
- * Plays the ayat of one mushaf page (a human recitation, one file per ayah)
- * and tells the page which ayah and word are being recited, using the word
- * timings from Quran Foundation (when the reciter has them). The page highlights them.
+ * Plays the ayat of one mushaf page (a human recitation) and tells the page which ayah and word are being recited,
+ * using the word timings from Quran Foundation (when the reciter has them). The page highlights them.
+ * The surah's own continuous recording plays straight through, so the recitation runs on from ayah to ayah.
  */
 function PagePlayer({
   ayat,
@@ -72,17 +68,8 @@ function PagePlayer({
   surahNames: Record<number, string>;
   picker: ReactNode;
 }) {
-  const timed = ayat.some((a) => a.words.length > 0);
-  const audio = useRef<HTMLAudioElement>(null);
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const wantPlay = useRef(false);
+  const timed = ayat.some((a) => (a.clip?.words ?? a.words).length > 0);
   const lastSent = useRef("");
-
-  const ayah = ayat[index];
-  const [surah, number] = (ayah?.key ?? "0:0").split(":").map(Number);
 
   function send(key: string | null, position: number | null) {
     const id = `${key}|${position}`;
@@ -91,21 +78,33 @@ function PagePlayer({
     announceRecitePosition(key ? { key, position } : null);
   }
 
-  function play() {
-    const el = audio.current;
-    if (!el) return;
-    wantPlay.current = true;
-    setFailed(false);
-    setFinished(false);
-    announcePlay(PLAYER_ID);
-    el.play().catch(() => {
-      wantPlay.current = false;
-      setFailed(true);
-    });
+  const label = (i: number) => {
+    const [s, a] = (ayat[i]?.key ?? "0:0").split(":").map(Number);
+    return `${surahNames[s] ?? `Surah ${s}`} · Ayah ${a}`;
+  };
+
+  /** Highlights the word being recited: the last word that has started, so nothing flickers between words. */
+  function follow(i: number, ms: number) {
+    const ayah = ayat[i];
+    if (!ayah) return;
+    // Word timings are in the clock of the file playing: the surah's file (clip) or the ayah's own file.
+    const words = player.continuous ? (ayah.clip?.words ?? []) : ayah.words;
+    let position: number | null = null;
+    for (const [p, start] of words) if (start <= ms) position = p;
+    send(ayah.key, position);
   }
 
-  // Pause when another recitation starts; clear the highlight when leaving the page.
-  useEffect(() => onOtherPlay(PLAYER_ID, () => audio.current?.pause()), []);
+  const player = useRecitation(ayat, {
+    id: PLAYER_ID,
+    label,
+    artist: reciter,
+    album: "Deen o Ibadat · Quran",
+    onTick: follow,
+    onFinish: () => send(null, null),
+  });
+  const { index, playing, failed, finished, go } = player;
+
+  // Clear the highlight when leaving the page.
   useEffect(() => () => announceRecitePosition(null), []);
 
   // "Listen to this ayah" from the word sheet.
@@ -113,50 +112,13 @@ function PagePlayer({
     () =>
       onReciteFromRequest((key) => {
         const target = ayat.findIndex((a) => a.key === key);
-        if (target < 0) return;
-        wantPlay.current = true;
-        if (target === index) {
-          if (audio.current) audio.current.currentTime = 0;
-          play();
-        } else {
-          setIndex(target);
-        }
+        if (target >= 0) player.playFrom(target);
       }),
-    [ayat, index],
+    [ayat, player],
   );
 
-  // Load the ayah's file when it changes; keep playing if we were playing.
-  useEffect(() => {
-    const el = audio.current;
-    if (!el || !ayah) return;
-    el.src = ayah.url;
-    if (wantPlay.current) play();
-  }, [ayah]);
-
-  /** Highlights the word being recited: the last word that has started, so nothing flickers between words. */
-  function follow() {
-    const el = audio.current;
-    if (!el || !ayah) return;
-    const ms = el.currentTime * 1000;
-    let position: number | null = null;
-    for (const [p, start] of ayah.words) if (start <= ms) position = p;
-    send(ayah.key, position);
-  }
-
-  // Every animation frame while playing, for smooth word changes. Browsers stop
-  // animation frames in background tabs; then `timeupdate` below keeps it going.
-  useEffect(() => {
-    if (!playing || !ayah) return;
-    let frame = 0;
-    const tick = () => {
-      follow();
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-    // follow() reads the current ayah and refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, ayah]);
+  const ayah = ayat[index];
+  const [surah, number] = (ayah?.key ?? "0:0").split(":").map(Number);
 
   if (ayat.length === 0) {
     return (
@@ -168,52 +130,12 @@ function PagePlayer({
   }
 
   function toggle() {
-    const el = audio.current;
-    if (!el) return;
-    if (el.paused) {
-      if (finished && index > 0) {
-        // Start the page again: the source effect plays the first ayah.
-        wantPlay.current = true;
-        setFinished(false);
-        setIndex(0);
-        return;
-      }
-      send(ayah.key, null);
-      play();
-    } else {
-      wantPlay.current = false;
-      el.pause();
-    }
-  }
-
-  function go(step: number) {
-    setFinished(false);
-    setIndex((i) => Math.min(ayat.length - 1, Math.max(0, i + step)));
+    if (!playing && ayah) send(ayah.key, null);
+    player.toggle();
   }
 
   return (
     <section aria-label="Listen to this page" className="neu-raised mt-4 p-4">
-      <audio
-        ref={audio}
-        preload="none"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onTimeUpdate={follow}
-        onError={() => {
-          wantPlay.current = false;
-          setFailed(true);
-          setPlaying(false);
-        }}
-        onEnded={() => {
-          if (index < ayat.length - 1) {
-            setIndex(index + 1);
-          } else {
-            wantPlay.current = false;
-            setFinished(true);
-            send(null, null);
-          }
-        }}
-      />
       <div className="flex items-center gap-3">
         <button
           type="button"

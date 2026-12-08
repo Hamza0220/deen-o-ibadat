@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     if (fs > ts || (fs === ts && fa > ta) || ts - fs > 6) {
       return apiError(400, "invalid_input", "That ayah range is not valid.");
     }
-    return Response.json({ ayat: await getRecitationRange(from, to, reciter) }, { headers });
+    return Response.json({ ayat: await getRecitationRange(from, to, reciter, true) }, { headers });
   } catch (error) {
     console.error(`[api] quran recitation: ${String(error instanceof Error ? error.message : error).slice(0, 200)}`);
     return apiError(502, "upstream_error", "Recitation is not available right now. Please try again.");

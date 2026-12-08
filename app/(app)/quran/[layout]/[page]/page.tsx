@@ -158,7 +158,7 @@ async function PageAudio({
 }) {
   if (!firstKey || !lastKey) return null;
   const [ayat, reciters] = await Promise.all([
-    getRecitationRange(firstKey, lastKey).catch(() => []),
+    getRecitationRange(firstKey, lastKey, undefined, true).catch(() => []),
     getReciters().catch(() => []),
   ]);
   return (

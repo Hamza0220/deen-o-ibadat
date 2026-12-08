@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { cached } from "@/lib/cache/redis";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { TRANSLATIONS } from "./verses";
+import { withClips, type Clip } from "./surah-audio";
 
 /**
  * Data for the Tonight page: one night of Taraweeh = one juz (the most common
@@ -38,7 +39,11 @@ export type TonightVerse = {
   sajdah: boolean;
 };
 
-export type AudioTrack = { key: string; url: string };
+/**
+ * One ayah of recitation: its own file (`url`), and where it sits in its surah's single file (`clip`) when the reciter
+ * has surah files. Players use the clips to recite on without a pause between ayat.
+ */
+export type AudioTrack = { key: string; url: string; clip?: Clip };
 
 /** A paragraph or heading taken from source HTML, as plain text (no HTML is ever injected). */
 export type TextBlock = { kind: "heading" | "paragraph"; text: string };
@@ -129,13 +134,13 @@ export async function getJuzVerses(juz: number): Promise<TonightVerse[]> {
 }
 
 /**
- * Recitation audio for one juz, one file per ayah, in order. The finished list is kept in Redis as one key
+ * Recitation audio for one juz, one file per ayah, in order, with each ayah's place in its surah's single file. The finished list is kept in Redis as one key
  * (1 day, inside the 7-day limit), so a juz in any reciter loads with a single read instead of several API pages.
  */
 export async function getJuzAudio(juz: number, reciterId: number = RECITER.id): Promise<AudioTrack[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
-  return cached(`dio:v1:juz-audio:${reciterId}:${juz}`, QF_CACHE_LIFE.revalidate, async () => {
+  return cached(`dio:v2:juz-audio:${reciterId}:${juz}`, QF_CACHE_LIFE.revalidate, async () => {
     const tracks: AudioTrack[] = [];
     let page: number | null = 1;
     while (page) {
@@ -148,7 +153,7 @@ export async function getJuzAudio(juz: number, reciterId: number = RECITER.id): 
       }
       page = data.pagination?.next_page ?? null;
     }
-    return tracks;
+    return withClips(tracks, reciterId);
   });
 }
 
