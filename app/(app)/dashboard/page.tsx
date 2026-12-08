@@ -17,6 +17,7 @@ import { HadithStreak } from "@/components/hadith/HadithStreak";
 import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
 import { ContinueReading } from "@/components/quran/ContinueReading";
 import { PrayerTimes } from "@/components/prayer/PrayerTimes";
+import { RamadanCountdown } from "@/components/ramadan/RamadanCountdown";
 import { AyahBlock } from "@/components/quran/AyahBlock";
 import { Button } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
@@ -53,6 +54,9 @@ export default async function DashboardPage() {
 
   return (
     <PageTransition>
+      {/* The welcome to Ramadan; on wide screens it lives in the right-hand rail instead */}
+      <RamadanCountdown variant="compact" className="mb-6 xl:hidden" />
+
       <header className="mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Assalamu alaikum</p>
         <h1 className="font-display-tight mt-2 text-4xl font-semibold text-balance sm:text-5xl">

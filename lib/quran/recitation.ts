@@ -37,8 +37,26 @@ function toTimings(segments: number[][] | undefined): WordTiming[] {
 
 const parseKey = (key: string) => key.split(":").map(Number) as [number, number];
 
+export type Reciter = { id: number; name: string; style: string | null };
+
+/** Every reciter Quran Foundation offers for ayah-by-ayah recitation (the reader can choose one). */
+export async function getReciters(): Promise<Reciter[]> {
+  "use cache";
+  cacheLife(QF_CACHE_LIFE);
+  const data = await quranGet<{
+    recitations: { id: number; reciter_name: string; style: string | null; translated_name?: { name: string } }[];
+  }>("/resources/recitations", { language: "en" });
+  return data.recitations
+    .map((r) => ({ id: r.id, name: r.translated_name?.name || r.reciter_name, style: r.style }))
+    .sort((a, b) => (a.id === RECITER.id ? -1 : b.id === RECITER.id ? 1 : a.name.localeCompare(b.name)));
+}
+
 /** Every ayah from `firstKey` to `lastKey` (it may cross surahs), in reading order. */
-export async function getRecitationRange(firstKey: string, lastKey: string): Promise<RecitedAyah[]> {
+export async function getRecitationRange(
+  firstKey: string,
+  lastKey: string,
+  reciterId: number = RECITER.id,
+): Promise<RecitedAyah[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
   const [firstSurah, firstAyah] = parseKey(firstKey);
@@ -52,7 +70,7 @@ export async function getRecitationRange(firstKey: string, lastKey: string): Pro
     // Only the API pages that hold ayat from..to.
     for (let page = Math.ceil(from / PER_PAGE); page <= Math.ceil(to / PER_PAGE); page++) {
       requests.push(
-        quranGet<{ audio_files: ApiAudioFile[] }>(`/recitations/${RECITER.id}/by_chapter/${surah}`, {
+        quranGet<{ audio_files: ApiAudioFile[] }>(`/recitations/${reciterId}/by_chapter/${surah}`, {
           fields: "segments",
           per_page: PER_PAGE,
           page,

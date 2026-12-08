@@ -1,9 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import { MobileTopBar, Sidebar, SidebarFallback, TabBar, TabBarFallback } from "./AppNav";
+import { RightRail } from "./RightRail";
 
 /**
  * App frame used by every page inside app/(app):
- * - Desktop: floating glass sidebar on the left.
+ * - Desktop: floating glass sidebar on the left; on wide screens (xl) also a folding rail on the right.
  * - Mobile: glass top bar and a native-style bottom tab bar.
  */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -19,12 +20,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Suspense fallback={<SidebarFallback />}>
         <Sidebar />
       </Suspense>
+      <RightRail />
       <MobileTopBar />
       <main
         id="content"
-        className="w-full px-4 pb-32 pt-6 sm:px-6 lg:pb-12 lg:pl-[19rem] lg:pr-8 lg:pt-10"
+        className="w-full px-4 pb-32 pt-6 transition-[padding] duration-300 ease-out sm:px-6 lg:pb-12 lg:pl-[19rem] lg:pr-8 lg:pt-10 xl:pr-[calc(var(--rail-w)+2.5rem)]"
       >
-        {/* Pages use the full width next to the sidebar; capped only on very wide screens. */}
+        {/* Pages use the full width between the sidebar and the rail; capped only on very wide screens. */}
         <div className="mx-auto w-full max-w-[100rem]">{children}</div>
       </main>
       <Suspense fallback={<TabBarFallback />}>

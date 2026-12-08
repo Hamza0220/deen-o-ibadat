@@ -8,24 +8,11 @@ import {
   nightOn,
   readTaraweehStart,
   saveTaraweehStart,
-  TARAWEEH_START_KEY,
+  subscribeTaraweehStart as subscribe,
+  TARAWEEH_START_EVENT as CHANGE_EVENT,
   TOTAL_NIGHTS,
 } from "@/lib/ramadan";
 import { cn } from "@/lib/cn";
-
-const CHANGE_EVENT = "dio-taraweeh-start-change";
-
-function subscribe(onChange: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === TARAWEEH_START_KEY) onChange();
-  };
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onStorage);
-  };
-}
 
 const getServerSnapshot = (): string | null => null;
 

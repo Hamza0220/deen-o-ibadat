@@ -128,14 +128,14 @@ export async function getJuzVerses(juz: number): Promise<TonightVerse[]> {
 }
 
 /** Recitation audio for one juz, one file per ayah, in order. */
-export async function getJuzAudio(juz: number): Promise<AudioTrack[]> {
+export async function getJuzAudio(juz: number, reciterId: number = RECITER.id): Promise<AudioTrack[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
   const tracks: AudioTrack[] = [];
   let page: number | null = 1;
   while (page) {
     const data: { audio_files: { verse_key: string; url: string }[]; pagination: Pagination } = await quranGet(
-      `/recitations/${RECITER.id}/by_juz/${juz}`,
+      `/recitations/${reciterId}/by_juz/${juz}`,
       { per_page: 50, page },
     );
     for (const f of data.audio_files) {

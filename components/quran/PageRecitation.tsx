@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from "@phosphor-icons/react";
-import type { RecitedAyah } from "@/lib/quran/recitation";
+import type { RecitedAyah, Reciter } from "@/lib/quran/recitation";
+import { ReciterPicker, reciterLabel, useChosenRecitation } from "./reciter";
 import {
   announcePlay,
   announceRecitePosition,
@@ -13,19 +14,65 @@ import {
 const PLAYER_ID = "page-recitation";
 
 /**
- * Plays the ayat of one mushaf page (a human recitation, one file per ayah)
- * and tells the page which ayah and word are being recited, using the word
- * timings from Quran Foundation. The page highlights them.
+ * The page's recitation in the reciter the reader chose (Mishary al-Afasy unless they picked another).
+ * The server sends the default reciter's audio; another reciter's is fetched when chosen.
  */
 export function PageRecitation({
   ayat,
+  reciters,
+  defaultReciter,
+  firstKey,
+  lastKey,
+  surahNames,
+}: {
+  ayat: RecitedAyah[];
+  reciters: Reciter[];
+  defaultReciter: { id: number; name: string };
+  firstKey: string;
+  lastKey: string;
+  surahNames: Record<number, string>;
+}) {
+  const chosen = useChosenRecitation({
+    defaultId: defaultReciter.id,
+    defaultItems: ayat,
+    query: `from=${firstKey}&to=${lastKey}`,
+    field: "ayat",
+  });
+  const reciter = reciters.find((r) => r.id === chosen.id);
+  const name = reciter ? reciterLabel(reciter) : defaultReciter.name;
+  const picker = <ReciterPicker reciters={reciters} value={chosen.id} className="mt-3" />;
+
+  if (!chosen.items) {
+    return (
+      <section aria-label="Listen to this page" className="neu-raised mt-4 p-4" aria-busy={chosen.loading}>
+        <p className="text-sm text-muted" role="status">
+          {chosen.failed ? `${name}'s recitation could not be loaded. Please choose another reciter.` : `Loading ${name}…`}
+        </p>
+        {picker}
+      </section>
+    );
+  }
+  // Keyed by reciter so a new voice starts from the page's first ayah.
+  return <PagePlayer key={chosen.id} ayat={chosen.items} reciter={name} surahNames={surahNames} picker={picker} />;
+}
+
+/**
+ * Plays the ayat of one mushaf page (a human recitation, one file per ayah)
+ * and tells the page which ayah and word are being recited, using the word
+ * timings from Quran Foundation (when the reciter has them). The page highlights them.
+ */
+function PagePlayer({
+  ayat,
   reciter,
   surahNames,
+  picker,
 }: {
   ayat: RecitedAyah[];
   reciter: string;
   surahNames: Record<number, string>;
+  picker: ReactNode;
 }) {
+  const timed = ayat.some((a) => a.words.length > 0);
   const audio = useRef<HTMLAudioElement>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -112,7 +159,12 @@ export function PageRecitation({
   }, [playing, ayah]);
 
   if (ayat.length === 0) {
-    return <p className="mt-4 text-center text-sm text-muted">Recitation is not available for this page right now.</p>;
+    return (
+      <div className="mt-4">
+        <p className="text-center text-sm text-muted">Recitation is not available for this page right now.</p>
+        {picker}
+      </div>
+    );
   }
 
   function toggle() {
@@ -176,7 +228,7 @@ export function PageRecitation({
             {finished ? "End of this page" : `${surahNames[surah] ?? `Surah ${surah}`} · Ayah ${number}`}
           </p>
           <p className="truncate text-xs text-muted">
-            {reciter} · the ayah and word are highlighted as they are recited
+            {reciter} · {timed ? "the ayah and word are highlighted as they are recited" : "the ayah is highlighted as it is recited"}
           </p>
         </div>
         <div className="flex shrink-0 gap-1.5">
@@ -206,6 +258,7 @@ export function PageRecitation({
           The recitation could not be played. Please check your connection and try again.
         </p>
       )}
+      {picker}
     </section>
   );
 }

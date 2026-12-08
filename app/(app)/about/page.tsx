@@ -56,7 +56,8 @@ export default function AboutPage() {
             <li>
               <a href="https://quran.foundation">Quran Foundation</a> (Quran.com): Quran text, mushaf layouts and fonts,
               translations ({TRANSLATIONS.ur.name}, Urdu; {TRANSLATIONS.en.name}, English), tafsir ({TAFSIRS.ur.name};{" "}
-              {TAFSIRS.en.name}), Urdu and English word-by-word meanings, ruku data, and recitation by {RECITER.name}.
+              {TAFSIRS.en.name}), Urdu and English word-by-word meanings, ruku data, and recitation by {RECITER.name} (by default) or the reciter you
+              choose, such as Abdur-Rahman as-Sudais, Mahmoud Khalil al-Husary or Abdul Basit. Every recitation is a human voice.
             </li>
             <li>
               <a href="https://qul.tarteel.ai">Quranic Universal Library</a> by Tarteel: page and line layout of the

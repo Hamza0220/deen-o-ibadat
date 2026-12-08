@@ -30,6 +30,27 @@ export function nightOn(startIso: string, today: Date = new Date()): number | nu
   return night >= 1 && night <= TOTAL_NIGHTS ? night : null;
 }
 
+/** Fired on this page when the start date changes (other tabs hear the storage event). */
+export const TARAWEEH_START_EVENT = "dio-taraweeh-start-change";
+
+/** For useSyncExternalStore: calls onChange when the saved start date changes, here or in another tab. */
+export function subscribeTaraweehStart(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === TARAWEEH_START_KEY) onChange();
+  };
+  window.addEventListener(TARAWEEH_START_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(TARAWEEH_START_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** The first night to count towards: the user's own date, or the expected one. */
+export function firstNight(): string {
+  return readTaraweehStart() ?? EXPECTED_FIRST_NIGHT;
+}
+
 export function readTaraweehStart(): string | null {
   try {
     const saved = window.localStorage.getItem(TARAWEEH_START_KEY);

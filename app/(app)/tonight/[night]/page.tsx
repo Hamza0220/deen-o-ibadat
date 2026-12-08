@@ -25,6 +25,7 @@ import {
   RECITER,
   TAFSIRS,
 } from "@/lib/quran/tonight";
+import { getReciters } from "@/lib/quran/recitation";
 import { TRANSLATIONS } from "@/lib/quran/verses";
 import { isValidNight, TOTAL_NIGHTS } from "@/lib/ramadan";
 
@@ -48,11 +49,12 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
   if (!isValidNight(night)) notFound();
 
   // One night = one juz (the most common Taraweeh pace).
-  const [juzs, chapters, verses, tracks] = await Promise.all([
+  const [juzs, chapters, verses, tracks, reciters] = await Promise.all([
     getJuzs(),
     getChapters(),
     getJuzVerses(night),
     getJuzAudio(night).catch(() => []),
+    getReciters().catch(() => []),
   ]);
   const juz = juzs.find((j) => j.number === night);
   if (!juz || verses.length === 0) notFound();
@@ -107,13 +109,19 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
                   <h2 id="listen-title" className="font-display-tight text-3xl font-semibold">
                     Listen to tonight&apos;s recitation
                   </h2>
-                  <p className="mt-1 text-sm text-muted">The full juz, ayah by ayah. Recited by {RECITER.name}.</p>
+                  <p className="mt-1 text-sm text-muted">The full juz, ayah by ayah, in the reciter you choose.</p>
                 </div>
                 <IconBadge size="lg">
                   <HeadphonesIcon size={26} weight="duotone" />
                 </IconBadge>
               </div>
-              <RecitationPlayer tracks={tracks} reciter={RECITER.name} surahNames={surahNames} />
+              <RecitationPlayer
+                tracks={tracks}
+                juz={night}
+                reciters={reciters}
+                defaultReciter={RECITER}
+                surahNames={surahNames}
+              />
             </div>
           </section>
 
@@ -296,7 +304,7 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
               <li>
                 Tafsir: {TAFSIRS.en.name}; {TAFSIRS.ur.name}.
               </li>
-              <li>Recitation: {RECITER.name}, audio via Quran Foundation.</li>
+              <li>Recitation: {RECITER.name} by default, or the reciter you choose; audio via Quran Foundation.</li>
               <li>Classical tafsir passages: Qaf library (qaf.ai), original Arabic, unaltered.</li>
             </ul>
             <p className="mt-4 text-xs leading-5 text-muted">

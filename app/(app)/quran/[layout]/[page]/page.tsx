@@ -12,7 +12,7 @@ import { BookmarkButton } from "@/components/quran/Bookmarks";
 import { ReaderControls } from "@/components/quran/ReaderControls";
 import { getBismillah, getMushafPage, getMushafPageTranslations } from "@/lib/quran/mushaf";
 import { getMushafConfig, type MushafKey } from "@/lib/quran/mushaf-config";
-import { getRecitationRange } from "@/lib/quran/recitation";
+import { getRecitationRange, getReciters } from "@/lib/quran/recitation";
 import { getChapters, getJuzs, getRukus, rukusBetween, type Ruku } from "@/lib/quran/structure";
 import { RECITER } from "@/lib/quran/tonight";
 
@@ -157,8 +157,20 @@ async function PageAudio({
   surahNames: Record<number, string>;
 }) {
   if (!firstKey || !lastKey) return null;
-  const ayat = await getRecitationRange(firstKey, lastKey).catch(() => []);
-  return <PageRecitation ayat={ayat} reciter={RECITER.name} surahNames={surahNames} />;
+  const [ayat, reciters] = await Promise.all([
+    getRecitationRange(firstKey, lastKey).catch(() => []),
+    getReciters().catch(() => []),
+  ]);
+  return (
+    <PageRecitation
+      ayat={ayat}
+      reciters={reciters}
+      defaultReciter={RECITER}
+      firstKey={firstKey}
+      lastKey={lastKey}
+      surahNames={surahNames}
+    />
+  );
 }
 
 /** The translation under the page loads on its own, so the page shows first. */

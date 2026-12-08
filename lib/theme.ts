@@ -18,12 +18,14 @@ export const TEXT_SIZE_KEY = "dio:v1:text-size";
 export const MUSHAF_LINES_KEY = "dio:v1:mushaf-lines";
 export const TRANSLATION_KEY = "dio:v1:translation";
 export const MUSHAF_FIT_KEY = "dio:v1:mushaf-fit";
+/** "closed" when the right-hand rail is folded to icons (wide screens only) */
+export const RAIL_KEY = "dio:v1:rail";
 
 /**
  * Runs in <head> before React loads. Kept tiny and dependency-free.
  * Default is "light" (the lead's choice). "system" follows the device setting.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="en"){d.setAttribute("data-tr","en")}if(localStorage.getItem("${MUSHAF_FIT_KEY}")==="off"){d.setAttribute("data-mushaf-fit","off")}}catch(e){}})()`;
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_KEY}")||"light";if(t==="system"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="light"||t==="dark"||t==="sepia"){d.setAttribute("data-theme",t)}var s=localStorage.getItem("${TEXT_SIZE_KEY}");if(s==="small"||s==="large"||s==="xlarge"){d.setAttribute("data-text-size",s)}if(localStorage.getItem("${MUSHAF_LINES_KEY}")==="off"){d.setAttribute("data-mushaf-lines","off")}if(localStorage.getItem("${TRANSLATION_KEY}")==="en"){d.setAttribute("data-tr","en")}if(localStorage.getItem("${MUSHAF_FIT_KEY}")==="off"){d.setAttribute("data-mushaf-fit","off")}if(localStorage.getItem("${RAIL_KEY}")==="closed"){d.setAttribute("data-rail","closed")}}catch(e){}})()`;
 
 function isTheme(value: string | null): value is ThemeChoice {
   return value !== null && (THEMES as readonly string[]).includes(value);

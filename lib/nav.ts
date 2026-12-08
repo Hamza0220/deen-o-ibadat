@@ -13,6 +13,7 @@ import {
   HouseIcon,
   InfoIcon,
   MagnifyingGlassIcon,
+  MoonIcon,
   MoonStarsIcon,
   ScrollIcon,
   SparkleIcon,
@@ -21,7 +22,16 @@ import {
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
-export type NavItem = { href: string; label: string; urdu: string; text: string; Icon: Icon };
+/** Sections of the tools list, so the sidebar can fold them away instead of showing one long list */
+export const NAV_GROUPS = [
+  { id: "ramadan", label: "Ramadan" },
+  { id: "worship", label: "Worship" },
+  { id: "learn", label: "Learn and ask" },
+  { id: "app", label: "Family and app" },
+] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number]["id"];
+
+export type NavItem = { href: string; label: string; urdu: string; text: string; Icon: Icon; group?: NavGroup };
 
 /** The mobile tab bar: five at most, like native apps. Everything else lives under More. */
 export const NAV: NavItem[] = [
@@ -33,25 +43,27 @@ export const NAV: NavItem[] = [
 ];
 
 /**
- * Every other tool, shown on the More page and in the desktop sidebar. Noor World (the children's section)
- * is not in this list: it has its own card at the top of the sidebar, the More page and the dashboard, and
+ * Every other tool, in groups: shown on the More page and, folded by group, in the desktop sidebar. On wide
+ * screens the "app" group lives in the right-hand rail instead (components/app/RightRail.tsx). Noor World (the
+ * children's section) is not in this list: it has its own card at the top of the sidebar, the More page and the dashboard, and
  * a button in the phone's top bar (components/kids/NoorWorldCard.tsx).
  */
 export const MORE: NavItem[] = [
-  { href: "/search", label: "Search the Quran", urdu: "قرآن میں تلاش", text: "Find an ayah in Urdu, Arabic or English", Icon: MagnifyingGlassIcon },
-  { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon },
-  { href: "/tasbeeh", label: "Tasbeeh", urdu: "تسبیح", text: "Tap to count your dhikr", Icon: HandTapIcon },
-  { href: "/qibla", label: "Qibla", urdu: "قبلہ", text: "Direction of the Kaaba", Icon: CompassIcon },
-  { href: "/duas", label: "Duas and adhkar", urdu: "دعائیں اور اذکار", text: "From the Quran and Sahih al-Bukhari", Icon: HandsPrayingIcon },
-  { href: "/names", label: "Names of Allah", urdu: "اسماء الحسنیٰ", text: "The 99 names, from the hadith", Icon: SparkleIcon },
-  { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon },
-  { href: "/calendar", label: "Islamic calendar", urdu: "اسلامی کیلنڈر", text: "Hijri dates, Eid ul Fitr and Eid ul Adha", Icon: CalendarDotsIcon },
-  { href: "/zakat", label: "Zakat and fitrana", urdu: "زکوٰۃ اور فطرانہ", text: "Work out zakat, fitrana and sadqa", Icon: HandCoinsIcon },
-  { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon },
-  { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon },
-  { href: "/profiles", label: "Family profiles", urdu: "گھر والوں کے پروفائل", text: "Grown-ups and children on this device", Icon: UsersThreeIcon },
-  { href: "/settings", label: "Settings", urdu: "ترتیبات", text: "Theme, text size, translation, install", Icon: GearSixIcon },
-  { href: "/about", label: "About and privacy", urdu: "تعارف اور رازداری", text: "Credits, privacy policy and terms", Icon: InfoIcon },
+  { href: "/ramadan", label: "Ramadan welcome", urdu: "خوش آمدید رمضان", text: "Countdown to the first night, and getting ready", Icon: MoonIcon, group: "ramadan" },
+  { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon, group: "ramadan" },
+  { href: "/calendar", label: "Islamic calendar", urdu: "اسلامی کیلنڈر", text: "Hijri dates, Eid ul Fitr and Eid ul Adha", Icon: CalendarDotsIcon, group: "ramadan" },
+  { href: "/zakat", label: "Zakat and fitrana", urdu: "زکوٰۃ اور فطرانہ", text: "Work out zakat, fitrana and sadqa", Icon: HandCoinsIcon, group: "ramadan" },
+  { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon, group: "ramadan" },
+  { href: "/duas", label: "Duas and adhkar", urdu: "دعائیں اور اذکار", text: "From the Quran and Sahih al-Bukhari", Icon: HandsPrayingIcon, group: "worship" },
+  { href: "/names", label: "Names of Allah", urdu: "اسماء الحسنیٰ", text: "The 99 names, from the hadith", Icon: SparkleIcon, group: "worship" },
+  { href: "/tasbeeh", label: "Tasbeeh", urdu: "تسبیح", text: "Tap to count your dhikr", Icon: HandTapIcon, group: "worship" },
+  { href: "/qibla", label: "Qibla", urdu: "قبلہ", text: "Direction of the Kaaba", Icon: CompassIcon, group: "worship" },
+  { href: "/search", label: "Search the Quran", urdu: "قرآن میں تلاش", text: "Find an ayah in Urdu, Arabic or English", Icon: MagnifyingGlassIcon, group: "learn" },
+  { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon, group: "learn" },
+  { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon, group: "learn" },
+  { href: "/profiles", label: "Family profiles", urdu: "گھر والوں کے پروفائل", text: "Grown-ups and children on this device", Icon: UsersThreeIcon, group: "app" },
+  { href: "/settings", label: "Settings", urdu: "ترتیبات", text: "Theme, text size, translation, install", Icon: GearSixIcon, group: "app" },
+  { href: "/about", label: "About and privacy", urdu: "تعارف اور رازداری", text: "Credits, privacy policy and terms", Icon: InfoIcon, group: "app" },
 ];
 
 export function isActive(pathname: string, href: string): boolean {

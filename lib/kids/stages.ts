@@ -296,6 +296,18 @@ export const LETTERS: readonly { char: string; en: string; ur: string }[] = [
 /** The fourteen letters that open surahs (al-huruf al-muqatta'at), often called the Noorani letters. */
 export const NOORANI = new Set(["ا", "ح", "ر", "س", "ص", "ط", "ع", "ق", "ك", "ل", "م", "ن", "ه", "ي"]);
 
+/**
+ * A person reading each letter's name aloud: one file per letter at public/audio/letters/01.mp3 (Alif) … 29.mp3
+ * (Ya), in the order of LETTERS. Never text-to-speech. Set `by` to the reader's name once all 29 files are there;
+ * while it is null the Letters card plays only the Qari's voice for the Noorani letters.
+ */
+export const LETTER_VOICE: { by: string } | null = null;
+
+/** Where the recorded name of LETTERS[index] lives */
+export function letterVoiceUrl(index: number): string {
+  return `/audio/letters/${String(index + 1).padStart(2, "0")}.mp3`;
+}
+
 /** Ayat whose first word is a group of opening letters; the reciter's voice teaches how they sound. */
 export const NOORANI_AYAT = ["38:1", "50:1", "68:1", "20:1", "36:1", "40:1", "2:1", "10:1", "27:1", "19:1"] as const;
 

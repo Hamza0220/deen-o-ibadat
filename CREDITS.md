@@ -15,6 +15,10 @@ This file matches the in-app page at `/about`. Keep the two in step.
 
 The exact translation, tafsir and reciter names are listed on the `/about` page, read from `lib/quran/verses.ts` and
 `lib/quran/tonight.ts`.
+Readers can choose any reciter Quran Foundation offers (for example Abdur-Rahman as-Sudais); the list comes from its
+`/resources/recitations` endpoint. Noor World's letter names: the Noorani letters play the Qari's own reading of the surah
+openings; a person's recording of all 29 names can be added to `public/audio/letters/` (see `LETTER_VOICE` in
+`lib/kids/stages.ts`). No text-to-speech is used anywhere.
 
 ## Software
 

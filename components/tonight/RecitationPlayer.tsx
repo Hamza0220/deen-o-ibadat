@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PauseIcon,
   PlayIcon,
@@ -8,6 +8,8 @@ import {
   SkipForwardIcon,
   SpeakerHighIcon,
 } from "@phosphor-icons/react";
+import { ReciterPicker, reciterLabel, useChosenRecitation } from "@/components/quran/reciter";
+import type { Reciter } from "@/lib/quran/recitation";
 import type { AudioTrack } from "@/lib/quran/tonight";
 import { cn } from "@/lib/cn";
 import { announcePlay, onOtherPlay } from "./audio";
@@ -15,19 +17,54 @@ import { announcePlay, onOtherPlay } from "./audio";
 const PLAYER_ID = "juz-player";
 const SPEEDS = [1, 1.25] as const;
 
+/** Tonight's juz in the reciter the reader chose (the default reciter's audio comes from the server). */
+export function RecitationPlayer({
+  tracks,
+  juz,
+  reciters,
+  defaultReciter,
+  surahNames,
+}: {
+  tracks: AudioTrack[];
+  juz: number;
+  reciters: Reciter[];
+  defaultReciter: { id: number; name: string };
+  /** Surah number to name, for the "now playing" label */
+  surahNames: Record<number, string>;
+}) {
+  const chosen = useChosenRecitation({ defaultId: defaultReciter.id, defaultItems: tracks, query: `juz=${juz}`, field: "tracks" });
+  const reciter = reciters.find((r) => r.id === chosen.id);
+  const name = reciter ? reciterLabel(reciter) : defaultReciter.name;
+  const picker = <ReciterPicker reciters={reciters} value={chosen.id} className="mt-4 max-w-md" />;
+
+  if (!chosen.items) {
+    return (
+      <div aria-busy={chosen.loading}>
+        <p className="text-sm text-muted" role="status">
+          {chosen.failed ? `${name}'s recitation could not be loaded. Please choose another reciter.` : `Loading ${name}…`}
+        </p>
+        {picker}
+      </div>
+    );
+  }
+  // Keyed by reciter so a new voice starts from the first ayah.
+  return <JuzPlayer key={chosen.id} tracks={chosen.items} reciter={name} surahNames={surahNames} picker={picker} />;
+}
+
 /**
  * Plays tonight's juz ayah by ayah (one human recitation file per ayah, from
  * Quran Foundation). Never text-to-speech. Shows which ayah is playing.
  */
-export function RecitationPlayer({
+function JuzPlayer({
   tracks,
   reciter,
   surahNames,
+  picker,
 }: {
   tracks: AudioTrack[];
   reciter: string;
-  /** Surah number to name, for the "now playing" label */
   surahNames: Record<number, string>;
+  picker: ReactNode;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [index, setIndex] = useState(0);
@@ -60,7 +97,12 @@ export function RecitationPlayer({
   }, [speed]);
 
   if (tracks.length === 0) {
-    return <p className="text-sm text-muted">Audio is not available right now. You can read the ayat below.</p>;
+    return (
+      <div>
+        <p className="text-sm text-muted">Audio is not available right now. You can read the ayat below.</p>
+        {picker}
+      </div>
+    );
   }
 
   function toggle() {
@@ -174,6 +216,7 @@ export function RecitationPlayer({
           Audio is not available right now. You can read the ayat below.
         </p>
       )}
+      {picker}
     </div>
   );
 }

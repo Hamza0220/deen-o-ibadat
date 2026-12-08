@@ -19,7 +19,7 @@ import {
 import type { CompleteQuiz, KidsAyah, LetterQuiz, NooraniWord, QiratAyah, StageContent } from "@/lib/kids/content";
 import type { DhikrText, NextStepQuiz, Teaching, WhereQuiz } from "@/lib/kids/salah-content";
 import { markStageDone, markTourSeen, readKidsProgress, serverKidsProgress, subscribeKidsProgress } from "@/lib/kids/progress";
-import { isUnlocked, LETTERS, NOORANI, STAGES, type Stage } from "@/lib/kids/stages";
+import { isUnlocked, LETTER_VOICE, LETTERS, letterVoiceUrl, NOORANI, STAGES, type Stage } from "@/lib/kids/stages";
 import { CardTitle, Feedback, SoundButton, useQuestion, type HeadingRef } from "./cardParts";
 import type { GateCredits } from "./NoorGate";
 import { ReciteCard } from "./QiratCards";
@@ -38,7 +38,7 @@ type Card =
   | { kind: "ayah"; ayah: KidsAyah; index: number; count: number }
   | { kind: "words"; ayah: KidsAyah }
   | { kind: "complete"; quiz: CompleteQuiz }
-  | { kind: "letters" }
+  | { kind: "letters"; noorani: NooraniWord[] }
   | { kind: "noorani"; words: NooraniWord[] }
   | { kind: "letter-quiz"; quiz: LetterQuiz }
   | { kind: "recite"; ayat: QiratAyah[] }
@@ -79,7 +79,7 @@ function buildCards(stage: Stage, content: StageContent): Card[] {
   }
   if (content.kind === "letters") {
     return [
-      { kind: "letters" },
+      { kind: "letters", noorani: content.noorani },
       ...(content.noorani.length ? [{ kind: "noorani", words: content.noorani } as const] : []),
       ...(content.quiz ? [{ kind: "letter-quiz", quiz: content.quiz } as const] : []),
       { kind: "reward" },
@@ -226,7 +226,7 @@ export function LessonCards({
         {card.kind === "complete" && (
           <CompleteQuestion quiz={card.quiz} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
         )}
-        {card.kind === "letters" && <LettersCard headingRef={heading} />}
+        {card.kind === "letters" && <LettersCard noorani={card.noorani} credits={credits} headingRef={heading} />}
         {card.kind === "noorani" && <NooraniCard words={card.words} credits={credits} headingRef={heading} />}
         {card.kind === "letter-quiz" && (
           <LetterQuestion quiz={card.quiz} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
@@ -410,35 +410,96 @@ function WordsCard({ ayah, headingRef }: { ayah: KidsAyah; headingRef: HeadingRe
   );
 }
 
-function LettersCard({ headingRef }: { headingRef: HeadingRef }) {
+/**
+ * The 29 letters. Tapping one shows its name and, when a person's recording is in place (LETTER_VOICE), says it.
+ * A Noorani letter can also be heard as the Qari reads it at the start of a surah: the shortest opening that
+ * contains it (ص, ق and ن are whole openings on their own). Human voices only, never text-to-speech.
+ */
+function LettersCard({ noorani, credits, headingRef }: { noorani: NooraniWord[]; credits: GateCredits; headingRef: HeadingRef }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  const letter = LETTERS.find((l) => l.char === chosen);
+  const clip = useClipPlayer();
+  const index = LETTERS.findIndex((l) => l.char === chosen);
+  const letter = index >= 0 ? LETTERS[index] : undefined;
+  const inQuran = letter
+    ? noorani
+        .filter((w) => w.audio?.timings[0] && w.letters.includes(letter.char))
+        .sort((a, b) => a.letters.length - b.letters.length)[0]
+    : undefined;
+
+  function choose(char: string, at: number) {
+    setChosen(char);
+    if (LETTER_VOICE) clip.play(`name-${char}`, letterVoiceUrl(at));
+    else clip.stop();
+  }
+
+  function playQuran(word: NooraniWord) {
+    const timing = word.audio?.timings[0];
+    if (word.audio && timing) clip.toggle(`quran-${word.key}`, word.audio.url, timing[1], timing[2]);
+  }
+
   return (
     <>
       <CardTitle icon={<TextAaIcon weight="bold" className="size-5" aria-hidden />} en="Letters" ur="حروف" headingRef={headingRef} />
       <p className="mt-3 text-center font-bold">
-        Tap a letter to see its name
+        {LETTER_VOICE ? "Tap a letter to hear its name" : "Tap a letter to see its name"}
         <span lang="ur" className="urdu-text block font-normal">
-          کسی حرف کو چھوئیں اور اس کا نام دیکھیں
+          {LETTER_VOICE ? "کسی حرف کو چھوئیں اور اس کا نام سنیں" : "کسی حرف کو چھوئیں اور اس کا نام دیکھیں"}
         </span>
       </p>
       <div className="mt-4 min-h-32 rounded-[24px] bg-[#0b1026]/5 p-3 text-center" aria-live="polite">
         {letter ? (
-          <div className="flex items-center justify-center gap-5">
-            <span lang="ar" translate="no" className="quran-text text-6xl leading-[1.6]">
-              {letter.char}
-            </span>
-            <span className="text-left">
-              <span lang="ur" className="urdu-text block text-3xl leading-[1.9]">
-                {letter.ur}
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center justify-center gap-5">
+              <span lang="ar" translate="no" className="quran-text text-6xl leading-[1.6]">
+                {letter.char}
               </span>
-              <span className="block font-bold">{letter.en}</span>
-              {NOORANI.has(letter.char) && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#f5c451] px-2 py-0.5 text-xs font-extrabold">
-                  <StarIcon weight="fill" aria-hidden /> Noorani letter
+              <span className="text-left">
+                <span lang="ur" className="urdu-text block text-3xl leading-[1.9]">
+                  {letter.ur}
                 </span>
+                <span className="block font-bold">{letter.en}</span>
+                {NOORANI.has(letter.char) && (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#f5c451] px-2 py-0.5 text-xs font-extrabold">
+                    <StarIcon weight="fill" aria-hidden /> Noorani letter
+                  </span>
+                )}
+              </span>
+            </div>
+            <div className="flex w-full flex-wrap justify-center gap-2">
+              {LETTER_VOICE && (
+                <button
+                  type="button"
+                  onClick={() => clip.toggle(`name-${letter.char}`, letterVoiceUrl(index))}
+                  aria-pressed={clip.playingId === `name-${letter.char}`}
+                  className={`clay clay-press inline-flex min-h-12 items-center gap-2 px-4 text-sm font-extrabold [border-radius:16px] ${clip.playingId === `name-${letter.char}` ? "[--clay:#3cc6b4]" : "[--clay:#fff4dc]"}`}
+                >
+                  <SpeakerHighIcon weight="fill" className="size-5" aria-hidden />
+                  Say the name again
+                </button>
               )}
-            </span>
+              {inQuran && (
+                <button
+                  type="button"
+                  onClick={() => playQuran(inQuran)}
+                  aria-pressed={clip.playingId === `quran-${inQuran.key}`}
+                  aria-label={`Hear ${letter.en} as the Qari reads it, Quran ${inQuran.key}`}
+                  className={`clay clay-press inline-flex min-h-12 items-center gap-2 px-4 text-sm font-extrabold [border-radius:16px] ${clip.playingId === `quran-${inQuran.key}` ? "[--clay:#3cc6b4]" : "[--clay:#ffe9b0]"}`}
+                >
+                  <SpeakerHighIcon weight="fill" className="size-5" aria-hidden />
+                  <span>
+                    Hear it in the Quran{" "}
+                    <span lang="ar" dir="rtl" translate="no" className="quran-text text-lg">
+                      {inQuran.text}
+                    </span>
+                  </span>
+                </button>
+              )}
+            </div>
+            {inQuran && (
+              <p className="text-[11px] font-bold text-[#0b1026]/60">
+                Quran {inQuran.key} · recited by {credits.reciter}
+              </p>
+            )}
           </div>
         ) : (
           <p className="pt-10 text-sm text-[#0b1026]/60">
@@ -447,11 +508,11 @@ function LettersCard({ headingRef }: { headingRef: HeadingRef }) {
         )}
       </div>
       <div dir="rtl" className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
-        {LETTERS.map((l) => (
+        {LETTERS.map((l, i) => (
           <button
             key={l.char}
             type="button"
-            onClick={() => setChosen(l.char)}
+            onClick={() => choose(l.char, i)}
             aria-pressed={chosen === l.char}
             aria-label={l.en}
             className={`clay clay-press relative grid aspect-square min-h-14 place-items-center [border-radius:16px] ${chosen === l.char ? "[--clay:#f5c451]" : NOORANI.has(l.char) ? "[--clay:#ffe9b0]" : "[--clay:#fff4dc]"}`}
@@ -466,8 +527,9 @@ function LettersCard({ headingRef }: { headingRef: HeadingRef }) {
         ))}
       </div>
       <p className="mt-3 text-center text-xs text-[#0b1026]/60">
-        <StarIcon weight="fill" className="inline size-3 text-[#c98b2a]" aria-hidden /> Noorani letters: you can hear
-        them in the Quran on the next card.
+        <StarIcon weight="fill" className="inline size-3 text-[#c98b2a]" aria-hidden /> Noorani letters: tap one to hear
+        how the Qari reads it in the Quran.
+        {LETTER_VOICE && <> Letter names read by {LETTER_VOICE.by}.</>}
       </p>
     </>
   );

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* rail-closed:… styles apply while the right-hand rail is folded (set before paint by lib/theme.ts) */
+@custom-variant rail-closed (:root[data-rail="closed"] &);
+
 /* =====================================================================
    Deen o Ibadat design system
    - Neumorphism  : app surfaces and controls (raised cards, inset fields)
@@ -603,6 +606,20 @@ body {
   .glass { background: var(--raised); }
   .glass-night { background: rgba(26, 31, 44, 0.92); }
 }
+
+/* ---------- Ramadan welcome: lanterns sway from their chain ---------- */
+.rm-sway {
+  transform-origin: 50% 0;
+  animation: rm-sway 5.5s ease-in-out infinite;
+}
+@keyframes rm-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* ---------- Right-hand rail (wide screens): its width, open or folded ---------- */
+:root { --rail-w: 17rem; }
+:root[data-rail="closed"] { --rail-w: 4.5rem; }
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {

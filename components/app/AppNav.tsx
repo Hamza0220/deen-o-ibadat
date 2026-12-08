@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type UIEvent } from "react";
-import { LampIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, LampIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/Logo";
 import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
 import { ProfileChip } from "@/components/profiles/ProfileChip";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
-import { MORE, NAV, activeIndex, isActive } from "@/lib/nav";
+import { MORE, NAV, NAV_GROUPS, activeIndex, isActive } from "@/lib/nav";
 import { cn } from "@/lib/cn";
 
 /**
@@ -58,8 +58,9 @@ function SidebarView({ pathname }: { pathname: string }) {
         <Logo />
       </Link>
 
-      {/* Noor World is the children's own space: shown on its own, never buried in the menu */}
-      <NoorWorldCard variant="sidebar" className="mt-6" />
+      {/* Noor World is the children's own space: shown on its own, never buried in the menu.
+          On wide screens it sits in the right-hand rail instead (RightRail.tsx). */}
+      <NoorWorldCard variant="sidebar" className="mt-6 xl:hidden" />
 
       <nav aria-label="App" className="mt-6 flex-1">
         <ul className="space-y-1.5">
@@ -84,30 +85,51 @@ function SidebarView({ pathname }: { pathname: string }) {
           })}
         </ul>
 
-        <p className="mt-6 px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-muted">More</p>
-        <ul className="mt-2 space-y-1">
-          {MORE.map(({ href, label, Icon }) => {
-            const active = isActive(pathname, href);
+        {/* The other tools, folded into groups so the sidebar stays calm. The group of the open page starts open. */}
+        <div className="mt-5 space-y-1">
+          {NAV_GROUPS.map((group) => {
+            const items = MORE.filter((item) => item.group === group.id);
+            const holdsPage = items.some((item) => isActive(pathname, item.href));
             return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-sm font-semibold transition-colors",
-                    active ? "neu-raised-sm text-text" : "text-muted hover:bg-raised hover:text-text",
-                  )}
-                >
-                  <Icon size={20} weight={active ? "duotone" : "light"} className={active ? "text-accent" : ""} aria-hidden />
-                  {label}
-                </Link>
-              </li>
+              <details
+                key={group.id}
+                open={holdsPage}
+                className={cn("group/nav", group.id === "app" && "xl:hidden")}
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[var(--radius-control)] px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-muted transition-colors hover:bg-raised hover:text-text [&::-webkit-details-marker]:hidden">
+                  <span>
+                    {group.label} <span className="ml-1 font-medium tracking-normal opacity-70">{items.length}</span>
+                  </span>
+                  <CaretDownIcon size={14} weight="bold" className="transition-transform duration-200 group-open/nav:rotate-180" aria-hidden />
+                </summary>
+                <ul className="mb-2 mt-1 space-y-1">
+                  {items.map(({ href, label, Icon }) => {
+                    const active = isActive(pathname, href);
+                    return (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-sm font-semibold transition-colors",
+                            active ? "neu-raised-sm text-text" : "text-muted hover:bg-raised hover:text-text",
+                          )}
+                        >
+                          <Icon size={20} weight={active ? "duotone" : "light"} className={active ? "text-accent" : ""} aria-hidden />
+                          {label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             );
           })}
-        </ul>
+        </div>
       </nav>
 
-      <div className="mt-4 space-y-2 border-t border-line pt-4">
+      {/* On wide screens the profile and theme live in the right-hand rail */}
+      <div className="mt-4 space-y-2 border-t border-line pt-4 xl:hidden">
         <ProfileChip />
         <ThemeSwitcher compact className="w-full justify-between" />
       </div>
