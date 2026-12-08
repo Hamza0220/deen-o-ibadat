@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageTransition } from "@/components/app/PageTransition";
+import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MORE, NAV } from "@/lib/nav";
 
@@ -11,6 +12,7 @@ export default function MorePage() {
   return (
     <PageTransition>
       <PageHeader eyebrow="More" title="Everything in one place" subtitle="All the tools of Deen o Ibadat." />
+      <NoorWorldCard variant="feature" className="mb-6" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {items.map(({ href, label, urdu, text, Icon }) => (
           <li key={href}>

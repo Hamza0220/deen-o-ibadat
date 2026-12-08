@@ -1,8 +1,12 @@
 /**
- * The stages of Noor World, from the very basics upward (see kids-world-plan.md). Every stage uses only short
- * ayat (nine words at most, checked against the source). References only: the text, translations, word
- * meanings and recitation are fetched from the source and shown unaltered. Titles, short lines and letter
- * names here are interface words, not religious text. Safe for client and server.
+ * The stages of Noor World, from the very basics upward (see kids-world-plan.md). Five kinds of stage:
+ * - ayat: short ayat (nine words at most, checked against the source), listen and understand
+ * - letters: the Arabic letters, from the opening letters of surahs
+ * - qirat: recite after the Qari, with Quran Foundation's tajweed colours (lib/kids/tajweed.ts)
+ * - salah-steps / salah-words: how to pray and the words of the prayer, quoted from the hadith (lib/kids/salah.ts)
+ * References only: the text, translations, word meanings, hadith and recitation are fetched from the source and
+ * shown unaltered. Titles, short lines and letter names here are interface words, not religious text. Stage
+ * numbers come from the order of PATH. Safe for client and server.
  */
 
 export type StageIcon =
@@ -17,7 +21,16 @@ export type StageIcon =
   | "asr"
   | "jannah"
   | "nas"
-  | "falaq";
+  | "falaq"
+  | "recite"
+  | "salah-steps"
+  | "salah-words";
+
+/**
+ * "ayat": listen, translation, words, quiz. "letters": the Arabic letters. "qirat": recite after the Qari
+ * (repeat, slower, your turn) with tajweed colours. "salah-steps" and "salah-words": the prayer, from hadith.
+ */
+export type StageKind = "ayat" | "letters" | "qirat" | "salah-steps" | "salah-words";
 
 export type Stage = {
   id: string;
@@ -31,9 +44,8 @@ export type Stage = {
   icon: StageIcon;
   /** Clay colour of the stage medallion */
   hue: string;
-  /** "ayat": listen, translation, words, quiz. "letters": the Arabic letters. */
-  kind: "ayat" | "letters";
-  /** Ayah keys, in order (empty for the letters stage) */
+  kind: StageKind;
+  /** Ayah keys, in order (empty for the letters and prayer stages) */
   ayat: string[];
   /** Ayah used for the Words card and the quiz */
   practice?: string;
@@ -41,10 +53,11 @@ export type Stage = {
 
 const SURAH_LINE = { lineEn: "Learn this short surah", lineUr: "یہ چھوٹی سورت یاد کریں" };
 
-export const STAGES: readonly Stage[] = [
+type StageDraft = Omit<Stage, "number">;
+
+const PATH: readonly StageDraft[] = [
   {
     id: "bismillah",
-    number: 1,
     en: "Bismillah",
     ur: "بسم اللہ",
     lineEn: "Start everything with Allah's name",
@@ -57,7 +70,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "allah-is-one",
-    number: 2,
     en: "Allah is One",
     ur: "اللہ ایک ہے",
     lineEn: "Who is Allah?",
@@ -70,7 +82,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "letters",
-    number: 3,
     en: "Arabic letters",
     ur: "عربی حروف",
     lineEn: "Alif, Ba, Ta: the letters of the Quran",
@@ -81,8 +92,18 @@ export const STAGES: readonly Stage[] = [
     ayat: [],
   },
   {
+    id: "recite-ikhlas",
+    en: "Recite with the Qari",
+    ur: "قاری کے ساتھ پڑھیں",
+    lineEn: "Surah Al-Ikhlas, ayah by ayah, at your own pace",
+    lineUr: "سورۃ الاخلاص، آیت بہ آیت، آہستہ آہستہ",
+    icon: "recite",
+    hue: "#7fe0c8",
+    kind: "qirat",
+    ayat: ["112:1", "112:2", "112:3", "112:4"],
+  },
+  {
     id: "al-fatiha",
-    number: 4,
     en: "Surah Al-Fatiha",
     ur: "سورۃ الفاتحہ",
     lineEn: "The first surah of the Quran",
@@ -94,8 +115,18 @@ export const STAGES: readonly Stage[] = [
     practice: "1:2",
   },
   {
+    id: "recite-fatiha",
+    en: "Recite Al-Fatiha",
+    ur: "سورۃ الفاتحہ کی تلاوت",
+    lineEn: "Repeat after the Qari until it feels easy",
+    lineUr: "قاری صاحب کے بعد دہرائیں، یہاں تک کہ آسان ہو جائے",
+    icon: "recite",
+    hue: "#ffcf7a",
+    kind: "qirat",
+    ayat: ["1:1", "1:2", "1:3", "1:4", "1:5", "1:6", "1:7"],
+  },
+  {
     id: "why-are-we-here",
-    number: 5,
     en: "Why are we here?",
     ur: "ہم دنیا میں کیوں آئے؟",
     lineEn: "Our purpose",
@@ -107,8 +138,29 @@ export const STAGES: readonly Stage[] = [
     practice: "51:56",
   },
   {
+    id: "how-to-pray",
+    en: "How to pray",
+    ur: "نماز کا طریقہ",
+    lineEn: "The steps of salah, as the Prophet ﷺ taught",
+    lineUr: "نماز کے مراحل، جیسے نبی ﷺ نے سکھائے",
+    icon: "salah-steps",
+    hue: "#9fe3a8",
+    kind: "salah-steps",
+    ayat: [],
+  },
+  {
+    id: "words-of-prayer",
+    en: "Words of the prayer",
+    ur: "نماز کے کلمات",
+    lineEn: "What we say in each step, and what it means",
+    lineUr: "ہر مرحلے میں کیا پڑھتے ہیں اور اس کا مطلب",
+    icon: "salah-words",
+    hue: "#b8c6ff",
+    kind: "salah-words",
+    ayat: [],
+  },
+  {
     id: "our-prophet",
-    number: 6,
     en: "Our Prophet ﷺ",
     ur: "ہمارے نبی ﷺ",
     lineEn: "Muhammad ﷺ, a mercy for all",
@@ -121,7 +173,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "kindness",
-    number: 7,
     en: "Be kind",
     ur: "نیکی اور مہربانی",
     lineEn: "Care for orphans and those who ask",
@@ -134,7 +185,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "al-kawthar",
-    number: 8,
     en: "Surah Al-Kawthar",
     ur: "سورۃ الکوثر",
     ...SURAH_LINE,
@@ -146,7 +196,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "al-asr",
-    number: 9,
     en: "Surah Al-Asr",
     ur: "سورۃ العصر",
     ...SURAH_LINE,
@@ -158,7 +207,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "jannah",
-    number: 10,
     en: "Jannah",
     ur: "جنت",
     lineEn: "What Allah promises the good",
@@ -171,7 +219,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "an-nas",
-    number: 11,
     en: "Surah An-Nas",
     ur: "سورۃ الناس",
     ...SURAH_LINE,
@@ -183,7 +230,6 @@ export const STAGES: readonly Stage[] = [
   },
   {
     id: "al-falaq",
-    number: 12,
     en: "Surah Al-Falaq",
     ur: "سورۃ الفلق",
     ...SURAH_LINE,
@@ -194,6 +240,9 @@ export const STAGES: readonly Stage[] = [
     practice: "113:1",
   },
 ];
+
+/** Every stage with its place on the path (1-based), in the order of PATH. */
+export const STAGES: readonly Stage[] = PATH.map((stage, index) => ({ ...stage, number: index + 1 }));
 
 export function getStage(id: string): Stage | undefined {
   return STAGES.find((stage) => stage.id === id);

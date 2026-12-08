@@ -1,7 +1,9 @@
+import { readProfiles, subscribeProfiles } from "@/lib/profiles";
+
 /**
- * Noor World progress, kept only on this device (no data about children ever
- * leaves it). "Clear my data on this device" in Settings removes it, like
- * every other dio: key.
+ * Noor World progress, kept only on this device (no data about children ever leaves it). Each child profile
+ * has its own progress; without a child profile, the device has one shared ("guest") progress. "Clear my data
+ * on this device" in Settings removes all of it, like every other dio: key.
  */
 
 export const KIDS_PROGRESS_KEY = "dio:v1:kids-progress";
@@ -12,44 +14,73 @@ export type KidsProgress = {
   gateOpened: boolean;
   /** Ids of finished stages */
   done: string[];
+  /** Guided tours already seen ("map", "stage") */
+  tours: string[];
 };
 
-const EMPTY: KidsProgress = { gateOpened: false, done: [] };
+const EMPTY: KidsProgress = { gateOpened: false, done: [], tours: [] };
 
+const keyFor = (kidId: string | null) => (kidId ? `${KIDS_PROGRESS_KEY}:${kidId}` : KIDS_PROGRESS_KEY);
+
+/** The child whose progress is shown: the active profile when it is a child, otherwise the guest. */
+export function activeKidId(): string | null {
+  const state = readProfiles();
+  const active = state.profiles.find((p) => p.id === state.activeId);
+  return active?.kind === "kid" ? active.id : null;
+}
+
+const strings = (value: unknown) => (Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : []);
+
+function parse(raw: string | null): KidsProgress {
+  if (!raw) return EMPTY;
+  try {
+    const data = JSON.parse(raw) as Partial<KidsProgress>;
+    return { gateOpened: data.gateOpened === true, done: strings(data.done), tours: strings(data.tours) };
+  } catch {
+    return EMPTY;
+  }
+}
+
+/** Used only when storage is blocked: progress then lasts while the page is open. */
+const memory = new Map<string, string>();
+
+function readRaw(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return memory.get(key) ?? null;
+  }
+}
+
+let cachedKey: string | undefined;
 let cachedRaw: string | null | undefined;
 let cachedValue: KidsProgress = EMPTY;
 
-/** Reads the saved progress. Returns the same object until it changes (safe for useSyncExternalStore). */
+/** Progress of the active child. Returns the same object until it changes (safe for useSyncExternalStore). */
 export function readKidsProgress(): KidsProgress {
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(KIDS_PROGRESS_KEY);
-  } catch {
-    // Storage blocked: progress lasts only while the page is open.
-  }
-  if (raw === cachedRaw) return cachedValue;
+  const key = keyFor(activeKidId());
+  const raw = readRaw(key);
+  if (key === cachedKey && raw === cachedRaw) return cachedValue;
+  cachedKey = key;
   cachedRaw = raw;
-  try {
-    const parsed = raw ? (JSON.parse(raw) as Partial<KidsProgress>) : {};
-    cachedValue = {
-      gateOpened: parsed.gateOpened === true,
-      done: Array.isArray(parsed.done) ? parsed.done.filter((id): id is string => typeof id === "string") : [],
-    };
-  } catch {
-    cachedValue = EMPTY;
-  }
+  cachedValue = parse(raw);
   return cachedValue;
+}
+
+/** Progress of one child (for the grown-ups' view of the family) */
+export function readKidsProgressFor(kidId: string): KidsProgress {
+  return parse(readRaw(keyFor(kidId)));
 }
 
 export const serverKidsProgress = (): KidsProgress | null => null;
 
 function save(next: KidsProgress) {
+  const key = keyFor(activeKidId());
+  const raw = JSON.stringify(next);
   try {
-    window.localStorage.setItem(KIDS_PROGRESS_KEY, JSON.stringify(next));
+    window.localStorage.setItem(key, raw);
   } catch {
-    // Storage blocked: keep it in memory for this visit.
-    cachedRaw = JSON.stringify(next);
-    cachedValue = next;
+    memory.set(key, raw);
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -64,13 +95,52 @@ export function markStageDone(id: string) {
   if (!now.done.includes(id)) save({ ...now, gateOpened: true, done: [...now.done, id] });
 }
 
+export function markTourSeen(tour: string) {
+  const now = readKidsProgress();
+  if (!now.tours.includes(tour)) save({ ...now, tours: [...now.tours, tour] });
+}
+
+/** Lets a guided tour be watched again */
+export function resetTour(tour: string) {
+  const now = readKidsProgress();
+  if (now.tours.includes(tour)) save({ ...now, tours: now.tours.filter((t) => t !== tour) });
+}
+
+/**
+ * The first child profile on a device takes over the progress made before profiles existed, so nothing a
+ * child already finished is lost.
+ */
+export function adoptGuestProgress(kidId: string) {
+  try {
+    const guest = window.localStorage.getItem(KIDS_PROGRESS_KEY);
+    if (!guest || window.localStorage.getItem(keyFor(kidId))) return;
+    window.localStorage.setItem(keyFor(kidId), guest);
+    window.localStorage.removeItem(KIDS_PROGRESS_KEY);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    // Storage blocked: nothing to move.
+  }
+}
+
+/** Removes a child's progress when their profile is deleted */
+export function removeKidProgress(kidId: string) {
+  try {
+    window.localStorage.removeItem(keyFor(kidId));
+  } catch {
+    memory.delete(keyFor(kidId));
+  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 export function subscribeKidsProgress(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === KIDS_PROGRESS_KEY) onChange();
+    if (event.key?.startsWith(KIDS_PROGRESS_KEY)) onChange();
   };
+  const offProfiles = subscribeProfiles(onChange); // switching child shows that child's progress
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    offProfiles();
     window.removeEventListener(CHANGE_EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };

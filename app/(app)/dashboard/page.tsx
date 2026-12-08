@@ -14,6 +14,7 @@ import { InstallApp } from "@/components/app/InstallApp";
 import { PageTransition } from "@/components/app/PageTransition";
 import { HadithCard } from "@/components/hadith/HadithCard";
 import { HadithStreak } from "@/components/hadith/HadithStreak";
+import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
 import { ContinueReading } from "@/components/quran/ContinueReading";
 import { PrayerTimes } from "@/components/prayer/PrayerTimes";
 import { AyahBlock } from "@/components/quran/AyahBlock";
@@ -72,6 +73,9 @@ export default async function DashboardPage() {
       <section aria-label="Prayer times" className="neu-raised mb-6 p-5 sm:p-6">
         <PrayerTimes compact />
       </section>
+
+      {/* The children's own section, in plain sight for the family */}
+      <NoorWorldCard variant="feature" className="mb-6" />
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Tonight: the main card (skeuomorphic paper) */}

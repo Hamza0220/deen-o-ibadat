@@ -64,7 +64,8 @@ export default function AboutPage() {
             </li>
             <li>
               <a href="https://github.com/fawazahmed0/hadith-api">Hadith API</a> by Fawaz Ahmed (public domain):
-              Arabic, Urdu and English hadith with gradings, linked to{" "}
+              Arabic, Urdu and English hadith with gradings (Sahih al-Bukhari, Sunan Abi Dawud, Sunan an-Nasa&apos;i, Jami&apos;
+              at-Tirmidhi), linked to{" "}
               <a href="https://sunnah.com">sunnah.com</a>.
             </li>
             <li>

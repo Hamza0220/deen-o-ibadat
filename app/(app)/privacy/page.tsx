@@ -52,6 +52,10 @@ export default function PrivacyPage() {
             <li>The last page you read and your bookmarks.</li>
             <li>Tasbeeh counts, khatam progress, Ramadan fasts and your taraweeh start date.</li>
             <li>
+              Family profiles (a name or nickname and an icon, with no account or password) and each child&apos;s Noor
+              World progress.
+            </li>
+            <li>
               Your place for prayer times: a city you choose, or your location rounded to about 1 km. Prayer times and the
               Qibla are calculated on your device. Your location is never sent to us.
             </li>
@@ -189,7 +193,9 @@ export default function PrivacyPage() {
             The App is not directed at children under 13, and we do not knowingly collect personal data from anyone
             under 18. Please do not send a question or sign up for an iftar if you are under 18; ask a parent or
             guardian to do it. If we learn that we have data from someone under 18, we delete it. Parents are welcome to
-            read the Quran with their children in the App: nothing is collected while reading.
+            read the Quran with their children in the App: nothing is collected while reading. Noor World, the
+            children&apos;s section, collects nothing either: a child&apos;s profile and progress are kept only on your
+            device.
           </p>
         </LegalSection>
 

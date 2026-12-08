@@ -2,12 +2,15 @@ import {
   BookOpenTextIcon,
   CheckIcon,
   DropIcon,
+  FootprintsIcon,
   HandHeartIcon,
   HandsPrayingIcon,
   HourglassIcon,
   LockSimpleIcon,
+  MicrophoneStageIcon,
   MosqueIcon,
   PenNibIcon,
+  QuotesIcon,
   ShieldCheckIcon,
   SparkleIcon,
   SunHorizonIcon,
@@ -35,6 +38,9 @@ const ICONS: Record<StageIcon, Icon> = {
   jannah: TreeIcon,
   nas: ShieldCheckIcon,
   falaq: SunHorizonIcon,
+  recite: MicrophoneStageIcon,
+  "salah-steps": FootprintsIcon,
+  "salah-words": QuotesIcon,
 };
 
 export type StageState = "done" | "current" | "open" | "locked";

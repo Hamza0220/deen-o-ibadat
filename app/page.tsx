@@ -2,19 +2,39 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowRightIcon,
+  BookmarkSimpleIcon,
   BookOpenTextIcon,
   CalendarCheckIcon,
+  CalendarDotsIcon,
   ChatsCircleIcon,
   CheckIcon,
+  ClockIcon,
+  CompassIcon,
+  FootprintsIcon,
   ForkKnifeIcon,
+  HandCoinsIcon,
+  HandsPrayingIcon,
+  HandTapIcon,
   HeadphonesIcon,
+  LampIcon,
+  LockKeyIcon,
+  MagnifyingGlassIcon,
+  MicrophoneStageIcon,
   MoonStarsIcon,
   PauseIcon,
+  ScrollIcon,
   SealCheckIcon,
   ShieldCheckIcon,
+  SparkleIcon,
+  SunHorizonIcon,
+  TranslateIcon,
+  UsersThreeIcon,
   WaveformIcon,
 } from "@phosphor-icons/react/ssr";
 import { Logo } from "@/components/brand/Logo";
+import { Stars } from "@/components/kids/Scenery";
+import { Siraj } from "@/components/kids/Siraj";
+import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import { AyahBlock } from "@/components/quran/AyahBlock";
 import { Button } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
@@ -24,7 +44,8 @@ import { getVerses, type Verse } from "@/lib/quran/verses";
 /* ---------------------------------------------------------------------
    Landing page: ONE continuous story in light "dawn" colours.
    Hero = Breathe-style layout + Quran.com-style ayah backdrop.
-   Each full-screen panel = a real problem, our answer, and a related ayah.
+   Each full-screen panel = a real problem, our answer, and a related ayah: Taraweeh first, then the
+   Quran, daily worship, community, Noor World for children and family profiles, all in the same flow.
    All Quran text comes from the API (never typed by hand).
    --------------------------------------------------------------------- */
 
@@ -38,6 +59,10 @@ const STORY_KEYS = {
   askKnowledge: "16:43",
   preserved: "15:9",
   ramadan: "2:185",
+  easyQuran: "54:17",
+  prayerTimes: "4:103",
+  read: "96:1",
+  family: "25:74",
 } as const;
 
 export default async function LandingPage() {
@@ -89,6 +114,28 @@ export default async function LandingPage() {
           verse={v(STORY_KEYS.ease)}
         />
         <Story
+          id="quran"
+          reverse
+          eyebrow="The Quran"
+          icon={<BookOpenTextIcon size={26} weight="light" />}
+          title="The whole Quran, in a language you understand."
+          problem="An ayah you half-remember and can't find. A mushaf you can read but not follow."
+          answer="A full mushaf with Urdu and English translation, recitation with the words lighting up, bookmarks, and search in Urdu, Arabic or English."
+          visual={<QuranMock />}
+          verse={v(STORY_KEYS.easyQuran)}
+        />
+        <Story
+          id="daily"
+          eyebrow="Every day"
+          icon={<SunHorizonIcon size={26} weight="light" />}
+          title="Every prayer, every day, in one calm place."
+          problem="Prayer times in one app, the qibla in another, a tasbeeh counter in a third, and ads in all of them."
+          answer="Prayer, Sehri and Iftar times for your city, the qibla, the Islamic calendar, tasbeeh, duas from the Quran and Sahih al-Bukhari, the 99 Names, a daily hadith, khatam and fasts, and zakat. One app, no ads."
+          visual={<DailyMock />}
+          verse={v(STORY_KEYS.prayerTimes)}
+        />
+        <Story
+          id="iftar"
           reverse
           eyebrow="Iftar Table"
           icon={<ForkKnifeIcon size={26} weight="light" />}
@@ -99,6 +146,7 @@ export default async function LandingPage() {
           verse={v(STORY_KEYS.feeding)}
         />
         <Story
+          id="ask"
           eyebrow="Ask a Teacher"
           icon={<ChatsCircleIcon size={26} weight="light" />}
           title="Ask the people of knowledge."
@@ -108,6 +156,30 @@ export default async function LandingPage() {
           verse={v(STORY_KEYS.askKnowledge)}
         />
         <Story
+          id="kids"
+          reverse
+          eyebrow="Noor World · for children"
+          icon={<LampIcon size={26} weight="light" />}
+          title="A world of light, made for your children."
+          problem="Children learn best one small step at a time, but most apps are loud, full of ads, or start far too far ahead."
+          answer="Noor World is their own space, separate from the app: the first ayat, the Arabic letters, reciting with a Qari in tajweed colours, and how to pray, step by step from the hadith. Siraj the lantern guides them, and there is no music and no ads."
+          visual={<KidsMock />}
+          verse={v(STORY_KEYS.read)}
+          action={{ href: "/kids", label: "Open Noor World" }}
+        />
+        <Story
+          id="family"
+          eyebrow="Family profiles"
+          icon={<UsersThreeIcon size={26} weight="light" />}
+          title="One phone, the whole family."
+          problem="Parents and children share one device, and everyone's progress ends up mixed together."
+          answer="Add a profile for each grown-up and child. Every child keeps their own Noor World journey. No accounts and no passwords: profiles stay on your device."
+          visual={<FamilyMock />}
+          verse={v(STORY_KEYS.family)}
+          action={{ href: "/profiles", label: "Set up profiles" }}
+        />
+        <Story
+          id="promise"
           reverse
           eyebrow="Our promise"
           icon={<ShieldCheckIcon size={26} weight="light" />}
@@ -133,28 +205,40 @@ function TopNav() {
     <header className="fixed inset-x-0 top-3 z-50 px-3 sm:top-4 sm:px-6">
       <nav
         aria-label="Main"
-        className="glass mx-auto flex max-w-6xl items-center justify-between rounded-full py-2 pl-4 pr-2 sm:pl-5"
+        className="glass mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full py-2 pl-3.5 pr-2 sm:pl-5"
       >
-        <Link href="/" aria-label="Deen o Ibadat home" className="rounded-full">
+        <Link href="/" aria-label="Deen o Ibadat home" className="shrink-0 whitespace-nowrap rounded-full">
           <Logo />
         </Link>
-        <ul className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
+        <ul className="hidden items-center gap-0.5 text-sm font-medium text-muted lg:flex">
           {[
             ["#story", "Taraweeh"],
+            ["#quran", "Quran"],
+            ["#daily", "Every day"],
             ["#iftar", "Iftar Table"],
             ["#ask", "Ask a Teacher"],
-            ["#promise", "Our promise"],
+            ["#family", "Family"],
           ].map(([href, label]) => (
             <li key={href}>
-              <a href={href} className="rounded-full px-3.5 py-2 transition-colors hover:bg-raised hover:text-text">
+              <a href={href} className="rounded-full px-3 py-2 transition-colors hover:bg-raised hover:text-text">
                 {label}
               </a>
             </li>
           ))}
         </ul>
-        <Button href="/dashboard" variant="gold" className="rounded-full px-5">
-          Open app
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Noor World for children: its own highlighted entry, never hidden */}
+          <a
+            href="#kids"
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(135deg,#0b1026,#3d2f72)] px-2.5 text-sm sm:px-3.5 font-semibold text-[#fff8e6] ring-1 ring-[#f5c451]/40 transition-transform hover:-translate-y-0.5"
+          >
+            <LampIcon size={18} weight="duotone" className="text-[#f5c451]" aria-hidden />
+            Kids
+          </a>
+          <Button href="/dashboard" variant="gold" className="whitespace-nowrap rounded-full px-4 sm:px-5">
+            Open<span className="hidden sm:inline"> app</span>
+          </Button>
+        </div>
       </nav>
     </header>
   );
@@ -251,6 +335,7 @@ function Hero({ backdrop }: { backdrop: Verse[] }) {
 /* --------------------------------- Story -------------------------------- */
 
 function Story({
+  id,
   eyebrow,
   icon,
   title,
@@ -258,8 +343,11 @@ function Story({
   answer,
   visual,
   verse,
+  action,
   reverse = false,
 }: {
+  /** Anchor for the navigation */
+  id?: string;
   eyebrow: string;
   icon: ReactNode;
   title: ReactNode;
@@ -267,9 +355,10 @@ function Story({
   answer: string;
   visual: ReactNode;
   verse?: Verse;
+  /** Optional link straight into that part of the app */
+  action?: { href: string; label: string };
   reverse?: boolean;
 }) {
-  const id = eyebrow === "Iftar Table" ? "iftar" : eyebrow === "Ask a Teacher" ? "ask" : eyebrow === "Our promise" ? "promise" : undefined;
   return (
     <section id={id} className="flex min-h-svh scroll-mt-20 items-center px-4 py-24 sm:px-6" aria-label={eyebrow}>
       <div className="reveal mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
@@ -285,6 +374,12 @@ function Story({
             {answer}
           </p>
           <div className="mt-8">{visual}</div>
+          {action && (
+            <Button href={action.href} variant="neu" className="mt-6 rounded-full">
+              {action.label}
+              <ArrowRightIcon size={16} weight="bold" aria-hidden />
+            </Button>
+          )}
         </div>
         <div className={reverse ? "lg:order-1" : ""}>
           {verse ? <AyahBlock verse={verse} /> : <VerseUnavailable />}
@@ -409,6 +504,121 @@ function CareMock() {
   );
 }
 
+function QuranMock() {
+  return (
+    <div className="neu-raised max-w-md p-4" aria-hidden="true">
+      <div className="neu-inset flex items-center gap-2.5 rounded-full px-4 py-3 text-sm text-muted">
+        <MagnifyingGlassIcon size={18} weight="light" className="text-accent" />
+        patience
+        <span className="ml-auto text-xs">Urdu · Arabic · English</span>
+      </div>
+      <ul className="mt-3 space-y-2.5">
+        {[
+          { Icon: TranslateIcon, t: "Translation beside every ayah", s: "Urdu and English" },
+          { Icon: WaveformIcon, t: "Listen word by word", s: "The words light up as it is recited" },
+          { Icon: BookmarkSimpleIcon, t: "Bookmarks", s: "Continue where you stopped" },
+        ].map(({ Icon, t, s }) => (
+          <li key={t} className="neu-inset flex items-center gap-3 px-3.5 py-3">
+            <Icon size={20} weight="light" className="shrink-0 text-accent" />
+            <div>
+              <p className="text-sm font-semibold">{t}</p>
+              <p className="text-xs text-muted">{s}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DailyMock() {
+  const tools = [
+    { Icon: ClockIcon, t: "Prayer times" },
+    { Icon: CompassIcon, t: "Qibla" },
+    { Icon: CalendarDotsIcon, t: "Calendar" },
+    { Icon: HandTapIcon, t: "Tasbeeh" },
+    { Icon: HandsPrayingIcon, t: "Duas" },
+    { Icon: SparkleIcon, t: "99 Names" },
+    { Icon: ScrollIcon, t: "Hadith" },
+    { Icon: HandCoinsIcon, t: "Zakat" },
+  ];
+  return (
+    <ul className="grid max-w-md grid-cols-4 gap-2.5" aria-label="Daily tools in the app">
+      {tools.map(({ Icon, t }) => (
+        <li key={t} className="neu-raised-sm flex flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center">
+          <span className="metal-gold grid h-10 w-10 place-items-center rounded-xl">
+            <Icon size={20} aria-hidden />
+          </span>
+          <span className="text-[0.7rem] font-semibold leading-tight">{t}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A small window into Noor World: its own night sky, kept the same in every theme. */
+function KidsMock() {
+  const stages = [
+    { Icon: BookOpenTextIcon, hue: "#ffcf7a", label: "First ayat" },
+    { Icon: MicrophoneStageIcon, hue: "#7fe0c8", label: "Recite with the Qari" },
+    { Icon: FootprintsIcon, hue: "#9fe3a8", label: "How to pray" },
+    { Icon: LockKeyIcon, hue: "#d9d6e8", label: "Opens next" },
+  ];
+  return (
+    <div className="relative isolate max-w-md overflow-hidden rounded-[1.75rem] p-5 text-[#fff8e6] shadow-[0_24px_48px_-28px_rgba(11,16,38,0.9)] ring-1 ring-[#f5c451]/30">
+      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(160deg,#0b1026_0%,#1b1d52_50%,#3d2f72_85%,#8f5a86_100%)]" />
+      <Stars className="pointer-events-none absolute inset-0 -z-10" count={28} />
+      <div className="flex items-center gap-3">
+        <Siraj gradientId="siraj-landing" className="kw-float w-10 shrink-0" style={{ animationDuration: "3.2s" }} />
+        <div>
+          <p className="font-semibold">Noor World</p>
+          <p lang="ur" className="urdu-text text-sm leading-[2] text-[#f5c451]">
+            نور کی دنیا
+          </p>
+        </div>
+      </div>
+      <ol className="mt-4 grid grid-cols-4 gap-2" aria-label="A few of the stages">
+        {stages.map(({ Icon, hue, label }, i) => (
+          <li key={label} className="flex flex-col items-center gap-1.5 text-center">
+            <span
+              className="grid size-12 place-items-center rounded-full text-[#2a2350] shadow-[inset_0_2px_0_rgba(255,255,255,0.55),inset_0_-3px_0_rgba(0,0,0,0.15)]"
+              style={{ background: hue }}
+            >
+              <Icon size={22} weight="duotone" aria-hidden />
+            </span>
+            <span className="text-[0.68rem] font-semibold leading-tight text-white/85">
+              {i + 1}. {label}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 rounded-2xl bg-white/10 px-3 py-2 text-xs leading-5 text-white/80 ring-1 ring-white/15">
+        Listen, repeat and learn: Urdu and English side by side, a guided tour, and progress that stays on your device.
+      </p>
+    </div>
+  );
+}
+
+function FamilyMock() {
+  const family = [
+    { name: "Ammi", avatar: "moon", kind: "Grown-up" },
+    { name: "Abbu", avatar: "book", kind: "Grown-up" },
+    { name: "Sara", avatar: "star", kind: "3 of 16 stages" },
+    { name: "Ali", avatar: "bird", kind: "1 of 16 stages" },
+  ] as const;
+  return (
+    <ul className="neu-raised grid max-w-md grid-cols-2 gap-2.5 p-4 sm:grid-cols-4" aria-label="Example family profiles">
+      {family.map((p) => (
+        <li key={p.name} className="neu-inset flex flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center">
+          <ProfileAvatar avatar={p.avatar} size="md" />
+          <span className="text-sm font-semibold">{p.name}</span>
+          <span className="text-[0.68rem] leading-tight text-muted">{p.kind}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function WaveBars() {
   const heights = [8, 14, 22, 12, 18, 26, 16, 10, 20, 14, 8, 12];
   return (
@@ -437,6 +647,10 @@ function FinalCall({ verse }: { verse?: Verse }) {
           <Button href="/dashboard" variant="gold" size="lg" className="rounded-full">
             Open the app
             <ArrowRightIcon size={18} weight="bold" aria-hidden />
+          </Button>
+          <Button href="/kids" variant="neu" size="lg" className="rounded-full">
+            <LampIcon size={18} weight="duotone" aria-hidden />
+            Noor World for kids
           </Button>
           <Button href="/iftar" variant="neu" size="lg" className="rounded-full">
             Start an iftar

@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type UIEvent } from "react";
-import { GearSixIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { LampIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/Logo";
+import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
+import { ProfileChip } from "@/components/profiles/ProfileChip";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { MORE, NAV, activeIndex, isActive } from "@/lib/nav";
 import { cn } from "@/lib/cn";
@@ -56,7 +58,10 @@ function SidebarView({ pathname }: { pathname: string }) {
         <Logo />
       </Link>
 
-      <nav aria-label="App" className="mt-8 flex-1">
+      {/* Noor World is the children's own space: shown on its own, never buried in the menu */}
+      <NoorWorldCard variant="sidebar" className="mt-6" />
+
+      <nav aria-label="App" className="mt-6 flex-1">
         <ul className="space-y-1.5">
           {NAV.filter((item) => item.href !== "/more").map(({ href, label, Icon }, index) => {
             const active = index === current;
@@ -102,7 +107,8 @@ function SidebarView({ pathname }: { pathname: string }) {
         </ul>
       </nav>
 
-      <div className="mt-4">
+      <div className="mt-4 space-y-2 border-t border-line pt-4">
+        <ProfileChip />
         <ThemeSwitcher compact className="w-full justify-between" />
       </div>
     </aside>
@@ -114,11 +120,20 @@ function SidebarView({ pathname }: { pathname: string }) {
 export function MobileTopBar() {
   return (
     <header className="sticky top-0 z-40 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
-      <div className="glass flex items-center justify-between rounded-full py-1.5 pl-4 pr-1.5">
-        <Link href="/" aria-label="Deen o Ibadat, back to the start page" className="rounded-full">
+      <div className="glass flex items-center justify-between gap-2 rounded-full py-1.5 pl-3.5 pr-1.5">
+        <Link href="/" aria-label="Deen o Ibadat, back to the start page" className="shrink-0 whitespace-nowrap rounded-full">
           <Logo />
         </Link>
         <div className="flex gap-2">
+          {/* Noor World for children, always one tap away */}
+          <Link
+            href="/kids"
+            aria-label="Noor World, for children"
+            className="flex h-11 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#0b1026,#3d2f72)] px-3 text-xs font-semibold text-[#fff8e6] ring-1 ring-[#f5c451]/40"
+          >
+            <LampIcon size={20} weight="duotone" className="text-[#f5c451]" aria-hidden />
+            Kids
+          </Link>
           <Link
             href="/search"
             aria-label="Search the Quran"
@@ -126,13 +141,7 @@ export function MobileTopBar() {
           >
             <MagnifyingGlassIcon size={22} weight="light" aria-hidden />
           </Link>
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted"
-          >
-            <GearSixIcon size={22} weight="light" aria-hidden />
-          </Link>
+          <ProfileChip compact />
         </div>
       </div>
     </header>

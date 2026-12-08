@@ -41,6 +41,7 @@ async function StageScene({ params }: { params: Promise<{ stage: string }> }) {
         <nav aria-label="Noor World" className="liquid-glass mx-auto flex max-w-xl items-center gap-3 bg-[#0b1026]/40 px-2 py-1.5">
           <Link
             href="/kids"
+            data-tour="map"
             className="flex min-h-14 items-center gap-2 rounded-2xl px-3 font-bold text-[#fff8e6] transition-colors hover:bg-white/10"
           >
             <MapTrifoldIcon weight="duotone" className="size-7" aria-hidden />

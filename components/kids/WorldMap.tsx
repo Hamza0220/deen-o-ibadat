@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { DoorOpenIcon, LockSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react";
-import type { KidsProgress } from "@/lib/kids/progress";
+import { useCallback, useState, type ReactNode } from "react";
+import { ArrowsLeftRightIcon, DoorOpenIcon, LockSimpleIcon, QuestionIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
+import { markTourSeen, type KidsProgress } from "@/lib/kids/progress";
+import type { Profile } from "@/lib/profiles";
 import { isUnlocked, STAGES, type Stage } from "@/lib/kids/stages";
 import { NoorMeter } from "./NoorMeter";
 import { WithSalawat } from "./Salawat";
+import { KidsTour, type TourStep } from "./KidsTour";
 import { Stars } from "./Scenery";
+import { Siraj } from "./Siraj";
 import { StageMedallion, type StageState } from "./StageMedallion";
 
 /**
- * The Noor World map: twelve stages on one path, from the basics upward, night at the top and dawn at the
+ * The Noor World map: every stage on one path, from the basics upward, night at the top and dawn at the
  * bottom. Stages open one after another. Every open stage is a large labelled link, so the map works with
  * taps, a keyboard and screen readers.
  */
@@ -28,11 +32,70 @@ function stateOf(stage: Stage, done: ReadonlySet<string>, currentId: string | un
   return isUnlocked(stage, done) ? "open" : "locked";
 }
 
-export function WorldMap({ progress, onReplay }: { progress: KidsProgress; onReplay: () => void }) {
+/** The map's guided tour (interface words, written by us) */
+const MAP_TOUR: TourStep[] = [
+  {
+    en: "Assalamu alaikum! I'm Siraj, your lantern. Let me show you around Noor World.",
+    ur: "السلام علیکم! میں سراج ہوں، آپ کا چراغ۔ آئیں، میں آپ کو نور کی دنیا دکھاؤں۔",
+  },
+  {
+    target: "current",
+    en: "Start here. The glowing stage is your next lesson. Tap it to begin.",
+    ur: "یہاں سے شروع کریں۔ چمکتا ہوا مرحلہ آپ کا اگلا سبق ہے۔ اسے دبائیں۔",
+  },
+  {
+    target: "locked",
+    en: "Stages open one by one. A locked stage opens when you finish the one before it.",
+    ur: "مرحلے ایک ایک کر کے کھلتے ہیں۔ بند مرحلہ پچھلا مکمل کرنے پر کھلتا ہے۔",
+  },
+  {
+    target: "meter",
+    en: "This is your Noor meter. Every stage you finish adds more light.",
+    ur: "یہ آپ کا نور میٹر ہے۔ ہر مرحلہ مکمل کرنے پر روشنی بڑھتی ہے۔",
+  },
+  {
+    target: "door",
+    en: "Want to see the Gate of Noor again? Tap the door.",
+    ur: "نور کا دروازہ دوبارہ دیکھنا ہو تو دروازہ دبائیں۔",
+  },
+  {
+    target: "grownups",
+    en: "Grown-ups can switch profiles and go back to the app here.",
+    ur: "بڑے یہاں سے پروفائل بدل سکتے ہیں اور ایپ میں واپس جا سکتے ہیں۔",
+  },
+  {
+    target: "help",
+    en: "Tap the question mark any time to see this tour again.",
+    ur: "یہ رہنمائی دوبارہ دیکھنے کے لیے سوالیہ نشان دبائیں۔",
+  },
+];
+
+export function WorldMap({
+  progress,
+  learner,
+  onReplay,
+  onSwitch,
+}: {
+  progress: KidsProgress;
+  /** The child whose journey this is (null for a guest) */
+  learner: Profile | null;
+  onReplay: () => void;
+  /** Lets another child take a turn (only when the family has more than one) */
+  onSwitch?: () => void;
+}) {
   const done = new Set(progress.done);
   const lit = STAGES.filter((stage) => done.has(stage.id)).length;
   const current = STAGES.find((stage) => !done.has(stage.id) && isUnlocked(stage, done));
+  const firstLocked = STAGES.find((stage) => !done.has(stage.id) && stage.id !== current?.id && !isUnlocked(stage, done));
   const height = STAGES.length * ROW;
+
+  // The tour opens by itself the first time, and again whenever the child asks for it.
+  const [tourAsked, setTourAsked] = useState(false);
+  const tourOpen = tourAsked || !progress.tours.includes("map");
+  const closeTour = useCallback(() => {
+    markTourSeen("map");
+    setTourAsked(false);
+  }, [setTourAsked]);
 
   return (
     <div className="relative isolate flex min-h-svh flex-1 flex-col">
@@ -48,17 +111,19 @@ export function WorldMap({ progress, onReplay }: { progress: KidsProgress; onRep
           aria-label="Noor World"
           className="liquid-glass mx-auto flex max-w-xl items-center gap-2 bg-[#0b1026]/40 px-3 py-1.5"
         >
-          <NoorMeter lit={lit} total={STAGES.length} />
+          <span data-tour="meter" className="rounded-full">
+            <NoorMeter lit={lit} total={STAGES.length} />
+          </span>
           <div className="min-w-0 flex-1 text-center leading-none">
             <p className="font-display-tight text-lg font-semibold text-[#fff8e6] sm:text-2xl">Noor World</p>
             <p lang="ur" className="urdu-text text-sm leading-[2] text-[#f5c451]">
               نور کی دنیا
             </p>
           </div>
-          <BarButton onClick={onReplay} label="Open the door again" ur="دروازہ">
+          <BarButton onClick={onReplay} label="Open the door again" ur="دروازہ" tour="door">
             <DoorOpenIcon weight="duotone" className="size-6" aria-hidden />
           </BarButton>
-          <BarButton href="/dashboard" label="Grown-ups: back to the app" ur="بڑوں کے لیے">
+          <BarButton href="/profiles" label="Grown-ups: profiles and the app" ur="بڑوں کے لیے" tour="grownups">
             <UsersThreeIcon weight="duotone" className="size-6" aria-hidden />
           </BarButton>
         </nav>
@@ -66,7 +131,25 @@ export function WorldMap({ progress, onReplay }: { progress: KidsProgress; onRep
 
       <main className="flex flex-1 flex-col items-center px-3 pb-24">
         <div className="kw-rise mt-8 max-w-md px-2 text-center">
-          <h1 className="font-display-tight text-4xl font-semibold text-[#fff8e6] sm:text-5xl">Your journey</h1>
+          {learner && (
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-2 text-[#fff8e6] ring-1 ring-white/20">
+              <ProfileAvatar avatar={learner.avatar} size="sm" />
+              <span className="max-w-40 truncate font-bold">{learner.name}</span>
+              {onSwitch && (
+                <button
+                  type="button"
+                  onClick={onSwitch}
+                  aria-label="Someone else's turn"
+                  className="grid size-9 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[#f5c451]"
+                >
+                  <ArrowsLeftRightIcon weight="bold" aria-hidden />
+                </button>
+              )}
+            </div>
+          )}
+          <h1 className="font-display-tight text-4xl font-semibold text-[#fff8e6] sm:text-5xl">
+            {learner ? `${learner.name}'s journey` : "Your journey"}
+          </h1>
           <p lang="ur" className="urdu-text mt-1 text-2xl leading-[2] text-[#f5c451]">
             آپ کا سفر
           </p>
@@ -88,10 +171,29 @@ export function WorldMap({ progress, onReplay }: { progress: KidsProgress; onRep
         <ol className="relative mt-6 w-full max-w-md" style={{ height }} aria-label="Stages">
           <PathLine done={done} height={height} />
           {STAGES.map((stage, i) => (
-            <StageNode key={stage.id} stage={stage} index={i} state={stateOf(stage, done, current?.id)} />
+            <StageNode
+              key={stage.id}
+              stage={stage}
+              index={i}
+              state={stateOf(stage, done, current?.id)}
+              tour={stage.id === current?.id ? "current" : stage.id === firstLocked?.id ? "locked" : undefined}
+            />
           ))}
         </ol>
       </main>
+
+      {/* Help: shows the guided tour again */}
+      <button
+        type="button"
+        data-tour="help"
+        onClick={() => setTourAsked(true)}
+        aria-label="Show me around again"
+        className="clay clay-press fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 grid size-14 place-items-center [--clay:#f5c451] [border-radius:999px]"
+      >
+        <QuestionIcon weight="bold" className="size-7" aria-hidden />
+      </button>
+
+      <KidsTour steps={MAP_TOUR} open={tourOpen} onClose={closeTour} />
     </div>
   );
 }
@@ -102,12 +204,15 @@ function BarButton({
   ur,
   href,
   onClick,
+  tour,
   children,
 }: {
   label: string;
   ur: string;
   href?: string;
   onClick?: () => void;
+  /** Name used by the guided tour to point at this button */
+  tour?: string;
   children: ReactNode;
 }) {
   const className =
@@ -121,17 +226,17 @@ function BarButton({
     </>
   );
   return href ? (
-    <Link href={href} aria-label={label} className={className}>
+    <Link href={href} aria-label={label} className={className} data-tour={tour}>
       {body}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} aria-label={label} className={className}>
+    <button type="button" onClick={onClick} aria-label={label} className={className} data-tour={tour}>
       {body}
     </button>
   );
 }
 
-function StageNode({ stage, index, state }: { stage: Stage; index: number; state: StageState }) {
+function StageNode({ stage, index, state, tour }: { stage: Stage; index: number; state: StageState; tour?: string }) {
   const x = xOf(index);
   const labelRight = x < 50;
   const locked = state === "locked";
@@ -167,8 +272,13 @@ function StageNode({ stage, index, state }: { stage: Stage; index: number; state
   const row = `flex items-center gap-3 ${labelRight ? "" : "flex-row-reverse"}`;
 
   return (
-    <li className="absolute -translate-y-1/2" style={{ ...anchor, top: yOf(index) }}>
-      {state === "current" && <Siraj side={labelRight ? "left" : "right"} />}
+    <li className="absolute -translate-y-1/2 rounded-[28px]" style={{ ...anchor, top: yOf(index) }} data-tour={tour}>
+      {state === "current" && (
+        <Siraj
+          className={`kw-float pointer-events-none absolute -top-6 w-10 ${labelRight ? "-left-11" : "-right-11"}`}
+          style={{ animationDuration: "3.2s" }}
+        />
+      )}
       {locked ? (
         <div className={row}>
           {content}
@@ -225,32 +335,6 @@ function PathLine({ done, height }: { done: ReadonlySet<string>; height: number 
           />
         </g>
       ))}
-    </svg>
-  );
-}
-
-/** Siraj the Lantern (no face) floats beside the stage to do next. */
-function Siraj({ side }: { side: "left" | "right" }) {
-  return (
-    <svg
-      viewBox="0 0 48 64"
-      aria-hidden
-      className={`kw-float pointer-events-none absolute -top-6 w-10 ${side === "left" ? "-left-11" : "-right-11"}`}
-      style={{ animationDuration: "3.2s" }}
-    >
-      <defs>
-        <radialGradient id="siraj-light">
-          <stop offset="0" stopColor="#fffbe0" />
-          <stop offset="0.5" stopColor="#ffd56b" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#f5c451" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle className="kw-flicker" cx="24" cy="38" r="24" fill="url(#siraj-light)" />
-      <path d="M24 2a5 5 0 0 1 5 5h-10a5 5 0 0 1 5-5Z" fill="#3cc6b4" />
-      <rect x="12" y="8" width="24" height="7" rx="3.5" fill="#3cc6b4" />
-      <rect x="14" y="15" width="20" height="30" rx="8" fill="#fff1b8" fillOpacity="0.55" stroke="#f5c451" strokeWidth="2.5" />
-      <ellipse className="kw-flicker" cx="24" cy="31" rx="4" ry="7" fill="#fffbe0" />
-      <rect x="12" y="45" width="24" height="7" rx="3.5" fill="#3cc6b4" />
     </svg>
   );
 }

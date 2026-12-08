@@ -125,7 +125,11 @@ export type GradedHadith = Omit<Hadith, "book"> & {
 const COLLECTIONS = {
   bukhari: { name: "Sahih al-Bukhari", sunnah: "bukhari" },
   tirmidhi: { name: "Jami' at-Tirmidhi", sunnah: "tirmidhi" },
+  abudawud: { name: "Sunan Abi Dawud", sunnah: "abudawud" },
+  nasai: { name: "Sunan an-Nasa'i", sunnah: "nasai" },
 } as const;
+
+export type HadithCollection = keyof typeof COLLECTIONS;
 
 type SingleHadith = { hadiths: { hadithnumber: number; text: string; grades?: { name: string; grade: string }[] }[] };
 

@@ -2,7 +2,11 @@ import "server-only";
 import { getRecitationRange, type WordTiming } from "@/lib/quran/recitation";
 import { getVerse, TRANSLATIONS } from "@/lib/quran/verses";
 import { getVerseWords } from "@/lib/quran/words";
+import { placeAnswer, seed } from "./pick";
+import { getSalahStepsContent, getSalahWordsContent, type SalahStepsContent, type SalahWordsContent } from "./salah-content";
 import { NOORANI_AYAT, SINGLE_LETTER_AYAT, type Stage } from "./stages";
+import { getTajweed } from "./tajweed";
+import type { TajweedPiece } from "./tajweed-rules";
 
 /**
  * Everything one stage needs, gathered from the existing sources: ayah text, translations and word meanings
@@ -30,9 +34,15 @@ export type NooraniWord = { key: string; text: string; letters: string[]; audio:
 export type CompleteQuiz = { kind: "complete"; key: string; words: KidsWord[]; missing: number; options: KidsWord[] };
 export type LetterQuiz = { kind: "letter"; key: string; audio: KidsAudio; answer: string; options: string[] };
 
+/** An ayah for reciting after the Qari, with its tajweed colours (null if the source has none) */
+export type QiratAyah = KidsAyah & { tajweed: TajweedPiece[] | null };
+
 export type StageContent =
   | { kind: "ayat"; ayat: KidsAyah[]; quiz: CompleteQuiz | null }
-  | { kind: "letters"; noorani: NooraniWord[]; quiz: LetterQuiz | null };
+  | { kind: "letters"; noorani: NooraniWord[]; quiz: LetterQuiz | null }
+  | { kind: "qirat"; ayat: QiratAyah[]; quiz: CompleteQuiz | null }
+  | SalahStepsContent
+  | SalahWordsContent;
 
 export const TRANSLATION_NAMES = { ur: TRANSLATIONS.ur.name, en: TRANSLATIONS.en.name } as const;
 export const URDU_VOICE = { name: "Shamshad Ali Khan", source: "everyayah.com" } as const;
@@ -71,25 +81,9 @@ export async function getKidsAyah(key: string): Promise<KidsAyah> {
   };
 }
 
-/** A stable number from a string (FNV-1a with a final mix), so a quiz looks the same on every visit. */
-function seed(text: string): number {
-  let h = 0x811c9dc5;
-  for (const ch of text) {
-    h ^= ch.charCodeAt(0);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b) >>> 0;
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35) >>> 0;
-  h ^= h >>> 16;
-  return h >>> 0;
-}
-
-/** The answer placed among the other options at a stable slot chosen by `by`. */
-function placeAnswer<T>(answer: T, others: T[], by: number): T[] {
-  const slot = by % (others.length + 1);
-  return [...others.slice(0, slot), answer, ...others.slice(slot)];
+async function getQiratAyah(key: string): Promise<QiratAyah> {
+  const [ayah, tajweed] = await Promise.all([getKidsAyah(key), getTajweed(key).catch(() => null)]);
+  return { ...ayah, tajweed };
 }
 
 /** "Complete the ayah": hide the longest word and offer it with two other words of the same ayah. */
@@ -142,6 +136,15 @@ export async function getStageContent(stage: Stage): Promise<StageContent> {
     const settled = await Promise.allSettled(NOORANI_AYAT.map(getNooraniWord));
     const noorani = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     return { kind: "letters", noorani, quiz: letterQuiz(noorani) };
+  }
+  if (stage.kind === "salah-steps") return getSalahStepsContent();
+  if (stage.kind === "salah-words") return getSalahWordsContent();
+  if (stage.kind === "qirat") {
+    const settled = await Promise.allSettled(stage.ayat.map(getQiratAyah));
+    const ayat = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    // The longest ayah makes the best "which word is missing?" question.
+    const practice = [...ayat].sort((a, b) => b.words.length - a.words.length)[0];
+    return { kind: "qirat", ayat, quiz: practice ? completeQuiz(practice) : null };
   }
   const settled = await Promise.allSettled(stage.ayat.map(getKidsAyah));
   const ayat = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));

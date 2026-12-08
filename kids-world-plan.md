@@ -1,7 +1,32 @@
-# Noor World (نور کی دنیا): detailed plan, v3
+# Noor World (نور کی دنیا): detailed plan, v4
 
-Status: v3 is built (8 Dec). Section 0 below is what the children see now; sections 1 to 10 are the v2 plan,
-kept for the story and design ideas. Where they differ, section 0 wins.
+Status: v4 is built (8 Dec). Section 00 is the newest; section 0 is v3; sections 1 to 10 are the v2 plan, kept
+for the story and design ideas. Where they differ, the newer section wins.
+
+## 00. What changed in v4 (built)
+
+Hamza asked for Noor World to be its own, prominent section (not a line in the sidebar), qirat and namaz
+learning, a guided tour for children, profiles for children and grown-ups, and a landing page that shows
+everything in one continuous flow.
+
+- **16 stages** (lib/kids/stages.ts, numbers come from the order): two qirat stages (recite Al-Ikhlas,
+  recite Al-Fatiha) and two namaz stages (how to pray, words of the prayer) were added along the path.
+- **Qirat**: listen and repeat 1, 3 or 5 times, normal or slow speed, a "your turn" pause after each time;
+  Quran Foundation's tajweed colours with the rule names only (no explanations: "ask your teacher").
+- **Namaz, from the hadith only**: the order comes from Sahih al-Bukhari 757 and 789; each dhikr is cut by
+  position from the hadith API text (never typed), with its source, grading and a "full hadith" disclosure.
+  Postures are faceless pictograms. Rak'ahs, hand position and fiqh details: "learn from parents or teacher".
+  The source gives no Urdu meaning for ruku, qawmah, sajdah, jalsah and salam: the card says so.
+- **Profiles** (lib/profiles.ts, /profiles): grown-ups and children, a name and an icon, on the device only.
+  Each child has their own progress (dio:v1:kids-progress:<id>); the first child keeps earlier progress.
+  Noor World asks "who is learning today?" when there are child profiles.
+- **Guided tour** (components/kids/KidsTour.tsx): Siraj points at one thing at a time in English and Urdu, on
+  the map and in a stage; opens by itself the first time, "?" shows it again.
+- **Placement**: Noor World left the More list. It has a night-sky card at the top of the sidebar, a Kids
+  button in the phone's top bar, a card on the dashboard and the More page, and a Kids pill and a full panel
+  on the landing page (with Quran, daily tools and family profiles panels, all in the same story flow).
+- **Scholar review needed**: the choice and order of the namaz hadith, the five missing meanings, the tajweed
+  rule names, and the ayat chosen for the new landing panels (54:17, 4:103, 96:1, 25:74).
 
 ## 0. What changed in v3 (built)
 

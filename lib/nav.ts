@@ -12,12 +12,12 @@ import {
   HandTapIcon,
   HouseIcon,
   InfoIcon,
-  LampIcon,
   MagnifyingGlassIcon,
   MoonStarsIcon,
   ScrollIcon,
   SparkleIcon,
   SquaresFourIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -32,7 +32,11 @@ export const NAV: NavItem[] = [
   { href: "/more", label: "More", urdu: "مزید", text: "All tools", Icon: SquaresFourIcon },
 ];
 
-/** Every other tool, shown on the More page and in the desktop sidebar. */
+/**
+ * Every other tool, shown on the More page and in the desktop sidebar. Noor World (the children's section)
+ * is not in this list: it has its own card at the top of the sidebar, the More page and the dashboard, and
+ * a button in the phone's top bar (components/kids/NoorWorldCard.tsx).
+ */
 export const MORE: NavItem[] = [
   { href: "/search", label: "Search the Quran", urdu: "قرآن میں تلاش", text: "Find an ayah in Urdu, Arabic or English", Icon: MagnifyingGlassIcon },
   { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon },
@@ -42,10 +46,10 @@ export const MORE: NavItem[] = [
   { href: "/names", label: "Names of Allah", urdu: "اسماء الحسنیٰ", text: "The 99 names, from the hadith", Icon: SparkleIcon },
   { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon },
   { href: "/calendar", label: "Islamic calendar", urdu: "اسلامی کیلنڈر", text: "Hijri dates, Eid ul Fitr and Eid ul Adha", Icon: CalendarDotsIcon },
-  { href: "/kids", label: "Noor World (kids)", urdu: "نور کی دنیا", text: "Children learn the Quran and Islam", Icon: LampIcon },
   { href: "/zakat", label: "Zakat and fitrana", urdu: "زکوٰۃ اور فطرانہ", text: "Work out zakat, fitrana and sadqa", Icon: HandCoinsIcon },
   { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon },
   { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon },
+  { href: "/profiles", label: "Family profiles", urdu: "گھر والوں کے پروفائل", text: "Grown-ups and children on this device", Icon: UsersThreeIcon },
   { href: "/settings", label: "Settings", urdu: "ترتیبات", text: "Theme, text size, translation, install", Icon: GearSixIcon },
   { href: "/about", label: "About and privacy", urdu: "تعارف اور رازداری", text: "Credits, privacy policy and terms", Icon: InfoIcon },
 ];

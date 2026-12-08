@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -10,15 +10,21 @@ import {
   PauseIcon,
   PlayIcon,
   PuzzlePieceIcon,
+  QuestionIcon,
   SpeakerHighIcon,
   StarIcon,
   TextAaIcon,
   TranslateIcon,
 } from "@phosphor-icons/react";
-import type { CompleteQuiz, KidsAyah, LetterQuiz, NooraniWord, StageContent } from "@/lib/kids/content";
-import { markStageDone, readKidsProgress, serverKidsProgress, subscribeKidsProgress } from "@/lib/kids/progress";
+import type { CompleteQuiz, KidsAyah, LetterQuiz, NooraniWord, QiratAyah, StageContent } from "@/lib/kids/content";
+import type { DhikrText, NextStepQuiz, Teaching, WhereQuiz } from "@/lib/kids/salah-content";
+import { markStageDone, markTourSeen, readKidsProgress, serverKidsProgress, subscribeKidsProgress } from "@/lib/kids/progress";
 import { isUnlocked, LETTERS, NOORANI, STAGES, type Stage } from "@/lib/kids/stages";
+import { CardTitle, Feedback, SoundButton, useQuestion, type HeadingRef } from "./cardParts";
 import type { GateCredits } from "./NoorGate";
+import { ReciteCard } from "./QiratCards";
+import { KidsTour, type TourStep } from "./KidsTour";
+import { DhikrCard, NextStepQuestion, StepsCard, TeachingCard, WhereQuestion } from "./SalahCards";
 import { useAyahPlayer, useClipPlayer } from "./useAyahPlayer";
 
 /**
@@ -35,11 +41,42 @@ type Card =
   | { kind: "letters" }
   | { kind: "noorani"; words: NooraniWord[] }
   | { kind: "letter-quiz"; quiz: LetterQuiz }
+  | { kind: "recite"; ayat: QiratAyah[] }
+  | { kind: "teaching"; teaching: Teaching }
+  | { kind: "steps"; dhikr: Partial<Record<string, DhikrText>> }
+  | { kind: "next-step"; quiz: NextStepQuiz }
+  | { kind: "dhikr"; d: DhikrText; index: number; count: number }
+  | { kind: "where"; quiz: WhereQuiz; dhikr: DhikrText | undefined }
   | { kind: "reward" };
+
+/** Cards that ask a question: Next waits until it is answered */
+const QUESTIONS = new Set<Card["kind"]>(["complete", "letter-quiz", "next-step", "where"]);
 
 export type NextStageInfo = { id: string; en: string; ur: string } | null;
 
 function buildCards(stage: Stage, content: StageContent): Card[] {
+  if (content.kind === "qirat") {
+    return [
+      ...(content.ayat.length ? [{ kind: "recite", ayat: content.ayat } as const] : []),
+      ...(content.quiz ? [{ kind: "complete", quiz: content.quiz } as const] : []),
+      { kind: "reward" },
+    ];
+  }
+  if (content.kind === "salah-steps") {
+    return [
+      ...(content.teaching ? [{ kind: "teaching", teaching: content.teaching } as const] : []),
+      { kind: "steps", dhikr: content.dhikr },
+      { kind: "next-step", quiz: content.quiz },
+      { kind: "reward" },
+    ];
+  }
+  if (content.kind === "salah-words") {
+    return [
+      ...content.dhikr.map((d, index): Card => ({ kind: "dhikr", d, index, count: content.dhikr.length })),
+      ...(content.quiz ? [{ kind: "where", quiz: content.quiz, dhikr: content.dhikr.find((d) => d.id === content.quiz?.dhikr) } as const] : []),
+      { kind: "reward" },
+    ];
+  }
   if (content.kind === "letters") {
     return [
       { kind: "letters" },
@@ -56,6 +93,35 @@ function buildCards(stage: Stage, content: StageContent): Card[] {
     { kind: "reward" },
   ];
 }
+
+/** The guided tour of a stage, shown the first time a child opens one (interface words, written by us) */
+const STAGE_TOUR: TourStep[] = [
+  {
+    target: "dots",
+    en: "Each stage has a few cards. These dots show where you are.",
+    ur: "ہر مرحلے میں چند کارڈ ہیں۔ یہ نقطے بتاتے ہیں کہ آپ کہاں ہیں۔",
+  },
+  {
+    target: "listen",
+    en: "Tap Listen to hear the Qari recite. The words light up as he reads.",
+    ur: "قاری کی تلاوت سننے کے لیے یہ بٹن دبائیں۔ پڑھتے ہوئے الفاظ چمکتے ہیں۔",
+  },
+  {
+    target: "translate",
+    en: "Tap Translation to hear what it means in Urdu.",
+    ur: "اردو میں مطلب سننے کے لیے یہ بٹن دبائیں۔",
+  },
+  {
+    target: "next",
+    en: "Tap Next for the next card. When a card asks a question, answer it first.",
+    ur: "اگلے کارڈ کے لیے آگے دبائیں۔ اگر کارڈ میں سوال ہو تو پہلے جواب دیں۔",
+  },
+  {
+    target: "map",
+    en: "Tap Map to go back to your journey any time.",
+    ur: "نقشہ دبا کر کسی بھی وقت اپنے سفر پر واپس جائیں۔",
+  },
+];
 
 export function LessonCards({
   stage,
@@ -74,8 +140,13 @@ export function LessonCards({
   const [solved, setSolved] = useState<number[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const card = cards[step];
-  const isQuestion = card.kind === "complete" || card.kind === "letter-quiz";
+  const isQuestion = QUESTIONS.has(card.kind);
   const canGoOn = !isQuestion || solved.includes(step);
+  const [tourAsked, setTourAsked] = useState(false);
+  const closeTour = useCallback(() => {
+    markTourSeen("stage");
+    setTourAsked(false);
+  }, [setTourAsked]);
 
   // Moving to a new card puts keyboard and screen-reader focus on its heading.
   useEffect(() => {
@@ -107,7 +178,10 @@ export function LessonCards({
     );
   }
 
-  if (content.kind === "ayat" && content.ayat.length === 0) {
+  const empty =
+    ((content.kind === "ayat" || content.kind === "qirat") && content.ayat.length === 0) ||
+    (content.kind === "salah-words" && content.dhikr.length === 0);
+  if (empty) {
     return (
       <div className="kw-card mt-6 p-6 text-center">
         <p className="font-bold">This stage could not load right now. Please try again in a little while.</p>
@@ -120,7 +194,12 @@ export function LessonCards({
 
   return (
     <div className="mt-6">
-      <ol className="flex flex-wrap items-center justify-center gap-2" aria-label={`Card ${step + 1} of ${cards.length}`}>
+      <div className="flex items-center justify-center gap-3">
+      <ol
+        data-tour="dots"
+        className="flex flex-wrap items-center justify-center gap-2 rounded-full p-1"
+        aria-label={`Card ${step + 1} of ${cards.length}`}
+      >
         {cards.map((c, i) => (
           <li
             key={i}
@@ -129,6 +208,15 @@ export function LessonCards({
           />
         ))}
       </ol>
+        <button
+          type="button"
+          onClick={() => setTourAsked(true)}
+          aria-label="How does this stage work?"
+          className="grid size-11 shrink-0 place-items-center rounded-full text-[#fff8e6] ring-1 ring-white/30 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#f5c451]"
+        >
+          <QuestionIcon weight="bold" className="size-5" aria-hidden />
+        </button>
+      </div>
 
       <section key={step} className="kw-card kw-rise mt-4 p-5 sm:p-8">
         {card.kind === "ayah" && (
@@ -142,6 +230,16 @@ export function LessonCards({
         {card.kind === "noorani" && <NooraniCard words={card.words} credits={credits} headingRef={heading} />}
         {card.kind === "letter-quiz" && (
           <LetterQuestion quiz={card.quiz} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
+        )}
+        {card.kind === "recite" && <ReciteCard ayat={card.ayat} credits={credits} headingRef={heading} />}
+        {card.kind === "teaching" && <TeachingCard teaching={card.teaching} headingRef={heading} />}
+        {card.kind === "steps" && <StepsCard dhikr={card.dhikr} headingRef={heading} />}
+        {card.kind === "next-step" && (
+          <NextStepQuestion quiz={card.quiz} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
+        )}
+        {card.kind === "dhikr" && <DhikrCard d={card.d} index={card.index} count={card.count} headingRef={heading} />}
+        {card.kind === "where" && (
+          <WhereQuestion quiz={card.quiz} dhikr={card.dhikr} headingRef={heading} onSolved={() => setSolved((s) => [...s, step])} />
         )}
         {card.kind === "reward" && <Reward stage={stage} next={next} headingRef={heading} />}
       </section>
@@ -164,6 +262,7 @@ export function LessonCards({
           </button>
           <button
             type="button"
+            data-tour="next"
             onClick={() => setStep((s) => Math.min(cards.length - 1, s + 1))}
             disabled={!canGoOn}
             className="clay clay-press inline-flex min-h-14 items-center gap-3 px-6 font-bold [--clay:#f5c451] disabled:pointer-events-none disabled:opacity-40"
@@ -178,64 +277,9 @@ export function LessonCards({
           </button>
         </nav>
       )}
+
+      <KidsTour steps={STAGE_TOUR} open={tourAsked || (step === 0 && !progress.tours.includes("stage"))} onClose={closeTour} />
     </div>
-  );
-}
-
-type HeadingRef = RefObject<HTMLHeadingElement | null>;
-
-/** Small label at the top of a card: icon, English and Urdu */
-function CardTitle({ icon, en, ur, headingRef }: { icon: ReactNode; en: string; ur: string; headingRef: HeadingRef }) {
-  return (
-    <h2
-      ref={headingRef}
-      tabIndex={-1}
-      className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#7a5a14] outline-none"
-    >
-      <span className="clay grid size-9 place-items-center rounded-full [--clay:#ffe08a]">{icon}</span>
-      {en}
-      <span aria-hidden>·</span>
-      <span lang="ur" className="urdu-text text-base font-normal normal-case tracking-normal">
-        {ur}
-      </span>
-    </h2>
-  );
-}
-
-/** A big clay sound button with a two-line label (English and Urdu) */
-function SoundButton({
-  playing,
-  onClick,
-  icon,
-  en,
-  ur,
-  hue,
-}: {
-  playing: boolean;
-  onClick: () => void;
-  icon: ReactNode;
-  en: string;
-  ur: string;
-  hue: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={playing}
-      className="clay clay-press flex min-h-16 flex-1 items-center justify-center gap-3 px-4"
-      style={{ ["--clay" as string]: hue }}
-    >
-      <span className="grid size-11 place-items-center rounded-full bg-white/50">
-        {playing ? <PauseIcon weight="fill" className="size-6" aria-hidden /> : icon}
-      </span>
-      <span className="text-left font-extrabold leading-tight">
-        {en}
-        <span lang="ur" className="urdu-text block text-base font-normal leading-[1.9]">
-          {ur}
-        </span>
-      </span>
-    </button>
   );
 }
 
@@ -284,9 +328,11 @@ function AyahCard({
             en="Listen"
             ur="تلاوت سنیں"
             hue="#3cc6b4"
+            tour="listen"
           />
         )}
         <SoundButton
+          tour="translate"
           playing={voicePlaying}
           onClick={() => {
             recitation.stop();
@@ -466,51 +512,6 @@ function NooraniCard({ words, credits, headingRef }: { words: NooraniWord[]; cre
       <p className="mt-3 text-center text-xs text-[#0b1026]/60">Recited by {credits.reciter} · Quran Foundation</p>
     </>
   );
-}
-
-/** Shared feedback line under a question: no timers, no scores. */
-function Feedback({ right, wrong, revealed }: { right: boolean; wrong: number; revealed: boolean }) {
-  return (
-    <p className="mt-5 min-h-14 text-center text-lg font-extrabold" aria-live="polite">
-      {right && (
-        <>
-          Correct! <span lang="ur" className="urdu-text font-normal">شاباش!</span>
-        </>
-      )}
-      {!right && wrong === 1 && (
-        <>
-          Try again <span lang="ur" className="urdu-text font-normal">دوبارہ کوشش کریں</span>
-        </>
-      )}
-      {revealed && (
-        <>
-          Here is the answer <span lang="ur" className="urdu-text font-normal">یہ رہا صحیح جواب</span>
-        </>
-      )}
-    </p>
-  );
-}
-
-/** One wrong answer gets "Try again"; after two, the right answer is shown and the child can go on. */
-function useQuestion(answer: string, onSolved: () => void) {
-  const [wrong, setWrong] = useState<string[]>([]);
-  const [right, setRight] = useState(false);
-  const revealed = !right && wrong.length >= 2;
-  const finished = right || revealed;
-
-  function pick(id: string) {
-    if (finished || wrong.includes(id)) return;
-    if (id === answer) {
-      setRight(true);
-      onSolved();
-    } else {
-      setWrong([...wrong, id]);
-      if (wrong.length + 1 >= 2) onSolved();
-    }
-  }
-
-  const stateOf = (id: string) => (id === answer && finished ? "right" : wrong.includes(id) ? "wrong" : undefined);
-  return { pick, stateOf, finished, right, revealed, wrongCount: wrong.length };
 }
 
 function CompleteQuestion({ quiz, onSolved, headingRef }: { quiz: CompleteQuiz; onSolved: () => void; headingRef: HeadingRef }) {

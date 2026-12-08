@@ -8,7 +8,7 @@ const PREFIX = "dio:";
 
 /**
  * "Delete my data" for everything kept on this device: settings, bookmarks,
- * last read, tasbeeh, khatam, fasts, prayer place. Asks once before deleting,
+ * last read, tasbeeh, khatam, fasts, prayer place, family profiles and Noor World progress. Asks once before deleting,
  * then reloads so every screen starts fresh. Data on our servers is deleted on
  * request (see the Privacy Policy).
  */
@@ -39,8 +39,8 @@ export function ClearDeviceData() {
     return (
       <div role="alertdialog" aria-labelledby="clear-confirm" className="neu-inset mt-4 p-4">
         <p id="clear-confirm" className="text-sm leading-6">
-          This deletes your settings, bookmarks, last read page, tasbeeh counts, khatam and fasts record and prayer place
-          from this device. It cannot be undone.
+          This deletes your settings, bookmarks, last read page, tasbeeh counts, khatam and fasts record, prayer place,
+          family profiles and the children&apos;s Noor World progress from this device. It cannot be undone.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
