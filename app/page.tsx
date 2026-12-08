@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RamadanCountdown } from "@/components/ramadan/RamadanCountdown";
 import type { ReactNode } from "react";
 import {
   ArrowRightIcon,
@@ -84,13 +85,18 @@ export default async function LandingPage() {
       <TopNav />
       <Hero backdrop={hero} />
 
+      {/* The welcome to Ramadan: a countdown to the first night (on the device, no data sent) */}
+      <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+        <RamadanCountdown variant="band" />
+      </div>
+
       <main id="story">
         <Story
           eyebrow="Taraweeh"
           icon={<MoonStarsIcon size={26} weight="light" />}
           title={<>&ldquo;I&apos;m just pretending to pray.&rdquo;</>}
           problem="Words of a Reddit user, and of many others every Ramadan: standing for an hour without understanding the recitation."
-          answer="Before Taraweeh, a three-minute brief of tonight's portion: the themes, the key ayat with their sources, and the names and stories to listen for. Then put the phone away and pray."
+          answer="Before Taraweeh, a three-minute brief of tonight's portion: the themes, the key ayat with their sources, the names and stories to listen for, and the words you will hear most often, with their meanings. Then put the phone away and pray."
           visual={<TonightMock />}
           verse={v(STORY_KEYS.reflect)}
         />

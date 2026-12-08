@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
  * The first night is the user's own date (set on Tonight, dio:v1:taraweeh-start) or the expected one; the real date
  * depends on the moon sighting where they live, and the card says so. Reads only; nothing leaves the device.
  * - "hero":    the top of the Ramadan page
+ * - "band":    the landing page, right below the hero
  * - "compact": the right-hand rail and the dashboard
  */
 
@@ -135,11 +136,11 @@ const UNITS = [
   { key: "seconds", en: "Seconds", short: "Sec", ur: "سیکنڈ" },
 ] as const;
 
-function Tiles({ ms, size }: { ms: number | null; size: "lg" | "sm" }) {
+function Tiles({ ms, size }: { ms: number | null; size: "lg" | "md" | "sm" }) {
   const parts = ms === null ? null : split(ms);
   const spoken = parts ? `${parts.days} days, ${parts.hours} hours and ${parts.minutes} minutes to go` : "Loading";
   return (
-    <div role="timer" aria-label={spoken} className={cn("grid grid-cols-4", size === "lg" ? "gap-2 sm:gap-4" : "gap-1.5")}>
+    <div role="timer" aria-label={spoken} className={cn("grid grid-cols-4", size === "sm" ? "gap-1.5" : "gap-2 sm:gap-3")}>
       {UNITS.map((unit) => {
         const value = parts ? parts[unit.key] : null;
         return (
@@ -148,7 +149,9 @@ function Tiles({ ms, size }: { ms: number | null; size: "lg" | "sm" }) {
             aria-hidden
             className={cn(
               "glass-night relative overflow-hidden text-center",
-              size === "lg" ? "rounded-2xl px-1 py-4 sm:rounded-3xl sm:py-6" : "rounded-xl px-0.5 py-2",
+              size === "lg" && "rounded-2xl px-1 py-4 sm:rounded-3xl sm:py-6",
+              size === "md" && "rounded-2xl px-1 py-3.5 sm:py-4",
+              size === "sm" && "rounded-xl px-0.5 py-2",
             )}
           >
             {/* light catching the top edge */}
@@ -156,7 +159,9 @@ function Tiles({ ms, size }: { ms: number | null; size: "lg" | "sm" }) {
             <span
               className={cn(
                 "block bg-[linear-gradient(180deg,#fff6d8_0%,#f5c451_55%,#c98b2a_100%)] bg-clip-text font-semibold tabular-nums leading-none text-transparent",
-                size === "lg" ? "font-display-tight text-4xl sm:text-6xl lg:text-7xl" : "text-xl",
+                size === "lg" && "font-display-tight text-4xl sm:text-6xl lg:text-7xl",
+                size === "md" && "font-display-tight text-3xl sm:text-5xl",
+                size === "sm" && "text-xl",
               )}
             >
               {value === null ? "--" : String(value).padStart(2, "0")}
@@ -164,10 +169,10 @@ function Tiles({ ms, size }: { ms: number | null; size: "lg" | "sm" }) {
             <span
               className={cn(
                 "mt-1.5 block font-semibold uppercase text-white/70",
-                size === "lg" ? "text-[10px] tracking-[0.2em] sm:text-xs" : "text-[9px] tracking-[0.12em]",
+                size === "sm" ? "text-[9px] tracking-[0.12em]" : "text-[10px] tracking-[0.2em] sm:text-xs",
               )}
             >
-              {size === "lg" ? unit.en : unit.short}
+              {size === "sm" ? unit.short : unit.en}
             </span>
             {size === "lg" && (
               <span lang="ur" className="urdu-text mt-2 block text-xs leading-[1.9] text-white/55 sm:text-sm">
@@ -205,9 +210,71 @@ function NightBar({ night }: { night: number }) {
 
 const NIGHT_SKY = "bg-[linear-gradient(160deg,#0b1026_0%,#1b1d52_45%,#3d2f72_80%,#6e4a82_100%)]";
 
-export function RamadanCountdown({ variant, className }: { variant: "hero" | "compact"; className?: string }) {
+export function RamadanCountdown({ variant, className }: { variant: "hero" | "band" | "compact"; className?: string }) {
   const state = useRamadan();
-  return variant === "hero" ? <Hero state={state} className={className} /> : <Compact state={state} className={className} />;
+  if (variant === "hero") return <Hero state={state} className={className} />;
+  if (variant === "band") return <Band state={state} className={className} />;
+  return <Compact state={state} className={className} />;
+}
+
+/** A wide band for the landing page: the welcome on one side, the countdown on the other. */
+function Band({ state, className }: { state: State; className?: string }) {
+  const phase = state?.phase;
+  const title = TITLES[phase?.kind ?? "before"];
+  return (
+    <section
+      aria-labelledby="ramadan-band-title"
+      className={cn(
+        "relative isolate overflow-hidden rounded-[2rem] px-6 py-8 text-[#fff8e6] shadow-[0_30px_60px_-30px_rgba(11,16,38,0.95)] ring-1 ring-[#f5c451]/30 sm:px-10 sm:py-10",
+        className,
+      )}
+    >
+      <div aria-hidden className={cn("absolute inset-0 -z-20", NIGHT_SKY)} />
+      <Stars className="pointer-events-none absolute inset-0 -z-10" count={40} />
+      <Lantern className="absolute right-[4%] top-0 hidden w-8 lg:block" />
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-12">
+        <div className="flex items-start gap-5 lg:max-w-md">
+          <Crescent className="kw-float w-14 shrink-0 sm:w-16" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#f5c451]">Ramadan 1448</p>
+            <h2 id="ramadan-band-title" className="font-display-tight mt-1 text-3xl font-semibold sm:text-4xl">
+              {title.en}
+            </h2>
+            <p lang="ur" className="urdu-text text-xl text-[#f5c451]">
+              {title.ur}
+            </p>
+            <p className="mt-2 text-sm leading-6 text-white/75">
+              {state
+                ? `${state.own ? "Your first night" : "First night expected"} ${longDate(state.start)}, depending on the moon sighting where you live.`
+                : "First night expected in early February 2027, depending on the moon sighting where you live."}
+            </p>
+          </div>
+        </div>
+        <div className="min-w-0 flex-1">
+          {(!phase || phase.kind === "before") && <Tiles ms={phase?.kind === "before" ? phase.ms : null} size="md" />}
+          {phase?.kind === "during" && (
+            <div>
+              <p className="font-display-tight text-3xl">
+                Night {phase.night} <span className="text-white/60">of {TOTAL_NIGHTS}</span>
+              </p>
+              <div className="mt-3">
+                <NightBar night={phase.night} />
+              </div>
+            </div>
+          )}
+          {phase?.kind === "first-night" && <p className="text-lg text-white/85">The first Taraweeh is tonight.</p>}
+          {phase?.kind === "after" && <p className="text-lg text-white/85">Ramadan 1448 has ended. Keep its good habits close.</p>}
+          <Link
+            href="/ramadan"
+            className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#f5c451] px-6 text-sm font-semibold text-[#2a2350] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_10px_24px_-10px_rgba(245,196,81,0.9)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c451]"
+          >
+            Get ready for Ramadan
+            <ArrowRightIcon size={16} weight="bold" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function Hero({ state, className }: { state: State; className?: string }) {

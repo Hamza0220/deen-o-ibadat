@@ -146,20 +146,20 @@ export function MobileTopBar() {
         <Link href="/" aria-label="Deen o Ibadat, back to the start page" className="shrink-0 whitespace-nowrap rounded-full">
           <Logo />
         </Link>
-        <div className="flex gap-2">
-          {/* Noor World for children, always one tap away */}
+        <div className="flex shrink-0 gap-1.5 min-[400px]:gap-2">
+          {/* Noor World for children, always one tap away (icon only on the narrowest phones) */}
           <Link
             href="/kids"
             aria-label="Noor World, for children"
-            className="flex h-11 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#0b1026,#3d2f72)] px-3 text-xs font-semibold text-[#fff8e6] ring-1 ring-[#f5c451]/40"
+            className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#0b1026,#3d2f72)] px-2.5 text-xs font-semibold text-[#fff8e6] ring-1 ring-[#f5c451]/40 min-[400px]:px-3"
           >
             <LampIcon size={20} weight="duotone" className="text-[#f5c451]" aria-hidden />
-            Kids
+            <span className="hidden min-[400px]:inline">Kids</span>
           </Link>
           <Link
             href="/search"
             aria-label="Search the Quran"
-            className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted"
+            className="neu-raised-sm neu-press grid h-11 w-11 place-items-center rounded-full text-muted max-[359px]:hidden"
           >
             <MagnifyingGlassIcon size={22} weight="light" aria-hidden />
           </Link>

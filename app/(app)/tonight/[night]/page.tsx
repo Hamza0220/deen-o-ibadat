@@ -7,6 +7,7 @@ import {
   BookOpenTextIcon,
   HeadphonesIcon,
   ScrollIcon,
+  TranslateIcon,
 } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
 import { ClassicalTafsir, ClassicalTafsirSkeleton } from "@/components/tonight/ClassicalTafsir";
@@ -25,6 +26,7 @@ import {
   RECITER,
   TAFSIRS,
 } from "@/lib/quran/tonight";
+import { getJuzVocabulary } from "@/lib/quran/juz-words";
 import { getReciters } from "@/lib/quran/recitation";
 import { TRANSLATIONS } from "@/lib/quran/verses";
 import { isValidNight, TOTAL_NIGHTS } from "@/lib/ramadan";
@@ -124,6 +126,10 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
               />
             </div>
           </section>
+
+          <Suspense fallback={<div className="neu-raised h-40 animate-pulse" />}>
+            <WordsTeaser night={night} />
+          </Suspense>
 
           <section aria-labelledby="begin-title">
             <h2 id="begin-title" className="mb-1 text-xl font-semibold">
@@ -319,6 +325,46 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
         Study aid based on Quran Foundation sources. Not a replacement for tafsir or a fatwa.
       </p>
     </>
+  );
+}
+
+/** A peek at tonight's most frequent words, leading to the review page. */
+async function WordsTeaser({ night }: { night: number }) {
+  const vocabulary = await getJuzVocabulary(night).catch(() => null);
+  if (!vocabulary || vocabulary.words.length === 0) return null;
+  const share = Math.round((vocabulary.covered / vocabulary.totalWords) * 100);
+  return (
+    <section aria-labelledby="words-title" className="neu-raised p-6 sm:p-7">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="words-title" className="text-xl font-semibold">
+            Tonight&apos;s words
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {vocabulary.words.length} words make up {share}% of what you will hear tonight. Learn them before Taraweeh.
+          </p>
+        </div>
+        <IconBadge>
+          <TranslateIcon size={22} weight="duotone" />
+        </IconBadge>
+      </div>
+      <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {vocabulary.words.slice(0, 6).map((w) => (
+          <li key={w.id} className="neu-inset flex flex-col items-center rounded-2xl px-2 py-3 text-center">
+            <span lang="ar" dir="rtl" translate="no" className="quran-text text-2xl leading-[1.7]">
+              {w.text}
+            </span>
+            <span className="line-clamp-1 text-xs font-semibold text-muted">{w.en}</span>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={`/tonight/${night}/words`}
+        className="metal-gold mt-5 inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold"
+      >
+        Learn tonight&apos;s words <ArrowRightIcon size={16} weight="bold" aria-hidden />
+      </Link>
+    </section>
   );
 }
 
