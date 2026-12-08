@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache/redis";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { getChapters } from "./structure";
 import { RECITER, audioUrl } from "./tonight";
@@ -59,6 +60,13 @@ export async function getRecitationRange(
 ): Promise<RecitedAyah[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
+  // The finished page of ayat is kept in Redis as one key (1 day), shared by every server instance.
+  return cached(`dio:v1:recite-range:${reciterId}:${firstKey}:${lastKey}`, QF_CACHE_LIFE.revalidate, () =>
+    loadRecitationRange(firstKey, lastKey, reciterId),
+  );
+}
+
+async function loadRecitationRange(firstKey: string, lastKey: string, reciterId: number): Promise<RecitedAyah[]> {
   const [firstSurah, firstAyah] = parseKey(firstKey);
   const [lastSurah, lastAyah] = parseKey(lastKey);
   const chapters = await getChapters();

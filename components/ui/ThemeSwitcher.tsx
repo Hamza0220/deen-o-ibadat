@@ -40,29 +40,42 @@ export function ThemeSwitcher({ compact = false, className }: { compact?: boolea
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }
 
+  const options = OPTIONS.map(({ value, label, Icon }) => {
+    const active = choice === value;
+    return (
+      <button
+        key={value}
+        type="button"
+        role="radio"
+        aria-checked={active}
+        aria-label={compact ? label : undefined}
+        title={label}
+        onClick={() => select(value)}
+        className={cn(
+          "inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-1.5 rounded-[0.65rem] px-2.5 text-xs font-semibold transition-all duration-200",
+          active ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
+        )}
+      >
+        <Icon size={18} weight={active ? "regular" : "light"} aria-hidden />
+        {!compact && <span>{label}</span>}
+      </button>
+    );
+  });
+
+  if (compact) {
+    return (
+      <div role="radiogroup" aria-label="Colour theme" className={cn("neu-inset inline-flex gap-1 p-1", className)}>
+        {options}
+      </div>
+    );
+  }
+
+  // With labels it fits its card: four in a row when there is room, otherwise two by two.
   return (
-    <div role="radiogroup" aria-label="Colour theme" className={cn("neu-inset inline-flex gap-1 p-1", className)}>
-      {OPTIONS.map(({ value, label, Icon }) => {
-        const active = choice === value;
-        return (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            aria-label={compact ? label : undefined}
-            title={label}
-            onClick={() => select(value)}
-            className={cn(
-              "inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-1.5 rounded-[0.65rem] px-2.5 text-xs font-semibold transition-all duration-200",
-              active ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
-            )}
-          >
-            <Icon size={18} weight={active ? "regular" : "light"} aria-hidden />
-            {!compact && <span>{label}</span>}
-          </button>
-        );
-      })}
+    <div className={cn("@container w-full", className)}>
+      <div role="radiogroup" aria-label="Colour theme" className="neu-inset grid grid-cols-2 gap-1 p-1 @sm:grid-cols-4">
+        {options}
+      </div>
     </div>
   );
 }

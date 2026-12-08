@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache/redis";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { audioUrl } from "./tonight";
 
@@ -87,6 +88,11 @@ async function juzWords(juz: number, language: "ur" | "en"): Promise<{ key: stri
 export async function getJuzVocabulary(juz: number, size: number = JUZ_WORDS): Promise<JuzVocabulary> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
+  // The finished list is small, so it is kept in Redis (1 day) and tonight's words load with a single read.
+  return cached(`dio:v1:juz-words:${juz}:${size}`, QF_CACHE_LIFE.revalidate, () => loadVocabulary(juz, size));
+}
+
+async function loadVocabulary(juz: number, size: number): Promise<JuzVocabulary> {
   const [ur, en] = await Promise.all([juzWords(juz, "ur"), juzWords(juz, "en")]);
   const english = new Map(en.map(({ key, word }) => [`${key}:${word.position}`, word]));
 

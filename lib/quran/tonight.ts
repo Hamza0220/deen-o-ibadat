@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache/redis";
 import { QF_CACHE_LIFE, quranGet } from "./api";
 import { TRANSLATIONS } from "./verses";
 
@@ -127,23 +128,28 @@ export async function getJuzVerses(juz: number): Promise<TonightVerse[]> {
   return verses;
 }
 
-/** Recitation audio for one juz, one file per ayah, in order. */
+/**
+ * Recitation audio for one juz, one file per ayah, in order. The finished list is kept in Redis as one key
+ * (1 day, inside the 7-day limit), so a juz in any reciter loads with a single read instead of several API pages.
+ */
 export async function getJuzAudio(juz: number, reciterId: number = RECITER.id): Promise<AudioTrack[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
-  const tracks: AudioTrack[] = [];
-  let page: number | null = 1;
-  while (page) {
-    const data: { audio_files: { verse_key: string; url: string }[]; pagination: Pagination } = await quranGet(
-      `/recitations/${reciterId}/by_juz/${juz}`,
-      { per_page: 50, page },
-    );
-    for (const f of data.audio_files) {
-      tracks.push({ key: f.verse_key, url: audioUrl(f.url) });
+  return cached(`dio:v1:juz-audio:${reciterId}:${juz}`, QF_CACHE_LIFE.revalidate, async () => {
+    const tracks: AudioTrack[] = [];
+    let page: number | null = 1;
+    while (page) {
+      const data: { audio_files: { verse_key: string; url: string }[]; pagination: Pagination } = await quranGet(
+        `/recitations/${reciterId}/by_juz/${juz}`,
+        { per_page: 50, page },
+      );
+      for (const f of data.audio_files) {
+        tracks.push({ key: f.verse_key, url: audioUrl(f.url) });
+      }
+      page = data.pagination?.next_page ?? null;
     }
-    page = data.pagination?.next_page ?? null;
-  }
-  return tracks;
+    return tracks;
+  });
 }
 
 export type Tafsir = {
