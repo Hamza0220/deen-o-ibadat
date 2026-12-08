@@ -84,6 +84,10 @@ function showOnLockScreen(title: string, artist: string) {
   }
 }
 
+/** How often, and after how long, an ayah that failed to load is tried again before giving up */
+const MAX_RETRIES = 3;
+const RETRY_MS = 1500;
+
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "juz", label: "Whole juz", hint: "Plays on without stopping" },
   { id: "ayah", label: "One ayah", hint: "Stops after each ayah" },
@@ -120,6 +124,8 @@ function JuzPlayer({
   const at = useRef(0);
   const wantPlay = useRef(false);
   const speedNow = useRef<number>(1);
+  /** Retries of the current ayah after a network error (reset once it plays) */
+  const retries = useRef(0);
 
   const track = tracks[index];
   const [surah, ayah] = (track?.key ?? "0:0").split(":").map(Number);
@@ -176,6 +182,7 @@ function JuzPlayer({
       el.preload = "auto";
       el.addEventListener("playing", () => {
         if (el !== players.current?.[active.current]) return;
+        retries.current = 0;
         setPlaying(true);
         setWaiting(false);
       });
@@ -186,6 +193,20 @@ function JuzPlayer({
       });
       el.addEventListener("error", () => {
         if (el !== players.current?.[active.current]) return;
+        // A dropped connection should not end the juz: try the same ayah again, from where it stopped.
+        if (wantPlay.current && retries.current < MAX_RETRIES) {
+          retries.current++;
+          const resumeAt = el.currentTime;
+          setWaiting(true);
+          window.setTimeout(() => {
+            if (!wantPlay.current || el !== players.current?.[active.current]) return;
+            delete el.dataset.ayah;
+            load(el, at.current);
+            el.currentTime = resumeAt;
+            el.play().catch(() => undefined);
+          }, RETRY_MS * retries.current);
+          return;
+        }
         wantPlay.current = false;
         setFailed(true);
         setPlaying(false);
