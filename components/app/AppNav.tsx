@@ -7,6 +7,7 @@ import { CaretDownIcon, LampIcon, MagnifyingGlassIcon } from "@phosphor-icons/re
 import { Logo } from "@/components/brand/Logo";
 import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
 import { ProfileChip } from "@/components/profiles/ProfileChip";
+import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { MORE, NAV, NAV_GROUPS, activeIndex, isActive } from "@/lib/nav";
 import { cn } from "@/lib/cn";
@@ -131,6 +132,12 @@ function SidebarView({ pathname }: { pathname: string }) {
       {/* On wide screens the profile and theme live in the right-hand rail */}
       <div className="mt-4 space-y-2 border-t border-line pt-4 xl:hidden">
         <ProfileChip />
+        <div className="space-y-1.5">
+          <p className="flex items-baseline justify-between px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            Translation <span lang="ur" className="urdu-text text-sm normal-case tracking-normal">ترجمہ</span>
+          </p>
+          <TranslationToggle className="w-full [&>button]:flex-1" />
+        </div>
         <ThemeSwitcher compact className="w-full justify-between" />
       </div>
     </aside>

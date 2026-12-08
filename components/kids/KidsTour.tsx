@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "@phosphor-icons/react";
 import { Siraj } from "./Siraj";
+import { cn } from "@/lib/cn";
 
 /**
  * A guided tour for children: Siraj the Lantern points at one thing at a time, in English and Urdu.
@@ -24,7 +25,18 @@ function findTarget(name: string | undefined): HTMLElement | null {
   return el && el.getClientRects().length > 0 ? el : null;
 }
 
-export function KidsTour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
+export function KidsTour({
+  steps,
+  open,
+  onShown,
+  onClose,
+}: {
+  steps: TourStep[];
+  open: boolean;
+  /** Called once the tour is on screen: the caller remembers it as seen, so leaving halfway still counts */
+  onShown?: () => void;
+  onClose: () => void;
+}) {
   const [shown, setShown] = useState<TourStep[] | null>(null);
 
   // Wait one frame after opening so the page has drawn its targets, then keep only the steps that can be
@@ -34,13 +46,16 @@ export function KidsTour({ steps, open, onClose }: { steps: TourStep[]; open: bo
     const frame = requestAnimationFrame(() => {
       const available = steps.filter((step) => !step.target || findTarget(step.target));
       if (available.length === 0) onClose();
-      else setShown(available);
+      else {
+        setShown(available);
+        onShown?.();
+      }
     });
     return () => {
       cancelAnimationFrame(frame);
       setShown(null);
     };
-  }, [open, steps, onClose]);
+  }, [open, steps, onShown, onClose]);
 
   if (!open || !shown) return null;
   return <TourOverlay shown={shown} onClose={onClose} />;
@@ -113,14 +128,14 @@ function TourOverlay({ shown, onClose }: { shown: TourStep[]; onClose: () => voi
   // The bubble goes below the target when the target is in the top half of the screen, above it otherwise.
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
   const vw = typeof window === "undefined" ? 400 : window.innerWidth;
-  const width = Math.min(352, vw - 24);
+  const width = Math.min(460, vw - 24);
   let bubbleStyle: CSSProperties;
   if (rect) {
     const below = rect.top + rect.height / 2 < vh / 2;
     const left = Math.min(Math.max(12, rect.left + rect.width / 2 - width / 2), vw - width - 12);
     bubbleStyle = below
-      ? { top: Math.min(rect.top + rect.height + GAP, vh - 220), left, width }
-      : { bottom: Math.min(vh - rect.top + GAP, vh - 220), left, width };
+      ? { top: Math.min(rect.top + rect.height + GAP, vh - 330), left, width }
+      : { bottom: Math.min(vh - rect.top + GAP, vh - 330), left, width };
   } else {
     bubbleStyle = { top: "50%", left: "50%", width, transform: "translate(-50%, -50%)" };
   }
@@ -146,27 +161,47 @@ function TourOverlay({ shown, onClose }: { shown: TourStep[]; onClose: () => voi
 
       <div
         ref={bubble}
-        className="clay fixed p-4 pt-5 [--clay:#fff4dc] motion-safe:transition-all motion-safe:duration-300"
+        className="fixed overflow-hidden rounded-[30px] border-2 border-[#f5c451]/70 bg-[linear-gradient(160deg,#fffaf0_0%,#fff1d2_55%,#ffe7b8_100%)] p-5 shadow-[0_24px_60px_-12px_rgba(5,8,25,0.65),0_0_0_6px_rgba(245,196,81,0.18),inset_0_2px_0_rgba(255,255,255,0.9)] motion-safe:transition-all motion-safe:duration-300 sm:p-6"
         style={bubbleStyle}
       >
-        <div className="flex gap-3">
-          <Siraj gradientId="siraj-tour" className="kw-float -mt-1 w-10 shrink-0" style={{ animationDuration: "3.2s" }} />
-          <div id="kids-tour-text" className="min-w-0 flex-1">
-            <p className="font-bold leading-snug text-[#0b1026]">{step.en}</p>
-            <p lang="ur" dir="rtl" className="urdu-text mt-1 text-lg leading-[2] text-[#2a2350]">
+        {/* Soft lamp glow behind Siraj */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-10 -top-10 size-44 rounded-full bg-[radial-gradient(circle,rgba(245,196,81,0.45),transparent_70%)]"
+        />
+        <div className="relative flex items-start gap-4">
+          <div className="grid size-16 shrink-0 place-items-center rounded-[22px] bg-[#0b1026] shadow-[inset_0_-4px_0_rgba(0,0,0,0.25),0_6px_16px_-4px_rgba(11,16,38,0.5)] sm:size-[4.5rem]">
+            <Siraj gradientId="siraj-tour" className="kw-float w-10 sm:w-11" style={{ animationDuration: "3.2s" }} />
+          </div>
+          <div id="kids-tour-text" className="min-w-0 flex-1 pt-0.5">
+            <p className="text-lg font-extrabold leading-snug text-[#0b1026] sm:text-xl">{step.en}</p>
+            <p lang="ur" dir="rtl" className="urdu-text mt-2 text-xl leading-[2.1] text-[#3a2a6b] sm:text-2xl">
               {step.ur}
             </p>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
-          <span className="whitespace-nowrap text-xs font-extrabold text-[#0b1026]/55" aria-live="polite">
-            {at + 1} / {shown.length}
+        <div className="relative mt-5 flex items-center gap-2 border-t border-[#0b1026]/10 pt-4">
+          {/* Where the child is in the tour */}
+          <span className="flex items-center gap-1.5" aria-live="polite">
+            <span className="sr-only">
+              Step {at + 1} of {shown.length}
+            </span>
+            {shown.map((_, i) => (
+              <span
+                key={i}
+                aria-hidden
+                className={cn(
+                  "h-2.5 rounded-full transition-all duration-300",
+                  i === at ? "w-6 bg-[#f5a524]" : i < at ? "w-2.5 bg-[#f5a524]/60" : "w-2.5 bg-[#0b1026]/15",
+                )}
+              />
+            ))}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-[#0b1026]/70 hover:bg-[#0b1026]/5"
+            className="ml-auto inline-flex min-h-12 items-center gap-1 rounded-full px-3 text-sm font-bold text-[#0b1026]/65 hover:bg-[#0b1026]/5"
           >
             <XIcon weight="bold" aria-hidden />
             Skip <span lang="ur" className="urdu-text font-normal">چھوڑیں</span>
@@ -176,7 +211,7 @@ function TourOverlay({ shown, onClose }: { shown: TourStep[]; onClose: () => voi
               type="button"
               onClick={() => setAt(at - 1)}
               aria-label="Back"
-              className="clay clay-press grid min-h-11 min-w-11 place-items-center [--clay:#ffffff] [border-radius:14px]"
+              className="clay clay-press grid min-h-12 min-w-12 place-items-center [--clay:#ffffff] [border-radius:16px]"
             >
               <ArrowLeftIcon weight="bold" aria-hidden />
             </button>
@@ -185,7 +220,7 @@ function TourOverlay({ shown, onClose }: { shown: TourStep[]; onClose: () => voi
             ref={primary}
             type="button"
             onClick={() => (last ? onClose() : setAt(at + 1))}
-            className="clay clay-press inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-extrabold [--clay:#f5c451] [border-radius:14px]"
+            className="clay clay-press inline-flex min-h-12 items-center gap-1.5 px-5 text-base font-extrabold [--clay:#f5c451] [border-radius:16px]"
           >
             {last ? "Let's go" : "Next"}
             <span lang="ur" className="urdu-text font-normal">

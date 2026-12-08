@@ -6,6 +6,7 @@ import { CaretDoubleLeftIcon, CaretDoubleRightIcon, LampIcon, MoonIcon } from "@
 import { NoorWorldCard } from "@/components/kids/NoorWorldCard";
 import { ProfileChip } from "@/components/profiles/ProfileChip";
 import { RamadanCountdown } from "@/components/ramadan/RamadanCountdown";
+import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { MORE } from "@/lib/nav";
 import { RAIL_KEY } from "@/lib/theme";
@@ -87,7 +88,14 @@ export function RightRail() {
           </ul>
         </nav>
 
-        <div className="mt-auto border-t border-line pt-4">
+        {/* Translation shown under every Arabic text in the app, and the theme */}
+        <div className="mt-auto space-y-3 border-t border-line pt-4">
+          <div className="space-y-1.5">
+            <p className="flex items-baseline justify-between px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              Translation <span lang="ur" className="urdu-text text-sm normal-case tracking-normal">ترجمہ</span>
+            </p>
+            <TranslationToggle className="w-full [&>button]:flex-1" />
+          </div>
           <ThemeSwitcher compact className="w-full justify-between" />
         </div>
       </div>

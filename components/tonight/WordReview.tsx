@@ -182,10 +182,13 @@ export function WordReview({ words }: { words: JuzWord[] }) {
 
               {revealed ? (
                 <div className="w-full max-w-md" aria-live="polite">
-                  <p lang="ur" dir="rtl" className="urdu-text text-2xl leading-[2]">
+                  {/* Meaning in the translation language chosen (اردو or English); the other one is hidden */}
+                  <p data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text text-2xl leading-[2]">
                     {current.ur}
                   </p>
-                  <p className="mt-1 text-lg font-semibold">{current.en}</p>
+                  <p data-tr-lang="en" className="text-lg font-semibold">
+                    {current.en}
+                  </p>
                   {current.transliteration && <p className="mt-1 text-sm italic text-muted">{current.transliteration}</p>}
                   <p className="mt-2 text-xs text-muted">First tonight at Quran {current.firstKey}</p>
                   <div className="mt-5 grid grid-cols-2 gap-3">
@@ -257,8 +260,10 @@ export function WordReview({ words }: { words: JuzWord[] }) {
                   <SpeakerHighIcon size={18} weight={playing === w.id ? "fill" : "light"} aria-hidden />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{w.en}</p>
-                  <p lang="ur" dir="rtl" className="urdu-text truncate text-right text-base leading-[1.9] text-muted">
+                  <p data-tr-lang="en" className="truncate text-sm font-semibold">
+                    {w.en}
+                  </p>
+                  <p data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text truncate text-right text-base leading-[1.9]">
                     {w.ur}
                   </p>
                 </div>

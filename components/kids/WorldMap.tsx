@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowsLeftRightIcon, DoorOpenIcon, LockSimpleIcon, QuestionIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import { markTourSeen, type KidsProgress } from "@/lib/kids/progress";
@@ -89,13 +89,19 @@ export function WorldMap({
   const firstLocked = STAGES.find((stage) => !done.has(stage.id) && stage.id !== current?.id && !isUnlocked(stage, done));
   const height = STAGES.length * ROW;
 
-  // The tour opens by itself the first time, and again whenever the child asks for it.
+  // The tour opens by itself only the first time on this device (it counts as seen as soon as it shows, even if
+  // the child leaves halfway), and again whenever the child asks for it.
   const [tourAsked, setTourAsked] = useState(false);
-  const tourOpen = tourAsked || !progress.tours.includes("map");
-  const closeTour = useCallback(() => {
+  const [tourShowing, setTourShowing] = useState(false);
+  const tourOpen = tourAsked || tourShowing || !progress.tours.includes("map");
+  const showTour = () => {
+    setTourShowing(true);
     markTourSeen("map");
+  };
+  const closeTour = () => {
     setTourAsked(false);
-  }, [setTourAsked]);
+    setTourShowing(false);
+  };
 
   return (
     <div className="relative isolate flex min-h-svh flex-1 flex-col">
@@ -193,7 +199,7 @@ export function WorldMap({
         <QuestionIcon weight="bold" className="size-7" aria-hidden />
       </button>
 
-      <KidsTour steps={MAP_TOUR} open={tourOpen} onClose={closeTour} />
+      <KidsTour steps={MAP_TOUR} open={tourOpen} onShown={showTour} onClose={closeTour} />
     </div>
   );
 }

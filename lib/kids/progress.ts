@@ -20,6 +20,9 @@ export type KidsProgress = {
 
 const EMPTY: KidsProgress = { gateOpened: false, done: [], tours: [] };
 
+/** Guided tours seen on this device, by anyone: a tour seen once is not shown again by itself (it is still on "?") */
+const TOURS_KEY = `${KIDS_PROGRESS_KEY}-tours`;
+
 const keyFor = (kidId: string | null) => (kidId ? `${KIDS_PROGRESS_KEY}:${kidId}` : KIDS_PROGRESS_KEY);
 
 /** The child whose progress is shown: the active profile when it is a child, otherwise the guest. */
@@ -54,16 +57,31 @@ function readRaw(key: string): string | null {
 
 let cachedKey: string | undefined;
 let cachedRaw: string | null | undefined;
+let cachedTours: string | null | undefined;
 let cachedValue: KidsProgress = EMPTY;
 
-/** Progress of the active child. Returns the same object until it changes (safe for useSyncExternalStore). */
+function deviceTours(raw: string | null): string[] {
+  try {
+    return raw ? strings(JSON.parse(raw)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Progress of the active child, with the tours seen on this device by anyone. Returns the same object until it
+ * changes (safe for useSyncExternalStore).
+ */
 export function readKidsProgress(): KidsProgress {
   const key = keyFor(activeKidId());
   const raw = readRaw(key);
-  if (key === cachedKey && raw === cachedRaw) return cachedValue;
+  const tours = readRaw(TOURS_KEY);
+  if (key === cachedKey && raw === cachedRaw && tours === cachedTours) return cachedValue;
   cachedKey = key;
   cachedRaw = raw;
-  cachedValue = parse(raw);
+  cachedTours = tours;
+  const progress = parse(raw);
+  cachedValue = { ...progress, tours: [...new Set([...progress.tours, ...deviceTours(tours)])] };
   return cachedValue;
 }
 
@@ -95,15 +113,17 @@ export function markStageDone(id: string) {
   if (!now.done.includes(id)) save({ ...now, gateOpened: true, done: [...now.done, id] });
 }
 
+/** Remembers on this device that a tour was seen, so it does not open by itself again for any profile. */
 export function markTourSeen(tour: string) {
-  const now = readKidsProgress();
-  if (!now.tours.includes(tour)) save({ ...now, tours: [...now.tours, tour] });
-}
-
-/** Lets a guided tour be watched again */
-export function resetTour(tour: string) {
-  const now = readKidsProgress();
-  if (now.tours.includes(tour)) save({ ...now, tours: now.tours.filter((t) => t !== tour) });
+  const seen = deviceTours(readRaw(TOURS_KEY));
+  if (seen.includes(tour)) return;
+  const raw = JSON.stringify([...seen, tour]);
+  try {
+    window.localStorage.setItem(TOURS_KEY, raw);
+  } catch {
+    memory.set(TOURS_KEY, raw);
+  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /**

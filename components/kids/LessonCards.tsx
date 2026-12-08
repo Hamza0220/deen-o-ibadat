@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -142,11 +142,17 @@ export function LessonCards({
   const card = cards[step];
   const isQuestion = QUESTIONS.has(card.kind);
   const canGoOn = !isQuestion || solved.includes(step);
+  // The tour opens by itself only the first time on this device, and again when the child asks for it.
   const [tourAsked, setTourAsked] = useState(false);
-  const closeTour = useCallback(() => {
+  const [tourShowing, setTourShowing] = useState(false);
+  const showTour = () => {
+    setTourShowing(true);
     markTourSeen("stage");
+  };
+  const closeTour = () => {
     setTourAsked(false);
-  }, [setTourAsked]);
+    setTourShowing(false);
+  };
 
   // Moving to a new card puts keyboard and screen-reader focus on its heading.
   useEffect(() => {
@@ -278,7 +284,12 @@ export function LessonCards({
         </nav>
       )}
 
-      <KidsTour steps={STAGE_TOUR} open={tourAsked || (step === 0 && !progress.tours.includes("stage"))} onClose={closeTour} />
+      <KidsTour
+        steps={STAGE_TOUR}
+        open={tourAsked || tourShowing || (step === 0 && !progress.tours.includes("stage"))}
+        onShown={showTour}
+        onClose={closeTour}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
+import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { WordReview } from "@/components/tonight/WordReview";
 import { Notice } from "@/components/ui/Notice";
 import { getJuzVocabulary } from "@/lib/quran/juz-words";
@@ -40,20 +41,23 @@ async function Words({ params }: { params: Promise<{ night: string }> }) {
       >
         <ArrowLeftIcon size={16} aria-hidden /> Night {night}
       </Link>
-      <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Before Taraweeh</p>
-        <h1 className="font-display-tight mt-2 text-4xl font-semibold sm:text-5xl">Tonight&apos;s words</h1>
-        <p lang="ur" className="urdu-text mt-1 text-2xl text-muted">
-          آج رات کے الفاظ
-        </p>
-        {vocabulary && (
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            These {vocabulary.words.length} words come up most often in Juz {night}. Together they are{" "}
-            <span className="font-semibold text-text">{share}%</span> of the{" "}
-            {vocabulary.totalWords.toLocaleString("en")} words the imam will recite tonight, so knowing them helps you
-            follow along.
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Before Taraweeh</p>
+          <h1 className="font-display-tight mt-2 text-4xl font-semibold sm:text-5xl">Tonight&apos;s words</h1>
+          <p lang="ur" className="urdu-text mt-1 text-2xl text-muted">
+            آج رات کے الفاظ
           </p>
-        )}
+          {vocabulary && (
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+              These {vocabulary.words.length} words come up most often in Juz {night}. Together they are{" "}
+              <span className="font-semibold text-text">{share}%</span> of the{" "}
+              {vocabulary.totalWords.toLocaleString("en")} words the imam will recite tonight, so knowing them helps you
+              follow along.
+            </p>
+          )}
+        </div>
+        <TranslationToggle className="self-start sm:self-auto" />
       </header>
 
       {vocabulary && vocabulary.words.length > 0 ? (
