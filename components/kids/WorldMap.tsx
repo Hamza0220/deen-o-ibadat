@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ArrowsLeftRightIcon, DoorOpenIcon, LockSimpleIcon, QuestionIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import {
+  ArrowsLeftRightIcon,
+  ChalkboardTeacherIcon,
+  DoorOpenIcon,
+  LockSimpleIcon,
+  QuestionIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import { markTourSeen, type KidsProgress } from "@/lib/kids/progress";
 import type { Profile } from "@/lib/profiles";
@@ -173,6 +180,24 @@ export function WorldMap({
             <p className="mt-1 font-bold">You finished every stage!</p>
           </div>
         )}
+
+        {/* Noorani Qaida: learn to read with the Qari, open from the start (not a locked stage) */}
+        <Link
+          href="/kids/qaida"
+          className="clay clay-press mt-6 flex w-full max-w-md items-center gap-4 px-5 py-4 [--clay:#ffd86b] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#f5c451]"
+        >
+          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/55">
+            <ChalkboardTeacherIcon weight="duotone" className="size-8" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 text-left font-extrabold leading-tight">
+            Noorani Qaida
+            <span lang="ur" className="urdu-text block text-xl font-normal leading-[1.9]">
+              نورانی قاعدہ
+            </span>
+            <span className="block text-sm font-bold text-[#3d2f72]">Learn to read with the Qari</span>
+          </span>
+          <Siraj className="kw-float w-9 shrink-0" gradientId="map-qaida-siraj" />
+        </Link>
 
         <ol className="relative mt-6 w-full max-w-md" style={{ height }} aria-label="Stages">
           <PathLine done={done} height={height} />

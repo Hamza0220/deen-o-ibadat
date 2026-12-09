@@ -2,12 +2,12 @@ import Link from "next/link";
 import {
   BookOpenTextIcon,
   CalendarCheckIcon,
-  ChalkboardTeacherIcon,
   ChatsCircleIcon,
   CompassIcon,
   HandCoinsIcon,
   HandsPrayingIcon,
   HandTapIcon,
+  ScrollIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 /** The phone home screen's shortcuts: the tools people open most, one tap each, like an app's icon grid. */
 const ACTIONS: { href: string; label: string; ur: string; Icon: Icon }[] = [
   { href: "/quran", label: "Quran", ur: "قرآن", Icon: BookOpenTextIcon },
-  { href: "/qaida", label: "Qaida", ur: "نورانی قاعدہ", Icon: ChalkboardTeacherIcon },
+  { href: "/hadith", label: "Hadith", ur: "حدیث", Icon: ScrollIcon },
   { href: "/duas", label: "Duas", ur: "دعائیں", Icon: HandsPrayingIcon },
   { href: "/tasbeeh", label: "Tasbeeh", ur: "تسبیح", Icon: HandTapIcon },
   { href: "/qibla", label: "Qibla", ur: "قبلہ", Icon: CompassIcon },

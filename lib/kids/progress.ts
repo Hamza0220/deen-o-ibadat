@@ -7,6 +7,8 @@ import { readProfiles, subscribeProfiles } from "@/lib/profiles";
  */
 
 export const KIDS_PROGRESS_KEY = "dio:v1:kids-progress";
+/** Noorani Qaida progress of Noor World (lib/kids/qaida-progress.ts); moved and removed together with the rest */
+export const QAIDA_PROGRESS_KEY = "dio:v1:kids-qaida";
 const CHANGE_EVENT = "dio-kids-progress-change";
 
 export type KidsProgress = {
@@ -136,6 +138,11 @@ export function adoptGuestProgress(kidId: string) {
     if (!guest || window.localStorage.getItem(keyFor(kidId))) return;
     window.localStorage.setItem(keyFor(kidId), guest);
     window.localStorage.removeItem(KIDS_PROGRESS_KEY);
+    const qaida = window.localStorage.getItem(QAIDA_PROGRESS_KEY);
+    if (qaida && !window.localStorage.getItem(`${QAIDA_PROGRESS_KEY}:${kidId}`)) {
+      window.localStorage.setItem(`${QAIDA_PROGRESS_KEY}:${kidId}`, qaida);
+      window.localStorage.removeItem(QAIDA_PROGRESS_KEY);
+    }
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
     // Storage blocked: nothing to move.
@@ -146,6 +153,7 @@ export function adoptGuestProgress(kidId: string) {
 export function removeKidProgress(kidId: string) {
   try {
     window.localStorage.removeItem(keyFor(kidId));
+    window.localStorage.removeItem(`${QAIDA_PROGRESS_KEY}:${kidId}`);
   } catch {
     memory.delete(keyFor(kidId));
   }

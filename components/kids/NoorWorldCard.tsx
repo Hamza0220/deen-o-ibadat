@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { ArrowRightIcon, BookOpenTextIcon, FootprintsIcon, MicrophoneStageIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  ChalkboardTeacherIcon,
+  FootprintsIcon,
+  MicrophoneStageIcon,
+} from "@phosphor-icons/react/ssr";
 import { STAGES } from "@/lib/kids/stages";
 import { cn } from "@/lib/cn";
 import { Stars } from "./Scenery";
@@ -66,6 +72,9 @@ export function NoorWorldCard({ variant, className }: { variant: "sidebar" | "fe
             </li>
             <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
               <MicrophoneStageIcon size={14} weight="duotone" aria-hidden /> Qirat with tajweed colours
+            </li>
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
+              <ChalkboardTeacherIcon size={14} weight="duotone" aria-hidden /> Noorani Qaida tutor
             </li>
             <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
               <FootprintsIcon size={14} weight="duotone" aria-hidden /> Namaz step by step
