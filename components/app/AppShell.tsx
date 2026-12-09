@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { MobileTopBar, Sidebar, SidebarFallback, TabBar, TabBarFallback } from "./AppNav";
+import { AdhanAlerts } from "@/components/prayer/AdhanAlerts";
 import { RightRail } from "./RightRail";
 
 /**
@@ -21,6 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar />
       </Suspense>
       <RightRail />
+      <AdhanAlerts />
       <MobileTopBar />
       <main
         id="content"

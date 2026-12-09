@@ -1,4 +1,5 @@
 import { PageTransition } from "@/components/app/PageTransition";
+import { AdhanSettingsCard } from "@/components/prayer/AdhanAlerts";
 import { PrayerTimes } from "@/components/prayer/PrayerTimes";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -14,6 +15,7 @@ export default function PrayerPage() {
         subtitle="Calculated on your device for your city. Choose your city or use your location."
       />
       <PrayerTimes />
+      <AdhanSettingsCard className="mt-8" />
     </PageTransition>
   );
 }

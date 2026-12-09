@@ -1004,3 +1004,82 @@ body {
     animation: none;
   }
 }
+
+/*
+ * The names of Allah theatre (components/names/NamesTheatre.tsx): the name arrives out of soft light, a
+ * geometric star turns slowly behind it, and the names still to come rise into a list below. All of it stops
+ * for people who prefer reduced motion.
+ */
+@layer components {
+  .name-in {
+    animation: name-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .name-rise {
+    animation: name-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .name-star {
+    animation: name-turn 90s linear infinite;
+  }
+  .name-star-slow {
+    animation: name-turn 140s linear infinite reverse;
+  }
+  .name-glow {
+    animation: name-breathe 6s ease-in-out infinite;
+  }
+  .name-gold {
+    background: linear-gradient(180deg, #fff3c4 0%, #f5c451 55%, #b8791a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 22px rgba(245, 196, 81, 0.35));
+  }
+}
+
+@keyframes name-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes name-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: var(--rise-opacity, 1);
+    transform: none;
+  }
+}
+@keyframes name-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes name-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name-in,
+  .name-rise,
+  .name-star,
+  .name-star-slow,
+  .name-glow {
+    animation: none;
+  }
+}

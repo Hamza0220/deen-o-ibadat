@@ -127,6 +127,8 @@ const COLLECTIONS = {
   tirmidhi: { name: "Jami' at-Tirmidhi", sunnah: "tirmidhi" },
   abudawud: { name: "Sunan Abi Dawud", sunnah: "abudawud" },
   nasai: { name: "Sunan an-Nasa'i", sunnah: "nasai" },
+  ibnmajah: { name: "Sunan Ibn Majah", sunnah: "ibnmajah" },
+  muslim: { name: "Sahih Muslim", sunnah: "muslim" },
 } as const;
 
 export type HadithCollection = keyof typeof COLLECTIONS;

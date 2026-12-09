@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
+import { RamadanDuas } from "@/components/duas/RamadanDuas";
 import { AyahBlock } from "@/components/quran/AyahBlock";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -34,6 +35,9 @@ export default function DuasPage() {
       />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Sections" className="flex flex-wrap gap-2 text-sm font-semibold">
+          <a href="#ramadan-duas" className="neu-raised-sm neu-press inline-flex min-h-11 items-center rounded-full px-4">
+            Sehri and iftar
+          </a>
           <a href="#quran-duas" className="neu-raised-sm neu-press inline-flex min-h-11 items-center rounded-full px-4">
             From the Quran
           </a>
@@ -43,6 +47,10 @@ export default function DuasPage() {
         </nav>
         <TranslationToggle />
       </div>
+
+      <Suspense fallback={<div className="neu-raised mb-12 h-72 motion-safe:animate-pulse" aria-label="Loading" />}>
+        <RamadanDuas />
+      </Suspense>
 
       <section id="quran-duas" aria-labelledby="quran-duas-title" className="scroll-mt-24">
         <h2 id="quran-duas-title" className="font-display-tight mb-4 text-2xl font-semibold">

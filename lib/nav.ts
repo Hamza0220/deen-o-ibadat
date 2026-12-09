@@ -2,6 +2,7 @@ import {
   BookOpenTextIcon,
   CalendarCheckIcon,
   CalendarDotsIcon,
+  BuildingsIcon,
   ChatsCircleIcon,
   ClockIcon,
   CompassIcon,
@@ -18,6 +19,7 @@ import {
   ScrollIcon,
   SparkleIcon,
   SquaresFourIcon,
+  StarFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
@@ -51,6 +53,8 @@ export const NAV: NavItem[] = [
 export const MORE: NavItem[] = [
   { href: "/ramadan", label: "Ramadan welcome", urdu: "خوش آمدید رمضان", text: "Countdown to the first night, and getting ready", Icon: MoonIcon, group: "ramadan" },
   { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon, group: "ramadan" },
+  { href: "/nights", label: "Ramadan nights", urdu: "رمضان کی راتیں", text: "The three tens, Laylat al-Qadr, Shab-e-Barat", Icon: StarFourIcon, group: "ramadan" },
+  { href: "/itikaf", label: "I'tikaf", urdu: "اعتکاف", text: "Find a mosque and see who is sitting", Icon: BuildingsIcon, group: "ramadan" },
   { href: "/calendar", label: "Islamic calendar", urdu: "اسلامی کیلنڈر", text: "Hijri dates, Eid ul Fitr and Eid ul Adha", Icon: CalendarDotsIcon, group: "ramadan" },
   { href: "/zakat", label: "Zakat and fitrana", urdu: "زکوٰۃ اور فطرانہ", text: "Work out zakat, fitrana and sadqa", Icon: HandCoinsIcon, group: "ramadan" },
   { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon, group: "ramadan" },

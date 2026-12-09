@@ -6,6 +6,7 @@ import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FitranaCalculator, ZakatCalculator } from "@/components/zakat/Calculators";
+import { FitranaObligation, ZakatBenefits, ZakatWithheld } from "@/components/zakat/ZakatEvidence";
 import { getHadith } from "@/lib/hadith";
 import { getVerses } from "@/lib/quran/verses";
 
@@ -29,6 +30,9 @@ const EVIDENCE: ({ kind: "ayah"; key: string; topic: string } | { kind: "hadith"
 
 const SECTIONS = [
   ["#calculators", "Calculators"],
+  ["#benefits", "Why give zakat"],
+  ["#withheld", "If withheld"],
+  ["#fitrana-ruling", "Fitrana ruling"],
   ["#sadqa", "Sadqa"],
   ["#evidence", "From the Quran and Sunnah"],
 ] as const;
@@ -64,6 +68,18 @@ export default function ZakatPage() {
         <FitranaCalculator />
       </div>
 
+      <div className="mt-12 grid gap-12">
+        <Suspense fallback={<div className="neu-raised h-80 motion-safe:animate-pulse" aria-label="Loading" />}>
+          <ZakatBenefits />
+        </Suspense>
+        <Suspense fallback={<div className="neu-raised h-80 motion-safe:animate-pulse" aria-label="Loading" />}>
+          <ZakatWithheld />
+        </Suspense>
+        <Suspense fallback={<div className="neu-raised h-60 motion-safe:animate-pulse" aria-label="Loading" />}>
+          <FitranaObligation />
+        </Suspense>
+      </div>
+
       <section id="sadqa" aria-labelledby="sadqa-title" className="mt-12 scroll-mt-24">
         <h2 id="sadqa-title" className="font-display-tight text-3xl font-semibold">
           Sadqa{" "}
@@ -88,7 +104,7 @@ export default function ZakatPage() {
 
       <p className="mt-10 text-xs leading-5 text-muted">
         Quran text and translations: Quran Foundation. Hadith: Sahih al-Bukhari through the open Hadith API by Fawaz
-        Ahmed, shown unaltered. Nisab: 52.5 tola of silver, from five awaq (Sahih al-Bukhari 1447).
+        Ahmed, shown unaltered. Nisab: 52.5 tola of silver (five awaq, Sahih al-Bukhari 1447) or 7.5 tola of gold, by the choice made in the calculator. Figures and the rule for mixed holdings are for a scholar to confirm.
       </p>
     </PageTransition>
   );

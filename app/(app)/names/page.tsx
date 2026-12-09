@@ -3,7 +3,9 @@ import { PageTransition } from "@/components/app/PageTransition";
 import { SourcedHadith } from "@/components/hadith/SourcedHadith";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { NamesTheatre } from "@/components/names/NamesTheatre";
 import { getHadith } from "@/lib/hadith";
+import { getNames } from "@/lib/names";
 
 export const metadata = { title: "The names of Allah" };
 
@@ -19,7 +21,7 @@ export default function NamesPage() {
       <PageHeader
         eyebrow="Asma ul Husna"
         title="The names of Allah"
-        subtitle="What the hadith says about the 99 names, and the list as it is narrated, each from its source."
+        subtitle="Watch the 99 names one by one, then read what the hadith says about them, each from its source."
       />
       <div className="mb-5 flex justify-end">
         <TranslationToggle />
@@ -32,15 +34,17 @@ export default function NamesPage() {
 }
 
 async function Names() {
-  const [bukhari, tirmidhi] = await Promise.all([
+  const [bukhari, tirmidhi, names] = await Promise.all([
     getHadith("bukhari", 7392).catch(() => null),
     getHadith("tirmidhi", 3507).catch(() => null),
+    getNames().catch(() => []),
   ]);
   if (!bukhari && !tirmidhi) {
     return <p className="neu-inset p-6 text-sm text-muted">These hadith could not be loaded. Please try again.</p>;
   }
   return (
     <div className="grid gap-8">
+      {names.length === 99 && <NamesTheatre names={names} />}
       {bukhari && (
         <section aria-labelledby="names-bukhari">
           <h2 id="names-bukhari" className="font-display-tight mb-3 text-2xl font-semibold">

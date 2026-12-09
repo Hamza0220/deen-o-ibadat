@@ -3,6 +3,8 @@ import { RamadanCountdown } from "@/components/ramadan/RamadanCountdown";
 import type { ReactNode } from "react";
 import {
   ArrowRightIcon,
+  BuildingsIcon,
+  StarFourIcon,
   BookmarkSimpleIcon,
   BookOpenTextIcon,
   CalendarCheckIcon,
@@ -64,6 +66,9 @@ const STORY_KEYS = {
   prayerTimes: "4:103",
   read: "96:1",
   family: "25:74",
+  qadr: "97:3",
+  zakat: "9:103",
+  itikaf: "2:187",
 } as const;
 
 export default async function LandingPage() {
@@ -141,6 +146,41 @@ export default async function LandingPage() {
           verse={v(STORY_KEYS.prayerTimes)}
         />
         <Story
+          id="nights"
+          reverse
+          eyebrow="Ramadan nights"
+          icon={<StarFourIcon size={26} weight="light" />}
+          title="Know which night is Laylat al-Qadr to look for."
+          problem="The three tens, the odd nights, Shab-e-Barat and what to say on them are scattered across a dozen websites, and not all of them say how strong the narration is."
+          answer="The thirty nights in three colours, with the date of each odd night of the last ten, the dua of Laylat al-Qadr, and the middle night of Sha'ban. Every ayah and hadith is shown from its source, with the scholars' gradings."
+          visual={<NightsGuideMock />}
+          verse={v(STORY_KEYS.qadr)}
+          action={{ href: "/nights", label: "See the nights" }}
+        />
+        <Story
+          id="giving"
+          eyebrow="Zakat and fitrana"
+          icon={<HandCoinsIcon size={26} weight="light" />}
+          title="Give what is due, and know why."
+          problem="Gold but no silver? Only savings? Fitrana for a whole household? Most calculators assume one kind of wealth, and few say what the Quran and the Sunnah say about giving and withholding."
+          answer="A zakat calculator that works for gold, silver, cash and goods in any mix, a fitrana calculator, and the ayat and hadith on what zakat gives you, what withholding it means, and why fitrana is enjoined, each cited. We never take or move money."
+          visual={<GivingMock />}
+          verse={v(STORY_KEYS.zakat)}
+          action={{ href: "/zakat", label: "Open the calculators" }}
+        />
+        <Story
+          id="itikaf"
+          reverse
+          eyebrow="I'tikaf"
+          icon={<BuildingsIcon size={26} weight="light" />}
+          title="Find a mosque. See who is sitting."
+          problem="I'tikaf is a quiet act, and it is hard to know which mosque nearby hosts it, or that others are sitting too."
+          answer="A board where a mosque says it hosts I'tikaf and adults say they are sitting, by area and dates, with only a first name if they wish. Beside it, the virtue and the rules from the hadith."
+          visual={<ItikafMock />}
+          verse={v(STORY_KEYS.itikaf)}
+          action={{ href: "/itikaf", label: "Open the board" }}
+        />
+        <Story
           id="iftar"
           reverse
           eyebrow="Iftar Table"
@@ -168,7 +208,7 @@ export default async function LandingPage() {
           icon={<LampIcon size={26} weight="light" />}
           title="A world of light, made for your children."
           problem="Children learn best one small step at a time, but most apps are loud, full of ads, or start far too far ahead."
-          answer="Noor World is their own space, separate from the app: the first ayat, the Arabic letters, reciting with a Qari in tajweed colours, and how to pray, step by step from the hadith. Siraj the lantern guides them, and there is no music and no ads."
+          answer="Noor World is their own space, separate from the app: the first ayat, the Arabic letters, reciting with a Qari in tajweed colours, and how to pray, step by step from the hadith. Siraj the lantern guides them. A roza diary lights a star for every fast and unlocks badges, separately for each child, and there is no music and no ads."
           visual={<KidsMock />}
           verse={v(STORY_KEYS.read)}
           action={{ href: "/kids", label: "Open Noor World" }}
@@ -221,6 +261,8 @@ function TopNav() {
             ["#story", "Taraweeh"],
             ["#quran", "Quran"],
             ["#daily", "Every day"],
+            ["#nights", "Nights"],
+            ["#giving", "Zakat"],
             ["#iftar", "Iftar Table"],
             ["#ask", "Ask a Teacher"],
             ["#family", "Family"],
@@ -458,6 +500,78 @@ function NightsMock() {
         ))}
       </div>
       <p className="mt-4 text-sm text-muted">Welcome back. Night 6 is ready in two minutes.</p>
+    </div>
+  );
+}
+
+/** The three tens in three colours, with the odd nights of the last ten marked */
+function NightsGuideMock() {
+  const tens = ["#1f9d6b", "#d9962b", "#7a4fd1"];
+  return (
+    <div className="neu-raised max-w-md p-5" aria-hidden="true">
+      <div className="grid grid-cols-10 gap-2">
+        {Array.from({ length: 30 }, (_, i) => {
+          const odd = i >= 20 && (i + 1) % 2 === 1;
+          return (
+            <span
+              key={i}
+              className="relative grid aspect-square place-items-center rounded-full"
+              style={{ background: tens[Math.floor(i / 10)], opacity: odd ? 1 : 0.55 }}
+            >
+              {odd && <StarFourIcon size={12} weight="fill" className="text-white" />}
+            </span>
+          );
+        })}
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted">
+        {["First ten", "Middle ten", "Last ten · odd nights"].map((t, i) => (
+          <li key={t} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: tens[i] }} /> {t}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A zakat reading that works for a household with gold but no silver */
+function GivingMock() {
+  return (
+    <div className="neu-raised max-w-md p-5" aria-hidden="true">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Gold only · 8 tola</p>
+      <dl className="mt-3 grid gap-2 text-sm">
+        {[
+          ["Gold held", "93.3 g"],
+          ["Gold nisab", "87.48 g"],
+          ["Zakat due (2.5%)", "2.33 g of gold"],
+        ].map(([k, v]) => (
+          <div key={k} className="neu-inset flex items-center justify-between px-3 py-2">
+            <dt className="text-muted">{k}</dt>
+            <dd className="font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-muted">Any mix of gold, silver, cash and goods, with the steps shown.</p>
+    </div>
+  );
+}
+
+function ItikafMock() {
+  return (
+    <div className="neu-raised max-w-md p-5" aria-hidden="true">
+      <p className="text-sm font-semibold">Near you · Gulshan</p>
+      <ul className="mt-3 grid gap-2 text-sm">
+        {[
+          ["Masjid Noor", "Hosting · last ten nights"],
+          ["Ahmed", "Sitting · 21 to 29 Ramadan"],
+          ["Masjid Rahma", "Hosting · full ten days"],
+        ].map(([who, what]) => (
+          <li key={who} className="neu-inset px-3 py-2">
+            <span className="font-semibold">{who}</span>
+            <span className="block text-xs text-muted">{what}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

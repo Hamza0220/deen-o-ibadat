@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import {
   ArrowsLeftRightIcon,
   ChalkboardTeacherIcon,
+  MoonStarsIcon,
+  StarIcon,
   DoorOpenIcon,
   LockSimpleIcon,
   QuestionIcon,
@@ -197,6 +199,24 @@ export function WorldMap({
             <span className="block text-sm font-bold text-[#3d2f72]">Learn to read with the Qari</span>
           </span>
           <Siraj className="kw-float w-9 shrink-0" gradientId="map-qaida-siraj" />
+        </Link>
+
+        {/* Roza diary: a star for every roza, badges to unlock */}
+        <Link
+          href="/kids/roza"
+          className="clay clay-press mt-4 flex w-full max-w-md items-center gap-4 px-5 py-4 [--clay:#9fe3a8] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#f5c451]"
+        >
+          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/55">
+            <MoonStarsIcon weight="duotone" className="size-8" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 text-left font-extrabold leading-tight">
+            My roza diary
+            <span lang="ur" className="urdu-text block text-xl font-normal leading-[1.9]">
+              میرے روزے
+            </span>
+            <span className="block text-sm font-bold text-[#1d5a45]">Light a star for every roza</span>
+          </span>
+          <StarIcon weight="fill" className="kw-float size-9 shrink-0 text-[#d9962b]" aria-hidden />
         </Link>
 
         <ol className="relative mt-6 w-full max-w-md" style={{ height }} aria-label="Stages">
