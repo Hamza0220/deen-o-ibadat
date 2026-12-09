@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InstallApp } from "@/components/app/InstallApp";
+import { AsaanStartSwitch } from "@/components/asaan/AsaanStartSwitch";
 import { PageTransition } from "@/components/app/PageTransition";
 import { MushafLinesToggle } from "@/components/quran/MushafLinesToggle";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
@@ -36,6 +37,17 @@ export default function SettingsPage() {
           <h2 id="size-title" className="font-semibold">Text size</h2>
           <p className="mt-1 text-sm text-muted">Applies to the whole app, including Quran text.</p>
           <TextSizeSwitcher className="mt-4" />
+        </section>
+        <section id="asaan" aria-labelledby="asaan-title" className="neu-raised scroll-mt-24 p-6">
+          <h2 id="asaan-title" className="font-semibold">
+            Asaan mode{" "}
+            <span lang="ur" className="urdu-text font-normal text-muted">
+              آسان موڈ
+            </span>
+          </h2>
+          <div className="mt-2">
+            <AsaanStartSwitch />
+          </div>
         </section>
         <section aria-labelledby="translation-title" className="neu-raised p-6">
           <h2 id="translation-title" className="font-semibold">Translation</h2>

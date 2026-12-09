@@ -20,6 +20,7 @@ import {
   SparkleIcon,
   SquaresFourIcon,
   StarFourIcon,
+  TextAaIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
@@ -65,6 +66,7 @@ export const MORE: NavItem[] = [
   { href: "/search", label: "Search the Quran", urdu: "قرآن میں تلاش", text: "Find an ayah in Urdu, Arabic or English", Icon: MagnifyingGlassIcon, group: "learn" },
   { href: "/hadith", label: "Hadith of the day", urdu: "آج کی حدیث", text: "One hadith a day and a gentle streak", Icon: ScrollIcon, group: "learn" },
   { href: "/ask", label: "Ask a Teacher", urdu: "استاد سے پوچھیں", text: "Volunteer teachers answer", Icon: ChatsCircleIcon, group: "learn" },
+  { href: "/asaan", label: "Asaan mode", urdu: "آسان موڈ", text: "Large text and big buttons, for elders", Icon: TextAaIcon, group: "app" },
   { href: "/profiles", label: "Family profiles", urdu: "گھر والوں کے پروفائل", text: "Grown-ups and children on this device", Icon: UsersThreeIcon, group: "app" },
   { href: "/settings", label: "Settings", urdu: "ترتیبات", text: "Theme, text size, translation, install", Icon: GearSixIcon, group: "app" },
   { href: "/about", label: "About and privacy", urdu: "تعارف اور رازداری", text: "Credits, privacy policy and terms", Icon: InfoIcon, group: "app" },

@@ -11,6 +11,7 @@ import {
   ScrollIcon,
 } from "@phosphor-icons/react/ssr";
 import { InstallApp } from "@/components/app/InstallApp";
+import { AsaanAutoOpen } from "@/components/asaan/AsaanStartSwitch";
 import { QuickActions } from "@/components/app/QuickActions";
 import { TodayHeader } from "@/components/app/TodayHeader";
 import { PageTransition } from "@/components/app/PageTransition";
@@ -56,6 +57,9 @@ export default async function DashboardPage() {
 
   return (
     <PageTransition>
+      {/* Devices set to "open Asaan mode" go there from Home */}
+      <AsaanAutoOpen />
+
       {/* Phones open like an app: the day's greeting and dates first */}
       <TodayHeader className="mb-5 sm:hidden" />
 
