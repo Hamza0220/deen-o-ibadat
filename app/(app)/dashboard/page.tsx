@@ -11,6 +11,8 @@ import {
   ScrollIcon,
 } from "@phosphor-icons/react/ssr";
 import { InstallApp } from "@/components/app/InstallApp";
+import { QuickActions } from "@/components/app/QuickActions";
+import { TodayHeader } from "@/components/app/TodayHeader";
 import { PageTransition } from "@/components/app/PageTransition";
 import { HadithCard } from "@/components/hadith/HadithCard";
 import { HadithStreak } from "@/components/hadith/HadithStreak";
@@ -54,10 +56,16 @@ export default async function DashboardPage() {
 
   return (
     <PageTransition>
+      {/* Phones open like an app: the day's greeting and dates first */}
+      <TodayHeader className="mb-5 sm:hidden" />
+
       {/* The welcome to Ramadan; on wide screens it lives in the right-hand rail instead */}
       <RamadanCountdown variant="compact" className="mb-6 xl:hidden" />
 
-      <header className="mb-8">
+      {/* Phones: one-tap shortcuts, like an app's home screen */}
+      <QuickActions className="mb-7 sm:hidden" />
+
+      <header className="mb-8 hidden sm:block">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Assalamu alaikum</p>
         <h1 className="font-display-tight mt-2 text-4xl font-semibold text-balance sm:text-5xl">
           Your Ramadan, all in one place.

@@ -24,7 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MobileTopBar />
       <main
         id="content"
-        className="w-full px-4 pb-32 pt-6 transition-[padding] duration-300 ease-out sm:px-6 lg:pb-12 lg:pl-[19rem] lg:pr-8 lg:pt-10 xl:pr-[calc(var(--rail-w)+2.5rem)]"
+        className="w-full px-4 pb-32 pt-4 transition-[padding] duration-300 ease-out sm:px-6 sm:pt-6 lg:pb-12 lg:pl-[19rem] lg:pr-8 lg:pt-10 xl:pr-[calc(var(--rail-w)+2.5rem)]"
       >
         {/* Pages use the full width between the sidebar and the rail; capped only on very wide screens. */}
         <div className="mx-auto w-full max-w-[100rem]">{children}</div>

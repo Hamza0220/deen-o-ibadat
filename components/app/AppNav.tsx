@@ -148,8 +148,9 @@ function SidebarView({ pathname }: { pathname: string }) {
 
 export function MobileTopBar() {
   return (
-    <header className="sticky top-0 z-40 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
-      <div className="glass flex items-center justify-between gap-2 rounded-full py-1.5 pl-3.5 pr-1.5">
+    <header className="sticky top-0 z-40 select-none px-3 pt-[max(0.6rem,env(safe-area-inset-top))] lg:hidden">
+      {/* Grows a deeper shadow once the page scrolls under it (app-topbar, CSS scroll timeline) */}
+      <div className="app-topbar glass flex items-center justify-between gap-2 rounded-full py-1.5 pl-3.5 pr-1.5">
         <Link href="/" aria-label="Deen o Ibadat, back to the start page" className="shrink-0 whitespace-nowrap rounded-full">
           <Logo />
         </Link>
@@ -193,9 +194,9 @@ function TabBarView({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="App"
-      className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 select-none px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] lg:hidden"
     >
-      <ul className="glass grid grid-cols-5 gap-1 rounded-[1.75rem] p-1.5">
+      <ul className="app-tabbar glass relative grid grid-cols-5 rounded-[1.75rem] px-1 py-1.5">
         {NAV.map(({ href, label, Icon }, index) => {
           const active = index === current;
           return (
@@ -205,11 +206,19 @@ function TabBarView({ pathname }: { pathname: string }) {
                 transitionTypes={directionTo(index, current)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[0.68rem] font-semibold transition-all duration-200 active:scale-95",
-                  active ? "neu-raised-sm text-accent" : "text-muted",
+                  "group flex min-h-14 flex-col items-center justify-center gap-1 text-[0.68rem] font-semibold tracking-wide transition-colors duration-200",
+                  active ? "text-accent" : "text-muted",
                 )}
               >
-                <Icon size={24} weight={active ? "duotone" : "light"} aria-hidden />
+                {/* Native-style capsule behind the active icon; a press dips the icon slightly */}
+                <span
+                  className={cn(
+                    "grid h-8 w-14 place-items-center rounded-full transition-all duration-300 ease-out group-active:scale-90",
+                    active ? "metal-gold text-[#1c1917] shadow-[0_6px_16px_-6px_rgba(184,134,11,0.7)]" : "bg-transparent",
+                  )}
+                >
+                  <Icon size={22} weight={active ? "fill" : "regular"} aria-hidden />
+                </span>
                 {label}
               </Link>
             </li>

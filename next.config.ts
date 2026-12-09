@@ -43,10 +43,11 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
-    // Location is used for prayer times, motion sensors for the Qibla compass; everything else is switched off.
+    // Location is used for prayer times, motion sensors for the Qibla compass, the microphone for the Qaida tutor
+    // (the recording stays in the page, never sent); everything else is switched off.
     key: "Permissions-Policy",
     value:
-      "geolocation=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(), microphone=(), " +
+      "geolocation=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(), microphone=(self), " +
       "payment=(), usb=(), browsing-topics=()",
   },
 ];

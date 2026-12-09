@@ -955,3 +955,52 @@ body {
     line-height: 1;
   }
 }
+
+/*
+ * Phone app feel (components/app/AppNav.tsx). The top bar gains a deeper shadow and a more solid background as
+ * the page scrolls under it, using a scroll timeline (no script; browsers without it keep the resting look).
+ * The tab bar gets a hairline of light along its top edge, like a native tab bar.
+ */
+@layer components {
+  @supports (animation-timeline: scroll()) {
+    .app-topbar {
+      animation: app-topbar-lift linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 96px;
+    }
+  }
+  .app-tabbar::before {
+    content: "";
+    position: absolute;
+    inset: 0 1.5rem auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+    pointer-events: none;
+  }
+  :root[data-theme="dark"] .app-tabbar::before {
+    background: linear-gradient(90deg, transparent, rgba(245, 196, 81, 0.35), transparent);
+  }
+  /* Taps answer at once on phones: no double-tap zoom wait on controls */
+  a,
+  button,
+  [role="button"],
+  [role="radio"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+}
+
+@keyframes app-topbar-lift {
+  to {
+    background: var(--raised);
+    box-shadow:
+      0 12px 32px -12px rgba(28, 25, 23, 0.35),
+      0 2px 6px -2px rgba(28, 25, 23, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-topbar {
+    animation: none;
+  }
+}
