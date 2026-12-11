@@ -100,6 +100,14 @@ Why: research found most Islamic apps are hard for older users; larger text is a
   No advice written by us.
 - **`/eid` Eid ul Fitr:** fitrana reminder before the Eid prayer (links to the calculator), the Sunnah of Eid from
   the hadith (sourced), and the date from our Hijri calendar.
+- Status (11 Dec): built.
+  - `/sehat`: six official links, each checked to open (WHO EMRO x2, Dubai Health Authority PDF, BIMA x2,
+    Diabetes UK), a "talk to your doctor first" notice, a link to `/qaza`, and 2:185 ("Allah intends ease").
+  - `/eid`: days to Eid ul Fitr from our Hijri calendar with the moon-sighting shift, a fitrana card that links
+    to the calculator, and the morning of Eid in eight sourced steps: Bukhari 1509, Abu Dawud 1609 (Hasan),
+    Bukhari 953, Quran 2:185, Bukhari 974, Bukhari 956, Bukhari 986, Abu Dawud 2433 (Sahih; also Muslim 1164).
+    Abu Dawud is used for the six fasts of Shawwal because the API numbers Sahih Muslim differently from
+    sunnah.com, so a Muslim link would open the wrong hadith. For the alim to review.
 
 ## Phase 6: Bring it together
 
