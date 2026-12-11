@@ -27,7 +27,6 @@ import {
   MicrophoneStageIcon,
   MoonStarsIcon,
   MosqueIcon,
-  PauseIcon,
   ScrollIcon,
   SealCheckIcon,
   ShieldCheckIcon,
@@ -41,6 +40,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Logo } from "@/components/brand/Logo";
 import { KhatamRing } from "@/components/khatam/KhatamRing";
+import { LandingListen } from "@/components/landing/LandingListen";
 import { Stars } from "@/components/kids/Scenery";
 import { Siraj } from "@/components/kids/Siraj";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
@@ -48,6 +48,8 @@ import { AyahBlock } from "@/components/quran/AyahBlock";
 import { Button } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { getRecitationRange } from "@/lib/quran/recitation";
+import { RECITER } from "@/lib/quran/tonight";
 import { getVerses, type Verse } from "@/lib/quran/verses";
 
 /* ---------------------------------------------------------------------
@@ -81,12 +83,19 @@ const STORY_KEYS = {
 } as const;
 
 export default async function LandingPage() {
-  const [hero, story] = await Promise.all([
+  const storyKeys = Object.values(STORY_KEYS);
+  const [hero, story, heroAudio, storyAudio] = await Promise.all([
     getVerses(HERO_KEYS),
-    getVerses(Object.values(STORY_KEYS)),
+    getVerses(storyKeys),
+    // Human recitation (Quran Foundation, one file per ayah). A failed fetch only hides the Listen button.
+    getRecitationRange(HERO_KEYS[0], HERO_KEYS[HERO_KEYS.length - 1]).catch(() => []),
+    Promise.all(storyKeys.map((key) => getRecitationRange(key, key).catch(() => []))),
   ]);
   const byKey = new Map(story.map((v) => [v.key, v]));
   const v = (key: string) => byKey.get(key);
+  const audioByKey = new Map<string, string[]>(storyKeys.map((key, i) => [key, storyAudio[i].map((r) => r.url)]));
+  const a = (key: string) => audioByKey.get(key) ?? [];
+  const heroUrls = heroAudio.map((r) => r.url);
 
   return (
     <div className="dawn-page min-h-svh pb-24 md:pb-0">
@@ -97,7 +106,7 @@ export default async function LandingPage() {
         Skip to content
       </a>
       <TopNav />
-      <Hero backdrop={hero} />
+      <Hero backdrop={hero} listen={heroUrls} />
 
       {/* The welcome to Ramadan: a countdown to the first night (on the device, no data sent) */}
       <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
@@ -111,8 +120,14 @@ export default async function LandingPage() {
           title={<>&ldquo;I&apos;m just pretending to pray.&rdquo;</>}
           problem="Words of a Reddit user, and of many others every Ramadan: standing for an hour without understanding the recitation."
           answer="Before Taraweeh, a three-minute brief of tonight's portion: the themes, the key ayat with their sources, the names and stories to listen for, and the words you will hear most often, with their meanings. Then put the phone away and pray."
-          visual={<TonightMock />}
+          visual={
+            <MockLink href="/tonight" label="Open tonight's brief">
+              <TonightMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.reflect)}
+          listen={a(STORY_KEYS.reflect)}
+          action={{ href: "/tonight", label: "Open tonight's brief" }}
         />
         <Story
           reverse
@@ -121,8 +136,14 @@ export default async function LandingPage() {
           title="Too tired to read? Listen."
           problem="Sehri, work, a long commute, iftar to prepare. Many people say they have no energy left to sit and read."
           answer="Every brief has an audio version with a transcript, for the bus, the kitchen, or the walk to the masjid."
-          visual={<AudioMock />}
+          visual={
+            <MockLink href="/tonight" label="Open tonight's audio brief">
+              <AudioMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.capacity)}
+          listen={a(STORY_KEYS.capacity)}
+          action={{ href: "/tonight", label: "Listen to tonight's brief" }}
         />
         <Story
           eyebrow="No guilt"
@@ -130,8 +151,14 @@ export default async function LandingPage() {
           title="Missed a night? Catch up in two minutes."
           problem="Falling behind turns into guilt, and guilt makes it harder to start again."
           answer="No streaks, no points, no red marks. A calm map of the thirty nights and a two-minute catch-up whenever you return."
-          visual={<NightsMock />}
+          visual={
+            <MockLink href="/tracker" label="See your nights and fasts">
+              <NightsMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.ease)}
+          listen={a(STORY_KEYS.ease)}
+          action={{ href: "/tracker", label: "See your nights and fasts" }}
         />
         <Story
           id="quran"
@@ -143,6 +170,8 @@ export default async function LandingPage() {
           answer="A full mushaf with Urdu and English translation, recitation with the words lighting up, bookmarks, and search in Urdu, Arabic or English."
           visual={<QuranMock />}
           verse={v(STORY_KEYS.easyQuran)}
+          listen={a(STORY_KEYS.easyQuran)}
+          action={{ href: "/quran", label: "Open the Quran" }}
         />
         <Story
           id="daily"
@@ -153,6 +182,8 @@ export default async function LandingPage() {
           answer="Prayer, Sehri and Iftar times for your city, the qibla, the Islamic calendar, tasbeeh, duas from the Quran and Sahih al-Bukhari, the 99 Names, a daily hadith, khatam and fasts, missed fasts and fidya, zakat, Eid, and links to official health guidance. One app, no ads."
           visual={<DailyMock />}
           verse={v(STORY_KEYS.prayerTimes)}
+          listen={a(STORY_KEYS.prayerTimes)}
+          action={{ href: "/more", label: "See every tool" }}
         />
         <Story
           id="asaan"
@@ -164,6 +195,7 @@ export default async function LandingPage() {
           answer="Asaan mode is its own simple screen: prayer times, Sehri and Iftar, the Quran one ayah at a time with continuous recitation, a tasbeeh counter and duas, all in large Urdu and English. One switch in Settings opens it on start."
           visual={<AsaanMock />}
           verse={v(STORY_KEYS.parents)}
+          listen={a(STORY_KEYS.parents)}
           action={{ href: "/asaan", label: "Open Asaan mode" }}
         />
         <Story
@@ -174,8 +206,13 @@ export default async function LandingPage() {
           title="Know which night is Laylat al-Qadr to look for."
           problem="The three tens, the odd nights, Shab-e-Barat and what to say on them are scattered across a dozen websites, and not all of them say how strong the narration is."
           answer="The thirty nights in three colours, with the date of each odd night of the last ten, the dua of Laylat al-Qadr, and the middle night of Sha'ban. Every ayah and hadith is shown from its source, with the scholars' gradings."
-          visual={<NightsGuideMock />}
+          visual={
+            <MockLink href="/nights" label="See the Ramadan nights">
+              <NightsGuideMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.qadr)}
+          listen={a(STORY_KEYS.qadr)}
           action={{ href: "/nights", label: "See the nights" }}
         />
         <Story
@@ -185,8 +222,13 @@ export default async function LandingPage() {
           title="Give what is due, and know why."
           problem="Gold but no silver? Only savings? Fitrana for a whole household? Most calculators assume one kind of wealth, and few say what the Quran and the Sunnah say about giving and withholding."
           answer="A zakat calculator that works for gold, silver, cash and goods in any mix, a fitrana calculator, and the ayat and hadith on what zakat gives you, what withholding it means, and why fitrana is enjoined, each cited. We never take or move money."
-          visual={<GivingMock />}
+          visual={
+            <MockLink href="/zakat" label="Open the zakat calculator">
+              <GivingMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.zakat)}
+          listen={a(STORY_KEYS.zakat)}
           action={{ href: "/zakat", label: "Open the calculators" }}
         />
         <Story
@@ -197,8 +239,13 @@ export default async function LandingPage() {
           title="Find a mosque. See who is sitting."
           problem="I'tikaf is a quiet act, and it is hard to know which mosque nearby hosts it, or that others are sitting too."
           answer="A board where a mosque says it hosts I'tikaf and adults say they are sitting, by area and dates, with only a first name if they wish. Beside it, the virtue and the rules from the hadith."
-          visual={<ItikafMock />}
+          visual={
+            <MockLink href="/itikaf" label="Open the I'tikaf board">
+              <ItikafMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.itikaf)}
+          listen={a(STORY_KEYS.itikaf)}
           action={{ href: "/itikaf", label: "Open the board" }}
         />
         <Story
@@ -209,8 +256,14 @@ export default async function LandingPage() {
           title="No one should break their fast alone."
           problem="Community iftars end up with ten trays of rice and no dates, and some people quietly stay away."
           answer="Share one link. See who brings what, and keep extra plates that anyone can reserve, with no questions and no labels."
-          visual={<IftarMock />}
+          visual={
+            <MockLink href="/iftar" label="Open Iftar Table">
+              <IftarMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.feeding)}
+          listen={a(STORY_KEYS.feeding)}
+          action={{ href: "/iftar", label: "Start an iftar table" }}
         />
         <Story
           id="khatam"
@@ -219,8 +272,13 @@ export default async function LandingPage() {
           title="Read the whole Quran together."
           problem="A family wants to finish the Quran together in Ramadan, but who is reading which juz gets lost in a group chat."
           answer="Start a khatam and share one link. Each person takes a juz with their first name and marks it read, and everyone sees the ring of thirty fill with gold. Only first names are stored, for adults."
-          visual={<KhatamMock />}
+          visual={
+            <MockLink href="/khatam" label="Open family khatam">
+              <KhatamMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.recite)}
+          listen={a(STORY_KEYS.recite)}
           action={{ href: "/khatam", label: "Start a family khatam" }}
         />
         <Story
@@ -230,8 +288,14 @@ export default async function LandingPage() {
           title="Ask the people of knowledge."
           problem="A question comes up during the brief, and there is no one to ask."
           answer="Volunteer, vetted teachers answer questions about the recitation. For learning, not fatwas."
-          visual={<AskMock />}
+          visual={
+            <MockLink href="/ask" label="Ask a teacher">
+              <AskMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.askKnowledge)}
+          listen={a(STORY_KEYS.askKnowledge)}
+          action={{ href: "/ask", label: "Ask a question" }}
         />
         <Story
           id="kids"
@@ -241,8 +305,13 @@ export default async function LandingPage() {
           title="A world of light, made for your children."
           problem="Children learn best one small step at a time, but most apps are loud, full of ads, or start far too far ahead."
           answer="Noor World is their own space, separate from the app: the first ayat, the Arabic letters, reciting with a Qari in tajweed colours, and how to pray, step by step from the hadith. Siraj the lantern guides them. A roza diary lights a star for every fast and unlocks badges, separately for each child, and there is no music and no ads."
-          visual={<KidsMock />}
+          visual={
+            <MockLink href="/kids" label="Open Noor World">
+              <KidsMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.read)}
+          listen={a(STORY_KEYS.read)}
           action={{ href: "/kids", label: "Open Noor World" }}
         />
         <Story
@@ -252,8 +321,13 @@ export default async function LandingPage() {
           title="A sticker for every good deed."
           problem="Children want to take part in Ramadan, and they love to see their effort add up."
           answer="Eight stickers a day, for Taraweeh, salah, reading and learning a surah, helping at iftar, sadqa, dua and kindness. A thirty-day board fills up through Ramadan and opens an Eid card. Each child has their own chart, kept on your device."
-          visual={<NekiyanMock />}
+          visual={
+            <MockLink href="/kids/nekiyan" label="Open the good deeds chart">
+              <NekiyanMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.goodDeeds)}
+          listen={a(STORY_KEYS.goodDeeds)}
           action={{ href: "/kids/nekiyan", label: "Open the chart" }}
         />
         <Story
@@ -263,8 +337,13 @@ export default async function LandingPage() {
           title="One phone, the whole family."
           problem="Parents and children share one device, and everyone's progress ends up mixed together."
           answer="Add a profile for each grown-up and child. Every child keeps their own Noor World journey. No accounts and no passwords: profiles stay on your device."
-          visual={<FamilyMock />}
+          visual={
+            <MockLink href="/profiles" label="Set up family profiles">
+              <FamilyMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.family)}
+          listen={a(STORY_KEYS.family)}
           action={{ href: "/profiles", label: "Set up profiles" }}
         />
         <Story
@@ -275,10 +354,16 @@ export default async function LandingPage() {
           title="The words of Allah, handled with care."
           problem="Some apps mix translation with commentary, or show text that nobody checked."
           answer="Arabic comes unaltered from a verified source, is checked automatically, and every brief is reviewed by an alim. Every ayah has a “Report an error” button."
-          visual={<CareMock />}
+          visual={
+            <MockLink href="/about" label="How we protect the text">
+              <CareMock />
+            </MockLink>
+          }
           verse={v(STORY_KEYS.preserved)}
+          listen={a(STORY_KEYS.preserved)}
+          action={{ href: "/about", label: "How we protect the text" }}
         />
-        <FinalCall verse={v(STORY_KEYS.ramadan)} />
+        <FinalCall verse={v(STORY_KEYS.ramadan)} listen={a(STORY_KEYS.ramadan)} />
       </main>
 
       <SiteFooter />
@@ -337,7 +422,7 @@ function TopNav() {
 
 /* --------------------------------- Hero --------------------------------- */
 
-function Hero({ backdrop }: { backdrop: Verse[] }) {
+function Hero({ backdrop, listen }: { backdrop: Verse[]; listen: string[] }) {
   return (
     <section aria-labelledby="hero-title" className="relative flex min-h-svh flex-col overflow-hidden px-4 pt-28 sm:px-6">
       {/* Quran.com-style backdrop: Surah Al-Qadr, unaltered, very faint */}
@@ -373,29 +458,29 @@ function Hero({ backdrop }: { backdrop: Verse[] }) {
           </Button>
         </div>
 
-        {/* Floating glass widgets (desktop), like the Breathe reference */}
-        <div className="float-slow absolute -left-16 top-[64%] hidden w-64 xl:block" aria-hidden="true">
-          <div className="glass rounded-3xl p-4 text-left">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-accent">Tonight&apos;s brief</p>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="metal-gold grid h-10 w-10 place-items-center rounded-full">
-                <PauseIcon size={16} weight="fill" />
-              </span>
-              <WaveBars />
-              <span className="text-xs tabular-nums text-muted">1:24</span>
-            </div>
+        {/* Floating glass widgets (desktop), like the Breathe reference. Both work: the left one recites the
+            surah in the backdrop, the right one opens tonight's brief. */}
+        {listen.length > 0 && (
+          <div className="float-slow absolute -left-16 top-[64%] hidden w-72 xl:block">
+            <LandingListen urls={listen} label="Surah Al-Qadr" reciter={RECITER.name} variant="glass" />
           </div>
-        </div>
-        <div className="float-slow absolute -right-16 top-[64%] hidden w-60 [animation-delay:1.5s] xl:block" aria-hidden="true">
-          <div className="glass rounded-3xl p-4 text-left">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-accent">Tonight</p>
-            <p className="font-display-tight mt-1 text-2xl font-semibold">Night 5 · Juz 5</p>
-            <div className="neu-inset mt-3 h-2 overflow-hidden rounded-full">
-              <div className="h-full w-1/6 rounded-full bg-gradient-to-r from-[#e2b04a] to-[#b97f21]" />
-            </div>
-            <p className="mt-2 text-xs text-muted">5 of 30 nights</p>
-          </div>
-        </div>
+        )}
+        <Link
+          href="/tonight"
+          aria-label="Open tonight's brief"
+          className="float-slow absolute -right-16 top-[64%] hidden w-60 rounded-3xl [animation-delay:1.5s] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent xl:block"
+        >
+          <span className="glass block rounded-3xl p-4 text-left transition-transform hover:-translate-y-0.5" aria-hidden>
+            <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-accent">Tonight</span>
+            <span className="font-display-tight mt-1 block text-2xl font-semibold">Tonight&apos;s brief</span>
+            <span className="neu-inset mt-3 block h-2 overflow-hidden rounded-full">
+              <span className="block h-full w-1/6 rounded-full bg-gradient-to-r from-[#e2b04a] to-[#b97f21]" />
+            </span>
+            <span className="mt-2 flex items-center gap-1 text-xs font-semibold text-muted">
+              Open it <ArrowRightIcon size={12} weight="bold" />
+            </span>
+          </span>
+        </Link>
       </div>
 
       {/* Stats bar */}
@@ -418,6 +503,14 @@ function Hero({ backdrop }: { backdrop: Verse[] }) {
             In the background: Surah Al-Qadr (97:1–5), the Night of Decree.
           </p>
         )}
+        {listen.length > 0 && (
+          <LandingListen
+            urls={listen}
+            label="Surah Al-Qadr"
+            reciter={RECITER.name}
+            className="mx-auto mt-3 max-w-sm xl:hidden"
+          />
+        )}
       </div>
     </section>
   );
@@ -434,6 +527,7 @@ function Story({
   answer,
   visual,
   verse,
+  listen = [],
   action,
   reverse = false,
 }: {
@@ -446,6 +540,8 @@ function Story({
   answer: string;
   visual: ReactNode;
   verse?: Verse;
+  /** The ayah's recitation (one file per ayah); empty hides the Listen button */
+  listen?: string[];
   /** Optional link straight into that part of the app */
   action?: { href: string; label: string };
   reverse?: boolean;
@@ -474,6 +570,9 @@ function Story({
         </div>
         <div className={reverse ? "lg:order-1" : ""}>
           {verse ? <AyahBlock verse={verse} /> : <VerseUnavailable />}
+          {verse && (
+            <LandingListen urls={listen} label={`Quran ${verse.key}`} reciter={RECITER.name} className="mt-4 max-w-sm" />
+          )}
         </div>
       </div>
     </section>
@@ -489,6 +588,20 @@ function VerseUnavailable() {
 }
 
 /* --------------------------- Small UI previews --------------------------- */
+
+/** Every preview opens the part of the app it shows. The preview itself is a picture; the link carries the name. */
+function MockLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="group block w-fit max-w-full rounded-[1.75rem] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none"
+    >
+      {children}
+    </Link>
+  );
+}
 
 function TonightMock() {
   return (
@@ -667,26 +780,33 @@ function CareMock() {
   );
 }
 
+/** Each line opens that part of the Quran reader */
 function QuranMock() {
+  const press = "transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent";
   return (
-    <div className="neu-raised max-w-md p-4" aria-hidden="true">
-      <div className="neu-inset flex items-center gap-2.5 rounded-full px-4 py-3 text-sm text-muted">
-        <MagnifyingGlassIcon size={18} weight="light" className="text-accent" />
-        patience
+    <div className="neu-raised max-w-md p-4">
+      <Link
+        href="/search"
+        className={`neu-inset flex items-center gap-2.5 rounded-full px-4 py-3 text-sm text-muted ${press}`}
+      >
+        <MagnifyingGlassIcon size={18} weight="light" className="text-accent" aria-hidden />
+        Search the Quran
         <span className="ml-auto text-xs">Urdu · Arabic · English</span>
-      </div>
+      </Link>
       <ul className="mt-3 space-y-2.5">
         {[
-          { Icon: TranslateIcon, t: "Translation beside every ayah", s: "Urdu and English" },
-          { Icon: WaveformIcon, t: "Listen word by word", s: "The words light up as it is recited" },
-          { Icon: BookmarkSimpleIcon, t: "Bookmarks", s: "Continue where you stopped" },
-        ].map(({ Icon, t, s }) => (
-          <li key={t} className="neu-inset flex items-center gap-3 px-3.5 py-3">
-            <Icon size={20} weight="light" className="shrink-0 text-accent" />
-            <div>
-              <p className="text-sm font-semibold">{t}</p>
-              <p className="text-xs text-muted">{s}</p>
-            </div>
+          { Icon: TranslateIcon, t: "Translation beside every ayah", s: "Urdu and English", href: "/quran" },
+          { Icon: WaveformIcon, t: "Listen word by word", s: "The words light up as it is recited", href: "/quran" },
+          { Icon: BookmarkSimpleIcon, t: "Bookmarks", s: "Continue where you stopped", href: "/quran" },
+        ].map(({ Icon, t, s, href }) => (
+          <li key={t}>
+            <Link href={href} className={`neu-inset flex items-center gap-3 px-3.5 py-3 ${press}`}>
+              <Icon size={20} weight="light" className="shrink-0 text-accent" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">{t}</span>
+                <span className="block text-xs text-muted">{s}</span>
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -696,23 +816,28 @@ function QuranMock() {
 
 function DailyMock() {
   const tools = [
-    { Icon: ClockIcon, t: "Prayer times" },
-    { Icon: CompassIcon, t: "Qibla" },
-    { Icon: CalendarDotsIcon, t: "Calendar" },
-    { Icon: HandTapIcon, t: "Tasbeeh" },
-    { Icon: HandsPrayingIcon, t: "Duas" },
-    { Icon: SparkleIcon, t: "99 Names" },
-    { Icon: ScrollIcon, t: "Hadith" },
-    { Icon: HandCoinsIcon, t: "Zakat" },
+    { Icon: ClockIcon, t: "Prayer times", href: "/prayer" },
+    { Icon: CompassIcon, t: "Qibla", href: "/qibla" },
+    { Icon: CalendarDotsIcon, t: "Calendar", href: "/calendar" },
+    { Icon: HandTapIcon, t: "Tasbeeh", href: "/tasbeeh" },
+    { Icon: HandsPrayingIcon, t: "Duas", href: "/duas" },
+    { Icon: SparkleIcon, t: "99 Names", href: "/names" },
+    { Icon: ScrollIcon, t: "Hadith", href: "/hadith" },
+    { Icon: HandCoinsIcon, t: "Zakat", href: "/zakat" },
   ];
   return (
     <ul className="grid max-w-md grid-cols-4 gap-2.5" aria-label="Daily tools in the app">
-      {tools.map(({ Icon, t }) => (
-        <li key={t} className="neu-raised-sm flex flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center">
-          <span className="metal-gold grid h-10 w-10 place-items-center rounded-xl">
-            <Icon size={20} aria-hidden />
-          </span>
-          <span className="text-[0.7rem] font-semibold leading-tight">{t}</span>
+      {tools.map(({ Icon, t, href }) => (
+        <li key={t}>
+          <Link
+            href={href}
+            className="neu-raised-sm neu-press flex h-full flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span className="metal-gold grid h-10 w-10 place-items-center rounded-xl">
+              <Icon size={20} aria-hidden />
+            </span>
+            <span className="text-[0.7rem] font-semibold leading-tight">{t}</span>
+          </Link>
         </li>
       ))}
     </ul>
@@ -785,25 +910,30 @@ function FamilyMock() {
 /** Asaan mode: the five big buttons, in large Urdu and English */
 function AsaanMock() {
   const buttons = [
-    { Icon: ClockIcon, en: "Prayer times", ur: "نماز کے اوقات" },
-    { Icon: SunHorizonIcon, en: "Sehri and Iftar", ur: "سحری اور افطار" },
-    { Icon: BookOpenTextIcon, en: "Quran", ur: "قرآن" },
-    { Icon: HandTapIcon, en: "Tasbeeh", ur: "تسبیح" },
-    { Icon: HandsPrayingIcon, en: "Duas", ur: "دعائیں" },
+    { Icon: ClockIcon, en: "Prayer times", ur: "نماز کے اوقات", href: "/asaan/namaz" },
+    { Icon: SunHorizonIcon, en: "Sehri and Iftar", ur: "سحری اور افطار", href: "/asaan/roza" },
+    { Icon: BookOpenTextIcon, en: "Quran", ur: "قرآن", href: "/asaan/quran" },
+    { Icon: HandTapIcon, en: "Tasbeeh", ur: "تسبیح", href: "/asaan/tasbeeh" },
+    { Icon: HandsPrayingIcon, en: "Duas", ur: "دعائیں", href: "/asaan/duain" },
   ];
   return (
-    <ul className="neu-raised grid max-w-md gap-2.5 p-4" aria-hidden="true">
-      {buttons.map(({ Icon, en, ur }) => (
-        <li key={en} className="neu-inset flex items-center gap-4 px-4 py-3">
-          <span className="metal-gold grid size-12 shrink-0 place-items-center rounded-2xl">
-            <Icon size={26} />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
-            <span className="text-lg font-semibold sm:text-xl">{en}</span>
-            <span lang="ur" className="urdu-text text-lg sm:ms-auto sm:text-xl">
-              {ur}
+    <ul className="neu-raised grid max-w-md gap-2.5 p-4" aria-label="Asaan mode buttons">
+      {buttons.map(({ Icon, en, ur, href }) => (
+        <li key={en}>
+          <Link
+            href={href}
+            className="neu-inset flex items-center gap-4 px-4 py-3 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span className="metal-gold grid size-12 shrink-0 place-items-center rounded-2xl">
+              <Icon size={26} aria-hidden />
             </span>
-          </span>
+            <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+              <span className="text-lg font-semibold sm:text-xl">{en}</span>
+              <span lang="ur" className="urdu-text text-lg sm:ms-auto sm:text-xl">
+                {ur}
+              </span>
+            </span>
+          </Link>
         </li>
       ))}
     </ul>
@@ -884,24 +1014,21 @@ function NekiyanMock() {
   );
 }
 
-function WaveBars() {
-  const heights = [8, 14, 22, 12, 18, 26, 16, 10, 20, 14, 8, 12];
-  return (
-    <span className="flex h-7 flex-1 items-center gap-[3px]">
-      {heights.map((h, i) => (
-        <span key={i} style={{ height: h }} className={`w-[3px] rounded-full ${i < 6 ? "bg-accent" : "bg-[color:var(--field-border)]"}`} />
-      ))}
-    </span>
-  );
-}
-
 /* ------------------------------ Final call ------------------------------ */
 
-function FinalCall({ verse }: { verse?: Verse }) {
+function FinalCall({ verse, listen }: { verse?: Verse; listen: string[] }) {
   return (
     <section className="flex min-h-svh items-center px-4 py-24 sm:px-6" aria-labelledby="final-title">
       <div className="reveal mx-auto w-full max-w-3xl text-center">
         {verse && <AyahBlock verse={verse} variant="glass" align="center" />}
+        {verse && (
+          <LandingListen
+            urls={listen}
+            label={`Quran ${verse.key}`}
+            reciter={RECITER.name}
+            className="mx-auto mt-4 max-w-sm text-left"
+          />
+        )}
         <h2 id="final-title" className="font-display-tight mt-12 text-[clamp(2.4rem,5vw,4rem)] font-semibold text-balance">
           Make this Ramadan the one you understood.
         </h2>
