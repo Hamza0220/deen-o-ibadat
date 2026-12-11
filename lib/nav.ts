@@ -1,4 +1,5 @@
 import {
+  ArrowCounterClockwiseIcon,
   BookOpenTextIcon,
   CalendarCheckIcon,
   CalendarDotsIcon,
@@ -57,6 +58,7 @@ export const MORE: NavItem[] = [
   { href: "/nights", label: "Ramadan nights", urdu: "رمضان کی راتیں", text: "The three tens, Laylat al-Qadr, Shab-e-Barat", Icon: StarFourIcon, group: "ramadan" },
   { href: "/itikaf", label: "I'tikaf", urdu: "اعتکاف", text: "Find a mosque and see who is sitting", Icon: BuildingsIcon, group: "ramadan" },
   { href: "/calendar", label: "Islamic calendar", urdu: "اسلامی کیلنڈر", text: "Hijri dates, Eid ul Fitr and Eid ul Adha", Icon: CalendarDotsIcon, group: "ramadan" },
+  { href: "/qaza", label: "Missed fasts", urdu: "قضا روزے", text: "Make up missed fasts, and fidya", Icon: ArrowCounterClockwiseIcon, group: "ramadan" },
   { href: "/zakat", label: "Zakat and fitrana", urdu: "زکوٰۃ اور فطرانہ", text: "Work out zakat, fitrana and sadqa", Icon: HandCoinsIcon, group: "ramadan" },
   { href: "/iftar", label: "Iftar Table", urdu: "افطار دسترخوان", text: "Share iftar with your community", Icon: ForkKnifeIcon, group: "ramadan" },
   { href: "/duas", label: "Duas and adhkar", urdu: "دعائیں اور اذکار", text: "From the Quran and Sahih al-Bukhari", Icon: HandsPrayingIcon, group: "worship" },

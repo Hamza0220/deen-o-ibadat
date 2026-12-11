@@ -70,6 +70,10 @@ Why: research found most Islamic apps are hard for older users; larger text is a
 - A sources section: the ayat on fasting and making up days (2:184, 2:185) and the hadith, shown unaltered, with a
   clear note that the schools differ (for example on pregnancy and nursing) and that a scholar should be asked.
 - Flagged for scholar review.
+- Status (11 Dec): done. List per grown-up profile (or the device's own), five reasons (private, changeable), made-up
+  ticks with "n fasts left" and a progress bar, and "add from your Ramadan tracker" for days marked missed there.
+  Fidya calculator reuses the fitrana fields. Sources: 2:184, 2:185, Tirmidhi 787, Abu Dawud 2408, Bukhari 1950,
+  Bukhari 4505 (texts and gradings checked against the Hadith API). Abu Dawud 2318 left out: graded Shadh.
 
 ## Phase 4: Family khatam
 

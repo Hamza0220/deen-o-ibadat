@@ -23,7 +23,7 @@ import {
  */
 
 const rupees = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 });
-const money = (n: number) => `Rs ${rupees.format(Math.round(n))}`;
+export const money = (n: number) => `Rs ${rupees.format(Math.round(n))}`;
 
 /** Keeps digits, commas and one decimal point, so "1,50,000" can be typed as people write it. */
 function cleanAmount(value: string): string {
@@ -32,12 +32,12 @@ function cleanAmount(value: string): string {
   return dot === -1 ? kept : kept.slice(0, dot + 1) + kept.slice(dot + 1).replace(/\./g, "");
 }
 
-function amountOf(value: string): number {
+export function amountOf(value: string): number {
   const n = Number(value.replace(/,/g, ""));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-function AmountField({
+export function AmountField({
   label,
   urdu,
   hint,
@@ -151,7 +151,7 @@ function WeightField({
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+export function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">
       <dt className={cn("text-sm", strong ? "font-semibold" : "text-muted")}>{label}</dt>

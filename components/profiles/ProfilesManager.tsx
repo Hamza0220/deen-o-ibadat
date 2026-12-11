@@ -12,6 +12,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { adoptGuestProgress, readKidsProgressFor, removeKidProgress } from "@/lib/kids/progress";
+import { removeQazaFor } from "@/lib/qaza";
 import { STAGES } from "@/lib/kids/stages";
 import {
   AVATARS,
@@ -61,6 +62,7 @@ export function ProfilesManager() {
   function remove(profile: Profile) {
     removeProfile(profile.id);
     if (profile.kind === "kid") removeKidProgress(profile.id);
+    else removeQazaFor(profile.id);
     setConfirmDelete(null);
   }
 
