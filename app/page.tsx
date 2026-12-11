@@ -437,7 +437,7 @@ function Hero({ backdrop, listen }: { backdrop: Verse[]; listen: string[] }) {
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center text-center">
         <p className="glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           <MoonStarsIcon size={16} weight="light" aria-hidden />
-          Ramadan companion · Free · No ads
+          Ramadan companion · Free
         </p>
         <h1
           id="hero-title"
