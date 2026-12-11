@@ -19,22 +19,28 @@ import {
   HandsPrayingIcon,
   HandTapIcon,
   HeadphonesIcon,
+  HeartIcon,
   LampIcon,
   LockKeyIcon,
   MagnifyingGlassIcon,
+  MedalIcon,
   MicrophoneStageIcon,
   MoonStarsIcon,
+  MosqueIcon,
   PauseIcon,
   ScrollIcon,
   SealCheckIcon,
   ShieldCheckIcon,
   SparkleIcon,
   SunHorizonIcon,
+  TextAaIcon,
   TranslateIcon,
+  UsersFourIcon,
   UsersThreeIcon,
   WaveformIcon,
 } from "@phosphor-icons/react/ssr";
 import { Logo } from "@/components/brand/Logo";
+import { KhatamRing } from "@/components/khatam/KhatamRing";
 import { Stars } from "@/components/kids/Scenery";
 import { Siraj } from "@/components/kids/Siraj";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
@@ -69,6 +75,9 @@ const STORY_KEYS = {
   qadr: "97:3",
   zakat: "9:103",
   itikaf: "2:187",
+  parents: "17:24",
+  recite: "35:29",
+  goodDeeds: "99:7",
 } as const;
 
 export default async function LandingPage() {
@@ -141,9 +150,21 @@ export default async function LandingPage() {
           icon={<SunHorizonIcon size={26} weight="light" />}
           title="Every prayer, every day, in one calm place."
           problem="Prayer times in one app, the qibla in another, a tasbeeh counter in a third, and ads in all of them."
-          answer="Prayer, Sehri and Iftar times for your city, the qibla, the Islamic calendar, tasbeeh, duas from the Quran and Sahih al-Bukhari, the 99 Names, a daily hadith, khatam and fasts, and zakat. One app, no ads."
+          answer="Prayer, Sehri and Iftar times for your city, the qibla, the Islamic calendar, tasbeeh, duas from the Quran and Sahih al-Bukhari, the 99 Names, a daily hadith, khatam and fasts, missed fasts and fidya, zakat, Eid, and links to official health guidance. One app, no ads."
           visual={<DailyMock />}
           verse={v(STORY_KEYS.prayerTimes)}
+        />
+        <Story
+          id="asaan"
+          reverse
+          eyebrow="Asaan mode · for elders"
+          icon={<TextAaIcon size={26} weight="light" />}
+          title="Large text, five big buttons."
+          problem="Small text, crowded screens and tiny icons keep many grandparents away from apps they would love to use."
+          answer="Asaan mode is its own simple screen: prayer times, Sehri and Iftar, the Quran one ayah at a time with continuous recitation, a tasbeeh counter and duas, all in large Urdu and English. One switch in Settings opens it on start."
+          visual={<AsaanMock />}
+          verse={v(STORY_KEYS.parents)}
+          action={{ href: "/asaan", label: "Open Asaan mode" }}
         />
         <Story
           id="nights"
@@ -192,6 +213,17 @@ export default async function LandingPage() {
           verse={v(STORY_KEYS.feeding)}
         />
         <Story
+          id="khatam"
+          eyebrow="Family khatam"
+          icon={<UsersFourIcon size={26} weight="light" />}
+          title="Read the whole Quran together."
+          problem="A family wants to finish the Quran together in Ramadan, but who is reading which juz gets lost in a group chat."
+          answer="Start a khatam and share one link. Each person takes a juz with their first name and marks it read, and everyone sees the ring of thirty fill with gold. Only first names are stored, for adults."
+          visual={<KhatamMock />}
+          verse={v(STORY_KEYS.recite)}
+          action={{ href: "/khatam", label: "Start a family khatam" }}
+        />
+        <Story
           id="ask"
           eyebrow="Ask a Teacher"
           icon={<ChatsCircleIcon size={26} weight="light" />}
@@ -212,6 +244,17 @@ export default async function LandingPage() {
           visual={<KidsMock />}
           verse={v(STORY_KEYS.read)}
           action={{ href: "/kids", label: "Open Noor World" }}
+        />
+        <Story
+          id="nekiyan"
+          eyebrow="Good deeds chart · for children"
+          icon={<HeartIcon size={26} weight="light" />}
+          title="A sticker for every good deed."
+          problem="Children want to take part in Ramadan, and they love to see their effort add up."
+          answer="Eight stickers a day, for Taraweeh, salah, reading and learning a surah, helping at iftar, sadqa, dua and kindness. A thirty-day board fills up through Ramadan and opens an Eid card. Each child has their own chart, kept on your device."
+          visual={<NekiyanMock />}
+          verse={v(STORY_KEYS.goodDeeds)}
+          action={{ href: "/kids/nekiyan", label: "Open the chart" }}
         />
         <Story
           id="family"
@@ -736,6 +779,108 @@ function FamilyMock() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Asaan mode: the five big buttons, in large Urdu and English */
+function AsaanMock() {
+  const buttons = [
+    { Icon: ClockIcon, en: "Prayer times", ur: "نماز کے اوقات" },
+    { Icon: SunHorizonIcon, en: "Sehri and Iftar", ur: "سحری اور افطار" },
+    { Icon: BookOpenTextIcon, en: "Quran", ur: "قرآن" },
+    { Icon: HandTapIcon, en: "Tasbeeh", ur: "تسبیح" },
+    { Icon: HandsPrayingIcon, en: "Duas", ur: "دعائیں" },
+  ];
+  return (
+    <ul className="neu-raised grid max-w-md gap-2.5 p-4" aria-hidden="true">
+      {buttons.map(({ Icon, en, ur }) => (
+        <li key={en} className="neu-inset flex items-center gap-4 px-4 py-3">
+          <span className="metal-gold grid size-12 shrink-0 place-items-center rounded-2xl">
+            <Icon size={26} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+            <span className="text-lg font-semibold sm:text-xl">{en}</span>
+            <span lang="ur" className="urdu-text text-lg sm:ms-auto sm:text-xl">
+              {ur}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Family khatam: the same ring the app shows, with example names */
+function KhatamMock() {
+  const names = ["Ammi", "Abbu", "Sara", "Ali", "Nani", "Hamza"];
+  const juz = Array.from({ length: 24 }, (_, i) => ({
+    juz: i + 1,
+    first_name: names[i % names.length],
+    status: i < 18 ? ("read" as const) : ("taken" as const),
+  }));
+  return (
+    <div className="neu-raised grid max-w-md items-center gap-4 p-5 sm:grid-cols-[auto_1fr]" aria-hidden="true">
+      <KhatamRing juz={juz} mine={new Set([19])} size={150} />
+      <ul className="grid gap-2 text-sm">
+        {[
+          ["Juz 18", "Read by Hamza"],
+          ["Juz 19", "Sara is reading"],
+          ["Juz 25", "Free · take it"],
+        ].map(([n, who]) => (
+          <li key={n} className="neu-inset px-3 py-2">
+            <span className="font-semibold">{n}</span>
+            <span className="block text-xs text-muted">{who}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Good deeds chart: a day of stickers in Noor World's night sky */
+function NekiyanMock() {
+  const stickers = [
+    { Icon: MoonStarsIcon, hue: "#c9a7ff", on: true },
+    { Icon: MosqueIcon, hue: "#7fd3ff", on: true },
+    { Icon: BookOpenTextIcon, hue: "#ffd86b", on: true },
+    { Icon: MedalIcon, hue: "#5fd3a0", on: false },
+    { Icon: ForkKnifeIcon, hue: "#ff9e7a", on: true },
+    { Icon: HandCoinsIcon, hue: "#f39bb0", on: false },
+    { Icon: HandsPrayingIcon, hue: "#9fe3a8", on: true },
+    { Icon: HeartIcon, hue: "#ffcf7a", on: true },
+  ];
+  return (
+    <div
+      className="relative isolate max-w-md overflow-hidden rounded-[1.75rem] p-5 text-[#fff8e6] shadow-[0_24px_48px_-28px_rgba(11,16,38,0.9)] ring-1 ring-[#f5c451]/30"
+      aria-hidden="true"
+    >
+      <span className="absolute inset-0 -z-10 bg-[linear-gradient(160deg,#0b1026_0%,#1b1d52_55%,#3d2f72_100%)]" />
+      <Stars className="pointer-events-none absolute inset-0 -z-10" count={22} />
+      <div className="flex items-center justify-between">
+        <p className="font-semibold">Sara · Day 12 of Ramadan</p>
+        <span className="text-xs font-semibold text-[#f5c451]">6 of 8</span>
+      </div>
+      <ul className="mt-4 grid grid-cols-4 gap-2.5">
+        {stickers.map(({ Icon, hue, on }, i) => (
+          <li
+            key={i}
+            className="grid aspect-square place-items-center rounded-2xl"
+            style={
+              on
+                ? { background: hue, color: "#2a2350", boxShadow: "inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -3px 0 rgba(0,0,0,0.15)" }
+                : { background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.45)" }
+            }
+          >
+            <Icon size={26} weight={on ? "duotone" : "regular"} />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1">
+        {Array.from({ length: 30 }, (_, i) => (
+          <span key={i} className={`aspect-square rounded-[3px] ${i < 11 ? "bg-[#f5c451]" : "bg-white/15"}`} />
+        ))}
+      </div>
+    </div>
   );
 }
 

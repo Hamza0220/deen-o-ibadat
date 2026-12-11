@@ -36,6 +36,7 @@ export default function NekiyanPage() {
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-6">
+        <h1 className="sr-only">My good deeds</h1>
         <GoodDeeds />
         <p className="mt-8 text-center text-xs leading-5 text-white/70">
           Your stickers stay on this device. Nothing is sent anywhere.

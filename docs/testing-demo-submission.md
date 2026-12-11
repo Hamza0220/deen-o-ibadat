@@ -64,6 +64,19 @@ Run on: a real Android phone (Chrome), a laptop (Chrome or Edge), and if possibl
 | G7 | Search the code for keys | No secrets in the repository |
 | G8 | Lighthouse (Chrome DevTools) on Home and Tonight | Note scores; fix big accessibility issues |
 
+### 1.5 Ramadan extras (added 10 to 11 Dec)
+| ID | Test | Expected |
+|---|---|---|
+| X1 | `/asaan`: open each of the five buttons; Quran, press Listen | Large text; recitation moves to the next ayah by itself |
+| X2 | Settings → "Open Asaan mode on start", then open the app | It opens in Asaan mode |
+| X3 | `/kids/nekiyan`: tick three stickers for two different children | Each child keeps their own stickers, after a reload too |
+| X4 | `/qaza`: add 3 missed fasts, tick one made up; fidya for 30 days | "2 fasts left"; fidya total = days × kg × price |
+| X5 | `/khatam/new` on a laptop, open the link on a phone, take juz 7, mark it read | Laptop shows it within 30 seconds; ring shows 1 of 30 |
+| X6 | Two phones take the same free juz at once | The second gets "Someone has just taken juz N" |
+| X7 | Starter: close the khatam | It is deleted; the link shows "not found" |
+| X8 | `/sehat`: open every link | Each opens the organisation's own page in a new tab |
+| X9 | `/eid`: switch "One day ahead / behind" | Days to Eid change by one; the setting matches the calendar page |
+
 ---
 
 ## 2. Testing with real people (Saturday 12 Dec)
@@ -85,13 +98,16 @@ Run on: a real Android phone (Chrome), a laptop (Chrome or Edge), and if possibl
 
 | Time | Show | Say (example) |
 |---|---|---|
-| 0:00 - 0:25 | Title card, then a real Reddit quote on screen | "Every Ramadan, millions stand in Taraweeh without understanding the recitation. One person wrote: 'I'm just pretending to pray.' Deen o Ibadat changes that." |
-| 0:25 - 1:35 | **Tonight**: open the app, tonight's juz, press Listen, scroll key ayat with sources, play one recitation, show Family questions | "Before Taraweeh, you get a 3-minute brief of tonight's recitation: the themes, the key ayat, names to listen for. Every ayah comes unaltered from Quran Foundation, with its source. Then you put your phone away and pray." |
-| 1:35 - 1:55 | Catch-up map | "Missed a night? No guilt, no streaks. Catch up in two minutes." |
-| 1:55 - 2:40 | **Iftar Table**: create event on laptop, phone joins and brings rice, reserve an extra plate, laptop updates live | "Organisers see who brings what. Anyone can reserve an extra plate, with no questions and no labels." |
-| 2:40 - 3:15 | **Ask a Teacher**: ask a question, the alim answers live | "Real, volunteer teachers answer questions. For learning, not fatwas." |
-| 3:15 - 3:40 | About page: how we protect the text; principles | "Text is imported, never retyped, checked automatically against a second source, and reviewed by an alim. Free, no ads, no account." |
-| 3:40 - 3:55 | Closing card with the name and link | "Deen o Ibadat. Your Ramadan, all in one place." |
+| 0:00 - 0:20 | Title card, then a real Reddit quote on screen | "Every Ramadan, millions stand in Taraweeh without understanding the recitation. One person wrote: 'I'm just pretending to pray.' Deen o Ibadat changes that." |
+| 0:20 - 1:10 | **Tonight**: open the app, tonight's juz, press Listen, scroll key ayat with sources, show Family questions | "Before Taraweeh, you get a 3-minute brief of tonight's recitation: the themes, the key ayat, names to listen for. Every ayah comes unaltered from Quran Foundation, with its source. Then you put your phone away and pray." |
+| 1:10 - 1:20 | Catch-up map | "Missed a night? No guilt, no streaks. Catch up in two minutes." |
+| 1:20 - 1:50 | **Iftar Table**: phone joins and brings rice, reserves an extra plate, laptop updates live | "Organisers see who brings what. Anyone can reserve an extra plate, with no questions and no labels." |
+| 1:50 - 2:15 | **Family khatam**: start one, phone opens the link and takes juz 7, marks it read, the ring fills | "One link for the whole family. Each person takes a juz, and everyone sees the Quran being completed together." |
+| 2:15 - 2:35 | **Asaan mode**: big buttons, Quran one ayah at a time with recitation | "For our elders: large text, five big buttons, and the Quran one ayah at a time." |
+| 2:35 - 2:55 | **Noor World**: the map, then good deeds stickers and the 30-day board | "Children get their own world: no ads, no music, and their stickers stay on the device." |
+| 2:55 - 3:15 | **Ask a Teacher**: ask a question, the alim answers live | "Real, volunteer teachers answer questions. For learning, not fatwas." |
+| 3:15 - 3:35 | Quick scroll: missed fasts, zakat, Eid, fasting and health; then About: how we protect the text | "Missed fasts, zakat, Eid, and official health links, each with its source. Text is imported, never retyped, and checked. Free, no ads, no account." |
+| 3:35 - 3:50 | Closing card with the name and link | "Deen o Ibadat. Your Ramadan, all in one place." |
 
 **YouTube:** upload as **Unlisted** or **Public** (not Private, or judges cannot watch). VERIFY the portal accepts unlisted links. Add the live app link in the description.
 
@@ -105,10 +121,10 @@ The portal asks for: **live app link, YouTube demo, and notes**. Prepare everyth
 
 ```
 What it is:
-Deen o Ibadat is a free, ad-free Ramadan and Quran web app. Before Taraweeh, people get a short brief (text and audio) of tonight's recitation so they understand what they hear. It also helps communities share iftar (with dignified "extra plates") and lets people ask volunteer teachers questions.
+Deen o Ibadat is a free, ad-free Ramadan and Quran web app. Before Taraweeh, people get a short brief (text and audio) of tonight's recitation so they understand what they hear. It also helps communities share iftar (with dignified "extra plates") and lets people ask volunteer teachers questions. Families can read the whole Quran together with one shared link (family khatam); elders get Asaan mode (large text, five big buttons); children get Noor World with a good deeds chart that stays on the device. There are also pages for missed fasts and fidya, zakat and fitrana, Eid ul Fitr, and links to official health guidance on fasting.
 
 Who it helps:
-Non-Arabic speakers, busy workers, new Muslims, parents and families.
+Non-Arabic speakers, busy workers, new Muslims, elders, parents and families.
 
 How we protect the Quran text:
 - The Arabic text is imported from Quran Foundation, never retyped or generated by AI, and displayed unaltered.
@@ -121,9 +137,10 @@ How judges can test:
 - No login needed for Tonight, Iftar Table and asking questions.
 - Teacher view: /ask/teacher, demo passcode: [WRITE HERE]
 - Preview any night: /tonight?night=5
+- Elders: /asaan · Family khatam: /khatam · Children: /kids and /kids/nekiyan · Also /qaza, /zakat, /eid, /sehat
 
 Tools, services and data used:
-Claude Code (Tonight, foundation, integration), Replit Agent (Iftar Table, Ask a Teacher), Next.js, Tailwind CSS, Supabase, Quran Foundation Content API, Tarteel Quranic Universal Library, [fonts], [hosting], GiveFeedback (user testing).
+Claude Code (Tonight, foundation, integration, Ramadan extras), Replit Agent (Iftar Table, Ask a Teacher), Next.js, Tailwind CSS, Supabase, Upstash Redis (rate limits), Quran Foundation Content API, Tarteel Quranic Universal Library, Hadith API by Fawaz Ahmed (via jsDelivr), Phosphor Icons, [fonts], [hosting], GiveFeedback (user testing). Health links go to WHO EMRO, Dubai Health Authority, the British Islamic Medical Association and Diabetes UK; we do not copy their content.
 
 What we reused from before the event:
 Nothing. The project was started from a blank template at kickoff on 7 Dec 2026 (see git history).
@@ -132,7 +149,17 @@ Social reach (optional):
 [links and numbers]
 ```
 
-### 4.2 Final checklist
+### 4.2 Check-in update (draft; Hamza posts it himself)
+
+```
+Since the last check-in we added: Asaan mode for elders (large text, five big buttons, Quran one ayah at a time
+with continuous recitation); a good deeds sticker chart for children in Noor World (kept on the device); missed
+fasts (qaza) and a fidya calculator; family khatam (one shared link, each person takes a juz, first names only,
+for adults); an Eid ul Fitr page; and a fasting and health page that links only to official guidance. Every ayah
+and hadith is shown unaltered from its source with gradings; fiqh figures are marked for scholar review.
+```
+
+### 4.3 Final checklist
 - [ ] Live link opens on a phone and a laptop, without login for the main flows
 - [ ] Demo teacher passcode written in the notes; it works
 - [ ] YouTube video is 4 minutes or less, unlisted or public, and plays

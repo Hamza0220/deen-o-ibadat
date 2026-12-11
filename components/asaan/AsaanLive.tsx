@@ -93,7 +93,7 @@ export function AsaanHome() {
   return (
     <>
       <div className="mt-8 mb-6">
-        <p className="text-4xl font-bold sm:text-5xl">Assalamu alaikum</p>
+        <h1 className="text-4xl font-bold sm:text-5xl">Assalamu alaikum</h1>
         <p lang="ur" dir="rtl" className="urdu-text text-4xl leading-[1.9] text-[#0f5132]">
           السلام علیکم
         </p>

@@ -115,6 +115,12 @@ Why: research found most Islamic apps are hard for older users; larger text is a
 - More page and sidebar entries with their own icons; `lib/nav.ts` groups.
 - Full responsive and accessibility pass of every new page.
 - `next build`, commit, Hamza pushes. Update the BuildGood check-in and the demo script.
+- Status (11 Dec): landing sections added for Asaan mode (17:24), family khatam (35:29) and the good deeds chart
+  (99:7), each with a preview; the "Every day" panel now names missed fasts, Eid and health links. More and the
+  sidebar read `lib/nav.ts`, so `/khatam`, `/sehat` and `/eid` appear there. 320 px check of every new page: no
+  sideways scrolling, every button and link named; added a missing `h1` to the Asaan home and the good deeds page.
+  `docs/testing-demo-submission.md`: tests X1 to X9, a new demo timeline (3:50), notes and tools updated, and a
+  check-in draft for Hamza to post.
 
 ---
 
