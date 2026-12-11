@@ -14,7 +14,9 @@ export const metadata = {
  */
 export default function AsaanLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-1 flex-col bg-[#fbf6ea] text-[1.375rem] leading-[1.6] text-[#13261d] [color-scheme:light]">
+    <div
+      data-no-chat
+      className="flex min-h-svh flex-1 flex-col bg-[#fbf6ea] text-[1.375rem] leading-[1.6] text-[#13261d] [color-scheme:light]">
       <header className="sticky top-0 z-20 border-b-2 border-[#d9cdb3] bg-[#fbf6ea]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/asaan" className={`min-h-14 rounded-2xl px-1 leading-tight ${FOCUS}`}>

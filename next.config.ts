@@ -15,28 +15,40 @@ const isDev = process.env.NODE_ENV === "development";
  * layout has two small inline scripts (theme, install prompt). Nonces would force every page to render per request
  * (see node_modules/next/dist/docs/app/guides/content-security-policy.md). Even so, this policy blocks scripts,
  * frames and plugins from any other site, stops the App being framed, and limits where data can be sent.
+ *
+ * Grown-up pages also allow ThriveDesk (*.thrivedesk.com), the "Help and feedback" chat (components/support/
+ * SupportChat.tsx). Noor World (/kids) and Asaan mode (/asaan) keep the strict policy: no chat there.
  */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "font-src 'self' data: https://verses.quran.foundation",
-  "media-src 'self' https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
-  "connect-src 'self'",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-src 'none'",
-  "frame-ancestors 'none'",
-  // In development the site runs on plain http://localhost; upgrading would break it.
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
-].join("; ");
+const THRIVEDESK = "https://*.thrivedesk.com";
+
+function policy(chat: boolean): string {
+  const extra = (sources: string) => (chat ? ` ${sources}` : "");
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${extra(THRIVEDESK)}`,
+    `style-src 'self' 'unsafe-inline'${extra(THRIVEDESK)}`,
+    // ThriveDesk shows the team's avatars from Gravatar
+    `img-src 'self' blob: data:${extra(`${THRIVEDESK} https://www.gravatar.com https://secure.gravatar.com`)}`,
+    `font-src 'self' data: https://verses.quran.foundation${extra(THRIVEDESK)}`,
+    "media-src 'self' https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
+    `connect-src 'self'${extra(`${THRIVEDESK} wss://*.thrivedesk.com`)}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    chat ? `frame-src ${THRIVEDESK}` : "frame-src 'none'",
+    "frame-ancestors 'none'",
+    // In development the site runs on plain http://localhost; upgrading would break it.
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+
+/** For Noor World and Asaan mode: no third-party chat */
+const strictCsp = policy(false);
 
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
+  { key: "Content-Security-Policy", value: policy(true) },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -57,7 +69,16 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // When two entries set the same header, the later one wins: the strict CSP replaces the chat one for children
+    // and Asaan mode.
+    const strict = [{ key: "Content-Security-Policy", value: strictCsp }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/kids", headers: strict },
+      { source: "/kids/:path*", headers: strict },
+      { source: "/asaan", headers: strict },
+      { source: "/asaan/:path*", headers: strict },
+    ];
   },
   turbopack: {
     rules: {

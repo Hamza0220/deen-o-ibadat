@@ -14,5 +14,10 @@ export const viewport: Viewport = {
 };
 
 export default function KidsLayout({ children }: LayoutProps<"/kids">) {
-  return <div className="kids-world relative flex flex-1 flex-col overflow-x-clip">{children}</div>;
+  // data-no-chat hides the grown-ups' help chat if it was opened before coming here (globals.css)
+  return (
+    <div data-no-chat className="kids-world relative flex flex-1 flex-col overflow-x-clip">
+      {children}
+    </div>
+  );
 }

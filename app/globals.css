@@ -116,6 +116,9 @@
   --font-geist-sans: var(--nf-body);
 }
 
+/* ---------- Help chat (ThriveDesk): never in Noor World or Asaan mode, even after moving there from a grown-up page */
+body:has([data-no-chat]) thrivedesk-assistant { display: none !important; }
+
 /* ---------- Text size setting (Settings > Text size) ---------- */
 html { font-size: 100%; }
 html[data-text-size="small"] { font-size: 93.75%; }

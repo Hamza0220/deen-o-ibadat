@@ -132,6 +132,12 @@ export default function PrivacyPage() {
               <a href="https://upstash.com/trust/privacy.pdf">Privacy policy</a>
             </li>
             <li>
+              ThriveDesk: the &ldquo;Help and feedback&rdquo; chat on grown-up pages. If you open it and write to us, your
+              messages (and anything you choose to type, such as a name or email) go to ThriveDesk so our team can reply.
+              Replies come from people, never from AI. The chat is not shown in Noor World or Asaan mode.{" "}
+              <a href="https://www.thrivedesk.com/our/privacy/">Privacy policy</a>
+            </li>
+            <li>
               Quran Foundation: Quran content, fonts and recitation audio (your browser loads fonts and audio from its
               servers). <a href="https://quran.com/privacy">Privacy policy (Quran.com)</a>
             </li>

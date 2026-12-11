@@ -26,6 +26,8 @@ used anywhere.
 - [Adhan](https://github.com/batoulapps/adhan-js) by Batoul Apps (MIT): prayer times and Qibla direction.
 - Next.js, React, Tailwind CSS, Zod, Supabase and Upstash client libraries, each under its own licence.
 - [Phosphor Icons](https://phosphoricons.com) (MIT).
+- [ThriveDesk](https://www.thrivedesk.com) (BuildGood perk): the "Help and feedback" live chat on grown-up pages,
+  answered by our team only (its AI agent, NEO, is switched off). Not shown in Noor World or Asaan mode.
 - Fonts: Amiri Quran, Cormorant Garamond, Montserrat, Noto Nastaliq Urdu (SIL Open Font License). Mushaf fonts are
   loaded from Quran Foundation.
 

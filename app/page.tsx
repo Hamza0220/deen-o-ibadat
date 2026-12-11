@@ -42,6 +42,7 @@ import { Logo } from "@/components/brand/Logo";
 import { KhatamRing } from "@/components/khatam/KhatamRing";
 import { LandingListen } from "@/components/landing/LandingListen";
 import { Stars } from "@/components/kids/Scenery";
+import { SupportChat } from "@/components/support/SupportChat";
 import { Siraj } from "@/components/kids/Siraj";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import { AyahBlock } from "@/components/quran/AyahBlock";
@@ -367,6 +368,7 @@ export default async function LandingPage() {
       </main>
 
       <SiteFooter />
+      <SupportChat />
       <MobileCta />
     </div>
   );
