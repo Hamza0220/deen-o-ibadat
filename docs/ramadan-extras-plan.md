@@ -53,6 +53,10 @@ Why: research found most Islamic apps are hard for older users; larger text is a
   open on Eid day.
 - Per child profile, on the device only, like the roza diary. A missed day takes nothing away.
 - Its own card on the Noor World map, next to the roza diary card.
+- Status (10 Dec): done. Eight stickers (also "I prayed my salah" and "I was kind to someone"), today's count and
+  the total, the week strip, the 30-day board from the Taraweeh start date, a sticker book, and the Eid card (opens
+  from the day after 29 fasts; counts only the Ramadan days). Brothers and sisters are listed when there are two or
+  more children.
 
 ## Phase 3: Missed fasts (qaza) and fidya
 

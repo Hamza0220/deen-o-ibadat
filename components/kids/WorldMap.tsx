@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import {
   ArrowsLeftRightIcon,
   ChalkboardTeacherIcon,
+  GiftIcon,
+  HeartIcon,
   MoonStarsIcon,
   StarIcon,
   DoorOpenIcon,
@@ -217,6 +219,24 @@ export function WorldMap({
             <span className="block text-sm font-bold text-[#1d5a45]">Light a star for every roza</span>
           </span>
           <StarIcon weight="fill" className="kw-float size-9 shrink-0 text-[#d9962b]" aria-hidden />
+        </Link>
+
+        {/* Good deeds chart: stickers for each good deed, and an Eid card */}
+        <Link
+          href="/kids/nekiyan"
+          className="clay clay-press mt-3 flex w-full max-w-md items-center gap-4 px-5 py-4 [--clay:#ffd86b] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#f5c451]"
+        >
+          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/55">
+            <HeartIcon weight="duotone" className="size-8" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 text-left font-extrabold leading-tight">
+            My good deeds
+            <span lang="ur" className="urdu-text block text-xl font-normal leading-[1.9]">
+              میری نیکیاں
+            </span>
+            <span className="block text-sm font-bold text-[#7a4b0c]">A sticker for every good deed</span>
+          </span>
+          <GiftIcon weight="fill" className="kw-float size-9 shrink-0 text-[#c2410c]" aria-hidden />
         </Link>
 
         <ol className="relative mt-6 w-full max-w-md" style={{ height }} aria-label="Stages">

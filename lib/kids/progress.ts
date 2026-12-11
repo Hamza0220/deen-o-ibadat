@@ -11,6 +11,8 @@ export const KIDS_PROGRESS_KEY = "dio:v1:kids-progress";
 export const QAIDA_PROGRESS_KEY = "dio:v1:kids-qaida";
 /** The roza diary of Noor World (lib/kids/roza.ts); moved and removed together with the rest */
 export const ROZA_KEY = "dio:v1:kids-roza";
+/** The good deeds chart of Noor World (lib/kids/nekiyan.ts); moved and removed together with the rest */
+export const NEKIYAN_KEY = "dio:v1:kids-nekiyan";
 const CHANGE_EVENT = "dio-kids-progress-change";
 
 export type KidsProgress = {
@@ -145,10 +147,12 @@ export function adoptGuestProgress(kidId: string) {
       window.localStorage.setItem(`${QAIDA_PROGRESS_KEY}:${kidId}`, qaida);
       window.localStorage.removeItem(QAIDA_PROGRESS_KEY);
     }
-    const roza = window.localStorage.getItem(ROZA_KEY);
-    if (roza && !window.localStorage.getItem(`${ROZA_KEY}:${kidId}`)) {
-      window.localStorage.setItem(`${ROZA_KEY}:${kidId}`, roza);
-      window.localStorage.removeItem(ROZA_KEY);
+    for (const base of [ROZA_KEY, NEKIYAN_KEY]) {
+      const saved = window.localStorage.getItem(base);
+      if (saved && !window.localStorage.getItem(`${base}:${kidId}`)) {
+        window.localStorage.setItem(`${base}:${kidId}`, saved);
+        window.localStorage.removeItem(base);
+      }
     }
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
@@ -162,6 +166,7 @@ export function removeKidProgress(kidId: string) {
     window.localStorage.removeItem(keyFor(kidId));
     window.localStorage.removeItem(`${QAIDA_PROGRESS_KEY}:${kidId}`);
     window.localStorage.removeItem(`${ROZA_KEY}:${kidId}`);
+    window.localStorage.removeItem(`${NEKIYAN_KEY}:${kidId}`);
   } catch {
     memory.delete(keyFor(kidId));
   }
