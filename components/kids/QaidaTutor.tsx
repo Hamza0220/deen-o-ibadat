@@ -18,15 +18,18 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
 import { markQaidaDone, readQaidaDone, serverQaidaDone, subscribeQaida } from "@/lib/kids/qaida-progress";
+import { LETTER_VOICE, LETTERS, letterVoiceUrl } from "@/lib/kids/stages";
 import type { QaidaItem, QaidaLesson } from "@/lib/qaida/lessons";
 import { Siraj } from "./Siraj";
 
 /**
  * Noorani Qaida in Noor World. Each word goes through three steps, like sitting with a teacher:
- *   1. Listen: the Qari reads it (a real recording, never text-to-speech).
+ *   1. Listen: in the letters lesson a person first says the letter's name ("Alif"), then the Qari reads a Quran
+ *      word that begins with it. Real recordings only, never text-to-speech.
  *   2. Say it: the child reads it aloud; recording is optional and stays in this page's memory only.
- *   3. Compare: the Qari and the child's own voice play one after the other.
+ *   3. Compare: the same voices, then the child's own voice, one after the other.
  * "Start the tutor" goes through the lesson by itself, leaving a pause after each word to say it.
+ * "Alif, Ba, Ta" says every letter's name in order, the way a teacher starts the Qaida.
  * Only gentle words here: a word is never "wrong", there is just "once more".
  */
 
@@ -35,6 +38,17 @@ type Phase = "idle" | "listen" | "turn" | "record" | "check";
 const PAUSES = [2, 3, 5] as const;
 /** The longest a recording runs before it stops by itself */
 const RECORD_MS = 5000;
+/** A breath between the letter's name and its word */
+const NAME_GAP_MS = 700;
+/** A shorter breath between letters when saying the whole alphabet */
+const ALPHABET_GAP_MS = 350;
+
+/** The recorded name of a letter item ("Alif"), when a person's recording is in place */
+function nameUrl(item: QaidaItem | undefined): string | null {
+  if (!LETTER_VOICE || !item?.letter) return null;
+  const at = LETTERS.findIndex((l) => l.char === item.letter?.char);
+  return at >= 0 ? letterVoiceUrl(at) : null;
+}
 const praise = [
   { en: "Well done!", ur: "شاباش!" },
   { en: "Masha'Allah!", ur: "ماشاءاللہ!" },
@@ -53,10 +67,15 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
   const [recording, setRecording] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [cheer, setCheer] = useState<(typeof praise)[number] | null>(null);
+  /** Which voice is speaking while listening: the letter's name, or the Qari's word */
+  const [part, setPart] = useState<"name" | "word">("word");
+  /** While saying the whole alphabet: the letter being said (index in LETTERS) */
+  const [alphabetAt, setAlphabetAt] = useState<number | null>(null);
   const done = useSyncExternalStore(subscribeQaida, readQaidaDone, serverQaidaDone);
 
   const audio = useRef<HTMLAudioElement | null>(null);
   const timer = useRef<number | null>(null);
+  const gap = useRef<number | null>(null);
   const cheerTimer = useRef<number | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const recordingUrl = useRef<string | null>(null);
@@ -72,6 +91,7 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
   useEffect(
     () => () => {
       if (timer.current) window.clearInterval(timer.current);
+      if (gap.current) window.clearTimeout(gap.current);
       if (cheerTimer.current) window.clearTimeout(cheerTimer.current);
       audio.current?.pause();
       if (recorder.current?.state === "recording") recorder.current.stop();
@@ -85,10 +105,36 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
     return audio.current;
   }
 
+  /** Clears the countdown and any breath between two recordings */
   function clearTimer() {
     if (timer.current) window.clearInterval(timer.current);
+    if (gap.current) window.clearTimeout(gap.current);
     timer.current = null;
+    gap.current = null;
     setCountdown(0);
+  }
+
+  /**
+   * Plays `urls` one after another with a short breath between them, calling `onStep` as each one starts and
+   * `onDone` after the last. stopAll() ends it, since it clears the player's `onended` and the breath.
+   */
+  function playSequence(urls: string[], gapMs: number, onStep: (step: number) => void, onDone: () => void) {
+    const el = player();
+    let step = 0;
+    const next = () => {
+      onStep(step);
+      el.onended = () => {
+        step += 1;
+        if (step < urls.length) gap.current = window.setTimeout(next, gapMs);
+        else {
+          el.onended = null;
+          onDone();
+        }
+      };
+      el.src = urls[step];
+      el.play().catch(() => setPhase("idle"));
+    };
+    next();
   }
 
   function forgetRecording() {
@@ -101,6 +147,7 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
   function stopAll() {
     auto.current = false;
     setTutorOn(false);
+    setAlphabetAt(null);
     clearTimer();
     const el = audio.current;
     if (el) {
@@ -125,35 +172,77 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
     }, 1000);
   }
 
-  /** Step 1: the Qari reads word `i`. With the tutor on, the next word follows after a pause. */
+  /**
+   * Step 1: for a letter, its name first ("Alif"), then the Qari reads the word that begins with it; otherwise just
+   * the Qari's word. With the tutor on, the next one follows after a pause.
+   */
   function listen(i: number) {
     const next = lesson.items[i];
     if (!next) return;
+    setAlphabetAt(null);
     clearTimer();
     forgetRecording();
     setMessage("");
     setIndex(i);
     setPhase("listen");
     const el = player();
-    el.onended = () => {
-      setPhase("turn");
-      if (!auto.current) return;
-      countDown(pause, () => {
-        if (!auto.current) return;
-        if (i + 1 < lesson.items.length) listen(i + 1);
-        else {
-          auto.current = false;
-          setTutorOn(false);
-          setPhase("idle");
-        }
-      });
-    };
     el.onerror = () => {
       setPhase("idle");
-      setMessage("The Qari's voice is shy right now. Check the internet and press Listen again.");
+      setMessage("The voice is shy right now. Check the internet and press Listen again.");
     };
-    el.src = next.audio;
-    el.play().catch(() => setPhase("idle"));
+    const name = nameUrl(next);
+    playSequence(
+      name ? [name, next.audio] : [next.audio],
+      NAME_GAP_MS,
+      (step) => setPart(name && step === 0 ? "name" : "word"),
+      () => {
+        setPhase("turn");
+        if (!auto.current) return;
+        countDown(pause, () => {
+          if (!auto.current) return;
+          if (i + 1 < lesson.items.length) listen(i + 1);
+          else {
+            auto.current = false;
+            setTutorOn(false);
+            setPhase("idle");
+          }
+        });
+      },
+    );
+  }
+
+  /** "Alif, Ba, Ta…": every letter's name in order, like a teacher starting the Qaida. Press again to stop. */
+  function sayAlphabet() {
+    if (alphabetAt !== null) {
+      stopAll();
+      setPhase("idle");
+      return;
+    }
+    stopAll();
+    forgetRecording();
+    setMessage("");
+    setPhase("listen");
+    setPart("name");
+    const el = player();
+    el.onerror = () => {
+      setAlphabetAt(null);
+      setPhase("idle");
+      setMessage("The voice is shy right now. Check the internet and try again.");
+    };
+    playSequence(
+      LETTERS.map((_, at) => letterVoiceUrl(at)),
+      ALPHABET_GAP_MS,
+      (at) => {
+        setAlphabetAt(at);
+        // Follow along in the lesson when this letter has a card
+        const card = lesson.items.findIndex((it) => it.letter?.char === LETTERS[at].char);
+        if (card >= 0) setIndex(card);
+      },
+      () => {
+        setAlphabetAt(null);
+        setPhase("idle");
+      },
+    );
   }
 
   function toggleTutor() {
@@ -207,19 +296,13 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
     });
   }
 
-  /** Step 3: the Qari, then the child's own voice */
+  /** Step 3: the letter's name and the Qari (as in Listen), then the child's own voice */
   function compare(mine = recording) {
     if (!mine) return;
     clearTimer();
-    const el = player();
-    el.onerror = null;
-    el.onended = () => {
-      el.onended = null;
-      el.src = mine;
-      el.play().catch(() => {});
-    };
-    el.src = item.audio;
-    el.play().catch(() => {});
+    player().onerror = null;
+    const name = nameUrl(item);
+    playSequence(name ? [name, item.audio, mine] : [item.audio, mine], NAME_GAP_MS, () => {}, () => {});
   }
 
   function markRight() {
@@ -258,9 +341,17 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
     { id: ["check"], en: "Compare", ur: "موازنہ", Icon: SpeakerHighIcon },
   ];
 
-  const status =
-    phase === "listen"
-      ? { en: "Listen to the Qari", ur: "قاری کو سنیں" }
+  const saying = alphabetAt !== null ? LETTERS[alphabetAt] : null;
+  /** The big letter on the card: the one being said in "Alif, Ba, Ta", else this card's letter */
+  const shownLetter = saying ?? item.letter;
+  const hasNames = LETTER_VOICE !== null && lesson.items.some((it) => it.letter);
+
+  const status = saying
+    ? { en: `${saying.en}…`, ur: `${saying.ur}…` }
+    : phase === "listen" && part === "name" && item.letter
+      ? { en: `This letter is ${item.letter.en}`, ur: `یہ حرف ${item.letter.ur} ہے` }
+      : phase === "listen"
+      ? { en: item.letter ? `${item.letter.en}: now a Quran word` : "Listen to the Qari", ur: "اب قاری کو سنیں" }
       : phase === "turn"
         ? { en: `Now you say it${countdown > 0 ? ` · ${countdown}` : ""}`, ur: "اب آپ بولیں" }
         : phase === "record"
@@ -324,19 +415,29 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
             phase === "listen" ? "bg-[#ffe9a8]" : "bg-[#f6ecd0]",
           )}
         >
-          {item.letter && (
+          {shownLetter && (
             <div className="mb-1 flex items-baseline gap-3">
-              <span lang="ar" dir="rtl" translate="no" className="quran-text text-8xl leading-[1.3] text-[#b8791a]">
-                {item.letter.char}
+              <span
+                lang="ar"
+                dir="rtl"
+                translate="no"
+                className={cn(
+                  "quran-text text-8xl leading-[1.3] transition-transform duration-300",
+                  part === "name" && phase === "listen" ? "scale-110 text-[#8a4a1a]" : "text-[#b8791a]",
+                )}
+              >
+                {shownLetter.char}
               </span>
               <span className="text-left text-base font-extrabold">
-                {item.letter.en}
+                {shownLetter.en}
                 <span lang="ur" className="urdu-text block text-lg font-normal leading-[1.8]">
-                  {item.letter.ur}
+                  {shownLetter.ur}
                 </span>
               </span>
             </div>
           )}
+          {!saying && (
+            <>
           <p
             lang="ar"
             dir="rtl"
@@ -356,6 +457,8 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
             </p>
           )}
           <p className="mt-2 text-xs font-semibold text-[#0b1026]/50">Quran {item.verseKey}</p>
+            </>
+          )}
 
           {cheer && (
             <p
@@ -492,6 +595,20 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
 
         {/* The tutor mode: goes through the lesson by itself */}
         <div className="mt-5 flex flex-col items-center gap-3 border-t border-[#0b1026]/10 pt-4">
+          {hasNames && (
+            <button
+              type="button"
+              onClick={sayAlphabet}
+              aria-pressed={saying !== null}
+              className="clay clay-press flex min-h-14 w-full items-center justify-center gap-2 px-5 text-base font-extrabold [--clay:#ffd86b]"
+            >
+              {saying ? <StopIcon weight="fill" className="size-6" aria-hidden /> : <SpeakerHighIcon weight="fill" className="size-6" aria-hidden />}
+              {saying ? "Stop" : "Alif, Ba, Ta… all the letters"}
+              <span lang="ur" className="urdu-text font-normal">
+                {saying ? "روکیں" : "الف، با، تا… سب حروف"}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleTutor}
@@ -559,7 +676,11 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
               <li key={w.id}>
                 <button
                   type="button"
-                  onClick={() => go(i)}
+                  // Tapping a card says it, like pointing at a letter with the teacher
+                  onClick={() => {
+                    stopAll();
+                    listen(i);
+                  }}
                   aria-current={i === index ? "true" : undefined}
                   aria-label={`${w.letter ? w.letter.en : w.transliteration || `Word ${i + 1}`}${isDone ? ", read" : ""}`}
                   className="clay clay-press relative grid h-16 w-full place-items-center [border-radius:20px]"

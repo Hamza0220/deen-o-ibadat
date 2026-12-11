@@ -74,6 +74,13 @@ export default function AboutPage() {
               Noor World so children can hear what an ayah means.
             </li>
             <li>
+              Letter names in the Noorani Qaida (Alif, Ba, Ta…) read by{" "}
+              <a href="https://commons.wikimedia.org/wiki/Special:ListFiles/Ruaa_GHAREEB">Ruaa GHAREEB</a>, via Wikimedia
+              Commons (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), in the trimmed MP3
+              copies made by <a href="https://amalkit.com/arabic-alphabet">AmalKit</a> under the same licence. A real
+              person&apos;s voice, never text-to-speech.
+            </li>
+            <li>
               <a href="https://qaf.ai">Qaf</a>: search across classical books of tafsir, hadith and fiqh. Passages are
               shown unaltered and untranslated.
             </li>

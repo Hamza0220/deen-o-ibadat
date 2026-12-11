@@ -150,8 +150,8 @@ async function loadLessons(): Promise<QaidaLesson[]> {
       id: "letters",
       en: "The letters",
       ur: "حروفِ تہجی",
-      aboutEn: "Each letter of the alphabet, with a Quran word that begins with it.",
-      aboutUr: "ہر حرف، اور قرآن کا ایک لفظ جو اسی حرف سے شروع ہوتا ہے۔",
+      aboutEn: "Hear each letter's name, then a Quran word that begins with it.",
+      aboutUr: "پہلے حرف کا نام سنیں، پھر قرآن کا ایک لفظ جو اسی حرف سے شروع ہوتا ہے۔",
       items: letters,
     },
     {
@@ -202,5 +202,5 @@ async function loadLessons(): Promise<QaidaLesson[]> {
 export async function getQaidaLessons(): Promise<QaidaLesson[]> {
   "use cache";
   cacheLife(QF_CACHE_LIFE);
-  return cached("dio:v1:qaida-lessons", QF_CACHE_LIFE.revalidate, loadLessons);
+  return cached("dio:v2:qaida-lessons", QF_CACHE_LIFE.revalidate, loadLessons);
 }

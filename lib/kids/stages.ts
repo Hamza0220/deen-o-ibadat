@@ -298,10 +298,15 @@ export const NOORANI = new Set(["ا", "ح", "ر", "س", "ص", "ط", "ع", "ق", 
 
 /**
  * A person reading each letter's name aloud: one file per letter at public/audio/letters/01.mp3 (Alif) … 29.mp3
- * (Ya), in the order of LETTERS. Never text-to-speech. Set `by` to the reader's name once all 29 files are there;
- * while it is null the Letters card plays only the Qari's voice for the Noorani letters.
+ * (Ya), in the order of LETTERS. Never text-to-speech. Set to null to fall back to the Qari's voice only.
+ * The files are Ruaa GHAREEB's recordings on Wikimedia Commons (CC BY-SA 4.0), in the trimmed MP3 copies made by
+ * AmalKit (amalkit.com/arabic-alphabet), shared under the same licence. Credited in CREDITS.md and on /about.
  */
-export const LETTER_VOICE: { by: string } | null = null;
+export const LETTER_VOICE: { by: string; licence: string; source: string } | null = {
+  by: "Ruaa GHAREEB",
+  licence: "CC BY-SA 4.0",
+  source: "https://commons.wikimedia.org/wiki/Special:ListFiles/Ruaa_GHAREEB",
+};
 
 /** Where the recorded name of LETTERS[index] lives */
 export function letterVoiceUrl(index: number): string {

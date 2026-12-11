@@ -11,14 +11,15 @@ This file matches the in-app page at `/about`. Keep the two in step.
 | [Quranic Universal Library](https://qul.tarteel.ai) by Tarteel | Page and line layout of the IndoPak 13-line (Taj Company) mushaf, in `data/mushaf/indopak-13-taj.json` (word ids and line positions only, no Quran text) | Licence not yet confirmed on QUL; used with credit |
 | [Hadith API](https://github.com/fawazahmed0/hadith-api) by Fawaz Ahmed | Arabic, Urdu and English hadith with gradings (Sahih al-Bukhari, Sunan Abi Dawud, Sunan an-Nasa'i, Jami' at-Tirmidhi), linked to [sunnah.com](https://sunnah.com); Noor World's prayer stages quote them unaltered | Public domain (Unlicense) |
 | [EveryAyah](https://everyayah.com) | Urdu translation audio read by Shamshad Ali Khan, streamed in Noor World (the kids section) so children can hear the meaning | Licence not yet confirmed; used with credit, streamed and never stored |
+| Ruaa GHAREEB, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/Special:ListFiles/Ruaa_GHAREEB) | The 29 letter names (Alif … Ya, and Hamza) in `public/audio/letters/01.mp3` … `29.mp3`, in the trimmed MP3 copies made by [AmalKit](https://amalkit.com/arabic-alphabet); played first in the Noorani Qaida's letters lesson | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). These audio files stay under the same licence |
 | [Qaf](https://qaf.ai) | Search across classical books of tafsir, hadith and fiqh, shown unaltered | Qaf terms |
 
 The exact translation, tafsir and reciter names are listed on the `/about` page, read from `lib/quran/verses.ts` and
 `lib/quran/tonight.ts`.
 Readers can choose any reciter Quran Foundation offers (for example Abdur-Rahman as-Sudais); the list comes from its
-`/resources/recitations` endpoint. Noor World's letter names: the Noorani letters play the Qari's own reading of the surah
-openings; a person's recording of all 29 names can be added to `public/audio/letters/` (see `LETTER_VOICE` in
-`lib/kids/stages.ts`). No text-to-speech is used anywhere.
+`/resources/recitations` endpoint. Noor World's letter names are Ruaa GHAREEB's recordings (above); the Noorani letters can also be
+heard in the Qari's own reading of the surah openings (see `LETTER_VOICE` in `lib/kids/stages.ts`). No text-to-speech is
+used anywhere.
 
 ## Software
 

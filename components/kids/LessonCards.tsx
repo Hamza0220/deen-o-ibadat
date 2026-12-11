@@ -540,7 +540,12 @@ function LettersCard({ noorani, credits, headingRef }: { noorani: NooraniWord[];
       <p className="mt-3 text-center text-xs text-[#0b1026]/60">
         <StarIcon weight="fill" className="inline size-3 text-[#c98b2a]" aria-hidden /> Noorani letters: tap one to hear
         how the Qari reads it in the Quran.
-        {LETTER_VOICE && <> Letter names read by {LETTER_VOICE.by}.</>}
+        {LETTER_VOICE && (
+          <>
+            {" "}
+            Letter names read by {LETTER_VOICE.by} ({LETTER_VOICE.licence}, via Wikimedia Commons).
+          </>
+        )}
       </p>
     </>
   );
