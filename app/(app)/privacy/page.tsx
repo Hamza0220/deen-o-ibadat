@@ -138,6 +138,11 @@ export default function PrivacyPage() {
               <a href="https://www.thrivedesk.com/our/privacy/">Privacy policy</a>
             </li>
             <li>
+              YouTube: the Asma-ul-Husna video on the names page. Nothing loads from YouTube until you press its play
+              button; then it plays from youtube-nocookie.com, YouTube&apos;s privacy-enhanced player.{" "}
+              <a href="https://policies.google.com/privacy">Privacy policy (Google)</a>
+            </li>
+            <li>
               Quran Foundation: Quran content, fonts and recitation audio (your browser loads fonts and audio from its
               servers). <a href="https://quran.com/privacy">Privacy policy (Quran.com)</a>
             </li>

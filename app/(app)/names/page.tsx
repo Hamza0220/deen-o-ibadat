@@ -4,8 +4,13 @@ import { SourcedHadith } from "@/components/hadith/SourcedHadith";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { NamesTheatre } from "@/components/names/NamesTheatre";
+import { NamesVideo } from "@/components/names/NamesVideo";
+import { QuranNames } from "@/components/names/QuranNames";
 import { getHadith } from "@/lib/hadith";
+import { TRANSLATION_NAMES } from "@/lib/kids/content";
 import { getNames } from "@/lib/names";
+import { getHashrNames } from "@/lib/names-quran";
+import { RECITER } from "@/lib/quran/tonight";
 
 export const metadata = { title: "The names of Allah" };
 
@@ -21,7 +26,7 @@ export default function NamesPage() {
       <PageHeader
         eyebrow="Asma ul Husna"
         title="The names of Allah"
-        subtitle="Watch the 99 names one by one, then read what the hadith says about them, each from its source."
+        subtitle="Hear the names recited in Surah Al-Hashr, watch the 99 one by one, then read what the hadith says about them, each from its source."
       />
       <div className="mb-5 flex justify-end">
         <TranslationToggle />
@@ -34,16 +39,23 @@ export default function NamesPage() {
 }
 
 async function Names() {
-  const [bukhari, tirmidhi, names] = await Promise.all([
+  const namesLoaded = getNames().catch(() => []);
+  const [bukhari, tirmidhi, names, hashr] = await Promise.all([
     getHadith("bukhari", 7392).catch(() => null),
     getHadith("tirmidhi", 3507).catch(() => null),
-    getNames().catch(() => []),
+    namesLoaded,
+    // Al-Hashr 59:22-24 recited, with each name marked (only when the list of 99 could be read)
+    namesLoaded.then((list) => (list.length === 99 ? getHashrNames(list) : [])).catch(() => []),
   ]);
   if (!bukhari && !tirmidhi) {
     return <p className="neu-inset p-6 text-sm text-muted">These hadith could not be loaded. Please try again.</p>;
   }
   return (
     <div className="grid gap-8">
+      {hashr.length > 0 && (
+        <QuranNames ayat={hashr} names={names} reciter={RECITER.name} translations={TRANSLATION_NAMES} />
+      )}
+      <NamesVideo />
       {names.length === 99 && <NamesTheatre names={names} />}
       {bukhari && (
         <section aria-labelledby="names-bukhari">

@@ -17,9 +17,11 @@ const isDev = process.env.NODE_ENV === "development";
  * frames and plugins from any other site, stops the App being framed, and limits where data can be sent.
  *
  * Grown-up pages also allow ThriveDesk (*.thrivedesk.com), the "Help and feedback" chat (components/support/
- * SupportChat.tsx). Noor World (/kids) and Asaan mode (/asaan) keep the strict policy: no chat there.
+ * SupportChat.tsx), and YouTube's no-cookie player for the Asma-ul-Husna video on /names (components/names/
+ * NamesVideo.tsx). Noor World (/kids) and Asaan mode (/asaan) keep the strict policy: no chat or video there.
  */
 const THRIVEDESK = "https://*.thrivedesk.com";
+const YOUTUBE = "https://www.youtube-nocookie.com";
 
 function policy(chat: boolean): string {
   const extra = (sources: string) => (chat ? ` ${sources}` : "");
@@ -31,13 +33,15 @@ function policy(chat: boolean): string {
     `img-src 'self' blob: data:${extra(`${THRIVEDESK} https://www.gravatar.com https://secure.gravatar.com`)}`,
     `font-src 'self' data: https://verses.quran.foundation${extra(THRIVEDESK)}`,
     "media-src 'self' https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
-    `connect-src 'self'${extra(`${THRIVEDESK} wss://*.thrivedesk.com`)}`,
+    // The chat's live socket is wss:// on the https site; on http://localhost in development it is ws://
+    `connect-src 'self'${extra(`${THRIVEDESK} wss://*.thrivedesk.com${isDev ? " ws://*.thrivedesk.com" : ""}`)}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    chat ? `frame-src ${THRIVEDESK}` : "frame-src 'none'",
+    // The names page can play eAlim's Asma-ul-Husna video, from YouTube's no-cookie player, once it is pressed
+    chat ? `frame-src ${THRIVEDESK} ${YOUTUBE}` : "frame-src 'none'",
     "frame-ancestors 'none'",
     // In development the site runs on plain http://localhost; upgrading would break it.
     ...(isDev ? [] : ["upgrade-insecure-requests"]),

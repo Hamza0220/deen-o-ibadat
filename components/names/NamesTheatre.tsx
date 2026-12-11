@@ -1,26 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  PauseIcon,
-  PlayIcon,
-  SpeakerHighIcon,
-  SpeakerSlashIcon,
-} from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { Stars } from "@/components/kids/Scenery";
 import { cn } from "@/lib/cn";
 import type { AllahName } from "@/lib/names";
 import { NAMES_VOICE, nameVoiceUrl } from "@/lib/names-voice";
 
 /**
- * The 99 names, one at a time, large in the middle, with the names still to come rising below it. Press play and
- * it goes through them by itself: with a recorded voice (lib/names-voice.ts) each name is heard and the next
- * follows when it ends; without one, each name stays for a few seconds. Tap any name to go to it.
+ * The 99 names, one at a time, large in the middle, with the names still to come rising below it. The reader moves
+ * with the arrows or taps any name to go to it. (All 99 recited are heard in eAlim's recording above, NamesVideo;
+ * with a recorded voice per name in lib/names-voice.ts, a button would play the name shown.)
  */
 
-const SPEEDS = [4, 6, 9] as const;
 /** How many names to come are shown under the current one */
 const UPCOMING = 4;
 
@@ -29,35 +21,12 @@ const ROUND_BUTTON =
 
 export function NamesTheatre({ names }: { names: AllahName[] }) {
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [seconds, setSeconds] = useState<(typeof SPEEDS)[number]>(6);
-  const [sound, setSound] = useState(true);
   const audio = useRef<HTMLAudioElement | null>(null);
   const hasVoice = NAMES_VOICE !== null;
-  const withVoice = hasVoice && sound;
   const total = names.length;
   const current = names[index];
 
   const go = (i: number) => setIndex(((i % total) + total) % total);
-
-  // Auto-play: with a voice, the name is heard and the next one follows when it ends; without, a timer moves on.
-  useEffect(() => {
-    if (!playing) return;
-    if (withVoice) {
-      const el = (audio.current ??= new Audio());
-      el.src = nameVoiceUrl(current.n);
-      el.onended = () => setIndex((i) => (i + 1) % total);
-      el.onerror = () => setPlaying(false);
-      el.play().catch(() => setPlaying(false));
-      return () => {
-        el.onended = null;
-        el.onerror = null;
-        el.pause();
-      };
-    }
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % total), seconds * 1000);
-    return () => window.clearTimeout(timer);
-  }, [playing, withVoice, index, seconds, total, current.n]);
 
   // Leaving the page stops any sound
   useEffect(() => () => audio.current?.pause(), []);
@@ -136,56 +105,15 @@ export function NamesTheatre({ names }: { names: AllahName[] }) {
           <button type="button" onClick={() => go(index - 1)} aria-label="Previous name" className={ROUND_BUTTON}>
             <ArrowLeftIcon size={22} aria-hidden />
           </button>
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            aria-pressed={playing}
-            className="flex min-h-14 items-center gap-2 rounded-full bg-[#f5c451] px-7 font-semibold text-[#1c1917] shadow-[0_12px_28px_-10px_rgba(245,196,81,0.9)] transition active:scale-95"
-          >
-            {playing ? <PauseIcon size={22} weight="fill" aria-hidden /> : <PlayIcon size={22} weight="fill" aria-hidden />}
-            {playing ? "Pause" : "Play all"}
-            <span lang="ur" className="urdu-text text-base font-normal">
-              {playing ? "روکیں" : "شروع کریں"}
-            </span>
-          </button>
           <button type="button" onClick={() => go(index + 1)} aria-label="Next name" className={ROUND_BUTTON}>
             <ArrowRightIcon size={22} aria-hidden />
           </button>
           {hasVoice && (
-            <>
-              <button type="button" onClick={hear} aria-label="Hear this name" className={ROUND_BUTTON}>
-                <SpeakerHighIcon size={22} aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSound((s) => !s)}
-                aria-pressed={!sound}
-                aria-label={sound ? "Mute while playing all" : "Unmute"}
-                className={ROUND_BUTTON}
-              >
-                {sound ? <SpeakerHighIcon size={22} aria-hidden /> : <SpeakerSlashIcon size={22} aria-hidden />}
-              </button>
-            </>
+            <button type="button" onClick={hear} aria-label="Hear this name" className={ROUND_BUTTON}>
+              <SpeakerHighIcon size={22} aria-hidden />
+            </button>
           )}
         </div>
-
-        {!withVoice && (
-          <div role="radiogroup" aria-label="Seconds for each name" className="mt-4 flex items-center justify-center gap-1.5 text-xs">
-            <span className="mr-1 text-white/70">Each name stays</span>
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={seconds === s}
-                onClick={() => setSeconds(s)}
-                className={cn("min-h-10 min-w-12 rounded-full px-2 font-semibold", seconds === s ? "bg-[#f5c451] text-[#1c1917]" : "bg-white/10")}
-              >
-                {s}s
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* The names still to come, rising below and fading with distance */}
         <div className="mx-auto mt-8 max-w-xl">
@@ -221,8 +149,8 @@ export function NamesTheatre({ names }: { names: AllahName[] }) {
 
       {!hasVoice && (
         <p className="text-sm leading-6 text-muted">
-          The names are shown to read. A recorded voice for each name will be added here when a recitation we are free
-          to share is ready; until then nothing is played, and no computer voice is ever used.
+          Use the arrows or tap a name to read it. To hear all 99 recited, play eAlim&apos;s recording above; no
+          computer voice is ever used.
         </p>
       )}
 

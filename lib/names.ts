@@ -40,6 +40,16 @@ const norm = (text: string) =>
     .replace(/ة/g, "ه")
     .replace(/\s+/g, "");
 
+/**
+ * True when a word of the Quran is this name. The letters are compared without vowel marks and without alif,
+ * because the Uthmani script often writes a long "a" with a small alif (ٱلسَّلَٰمُ) where the hadith writes a
+ * full one (السَّلاَمُ). Only used to find which recited word is a name; nothing shown is changed.
+ */
+export function isSameName(word: string, name: string): boolean {
+  const skeleton = (text: string) => norm(text).replace(/ا/g, "");
+  return skeleton(word) === skeleton(name);
+}
+
 async function edition(language: "ara" | "eng" | "urd"): Promise<string> {
   for (const ext of ["min.json", "json"]) {
     const res = await fetch(`${CDN}/${language}-tirmidhi/${NAMES_HADITH.number}.${ext}`);

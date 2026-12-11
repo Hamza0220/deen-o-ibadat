@@ -81,6 +81,12 @@ export default function AboutPage() {
               person&apos;s voice, never text-to-speech.
             </li>
             <li>
+              The 99 names recited in one recording:{" "}
+              <a href="https://www.youtube.com/watch?v=ta_tTZrarE0">&ldquo;Asma-ul-Husna (99 Names of Allah)&rdquo;</a>{" "}
+              by <a href="https://www.youtube.com/@eAlimvideo">eAlim</a>, played in YouTube&apos;s own player on the names
+              page. The recording stays with eAlim; the App does not copy it.
+            </li>
+            <li>
               <a href="https://qaf.ai">Qaf</a>: search across classical books of tafsir, hadith and fiqh. Passages are
               shown unaltered and untranslated.
             </li>

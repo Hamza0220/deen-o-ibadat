@@ -12,6 +12,7 @@ This file matches the in-app page at `/about`. Keep the two in step.
 | [Hadith API](https://github.com/fawazahmed0/hadith-api) by Fawaz Ahmed | Arabic, Urdu and English hadith with gradings (Sahih al-Bukhari, Sunan Abi Dawud, Sunan an-Nasa'i, Jami' at-Tirmidhi), linked to [sunnah.com](https://sunnah.com); Noor World's prayer stages quote them unaltered | Public domain (Unlicense) |
 | [EveryAyah](https://everyayah.com) | Urdu translation audio read by Shamshad Ali Khan, streamed in Noor World (the kids section) so children can hear the meaning | Licence not yet confirmed; used with credit, streamed and never stored |
 | Ruaa GHAREEB, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/Special:ListFiles/Ruaa_GHAREEB) | The 29 letter names (Alif … Ya, and Hamza) in `public/audio/letters/01.mp3` … `29.mp3`, in the trimmed MP3 copies made by [AmalKit](https://amalkit.com/arabic-alphabet); played first in the Noorani Qaida's letters lesson | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). These audio files stay under the same licence |
+| [eAlim](https://www.youtube.com/@eAlimvideo) | "[Asma-ul-Husna (99 Names of Allah)](https://www.youtube.com/watch?v=ta_tTZrarE0)", embedded on `/names` in YouTube's no-cookie player, loaded only when pressed | YouTube embed; the recording is not copied |
 | [Qaf](https://qaf.ai) | Search across classical books of tafsir, hadith and fiqh, shown unaltered | Qaf terms |
 
 The exact translation, tafsir and reciter names are listed on the `/about` page, read from `lib/quran/verses.ts` and
