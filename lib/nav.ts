@@ -22,6 +22,7 @@ import {
   SquaresFourIcon,
   StarFourIcon,
   TextAaIcon,
+  UsersFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
@@ -54,6 +55,7 @@ export const NAV: NavItem[] = [
  */
 export const MORE: NavItem[] = [
   { href: "/ramadan", label: "Ramadan welcome", urdu: "خوش آمدید رمضان", text: "Countdown to the first night, and getting ready", Icon: MoonIcon, group: "ramadan" },
+  { href: "/khatam", label: "Family khatam", urdu: "مل کر ختم", text: "Share one link, each person takes a juz", Icon: UsersFourIcon, group: "ramadan" },
   { href: "/tracker", label: "Khatam and fasts", urdu: "ختم اور روزے", text: "Track juz read and fasts kept", Icon: CalendarCheckIcon, group: "ramadan" },
   { href: "/nights", label: "Ramadan nights", urdu: "رمضان کی راتیں", text: "The three tens, Laylat al-Qadr, Shab-e-Barat", Icon: StarFourIcon, group: "ramadan" },
   { href: "/itikaf", label: "I'tikaf", urdu: "اعتکاف", text: "Find a mosque and see who is sitting", Icon: BuildingsIcon, group: "ramadan" },

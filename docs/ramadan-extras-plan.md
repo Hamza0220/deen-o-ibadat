@@ -86,6 +86,12 @@ Why: research found most Islamic apps are hard for older users; larger text is a
   Table and the I'tikaf board). Rate limited. Adults only.
 - Supabase migration `0003_khatam.sql` (Hamza runs it in the SQL editor).
 - "Read this juz" opens the juz in our Quran reader.
+- Status (11 Dec): built. Routes `/khatam`, `/khatam/new`, `/khatam/[id]`; API `POST /api/khatam`,
+  `GET|PATCH /api/khatam/[id]` (starter: next khatam once 30 are read, or close and delete),
+  `POST /api/khatam/[id]/juz` (take, atomic), `PATCH /api/khatam/[id]/juz/[n]` (read, not read, give back).
+  Each juz holder gets their own key; the starter also gets a private manager link (`?key=`). "Read juz n" opens
+  `/tonight/n`. Tested live on Supabase (11 Dec): create, take, mark read, 409 on a taken juz, 403 on a wrong
+  key, close and delete.
 
 ## Phase 5: Small pages
 
