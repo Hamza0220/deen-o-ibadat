@@ -49,3 +49,17 @@ export function onReciteFromRequest(onRequest: (key: string) => void): () => voi
   window.addEventListener(FROM_EVENT, listener);
   return () => window.removeEventListener(FROM_EVENT, listener);
 }
+
+let autoAdvanceUntil = 0;
+
+/** Remembers for a short window that page recitation just finished and moved to the next page. */
+export function markAutoAdvance(): void {
+  autoAdvanceUntil = Date.now() + 15_000;
+}
+
+/** Returns true once if the previous page just auto-advanced to this page. */
+export function consumeAutoAdvance(): boolean {
+  const ok = Date.now() < autoAdvanceUntil;
+  autoAdvanceUntil = 0;
+  return ok;
+}

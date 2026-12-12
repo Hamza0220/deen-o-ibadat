@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { ArrowCounterClockwiseIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { adultKey, subscribeProfiles } from "@/lib/profiles";
 import { cn } from "@/lib/cn";
 
 /**
@@ -31,7 +32,7 @@ const INITIAL: State = { selected: "subhanallah", target: 33, counts: {} };
 
 function readRaw(): string {
   try {
-    return window.localStorage.getItem(KEY) ?? "";
+    return window.localStorage.getItem(adultKey(KEY)) ?? "";
   } catch {
     return "";
   }
@@ -55,7 +56,7 @@ function parse(raw: string): State {
 
 function save(state: State): boolean {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
+    window.localStorage.setItem(adultKey(KEY), JSON.stringify(state));
     window.dispatchEvent(new Event(EVENT));
     return true;
   } catch {
@@ -64,10 +65,12 @@ function save(state: State): boolean {
 }
 
 function subscribe(onChange: () => void) {
-  const onStorage = (e: StorageEvent) => e.key === KEY && onChange();
+  const onStorage = (e: StorageEvent) => e.key?.startsWith(KEY) && onChange();
+  const offProfiles = subscribeProfiles(onChange);
   window.addEventListener(EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    offProfiles();
     window.removeEventListener(EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };

@@ -1,19 +1,62 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowLeftIcon, PauseIcon, PlayIcon, RepeatIcon, SkipBackIcon, SkipForwardIcon } from "@phosphor-icons/react";
 import type { RecitedAyah, Reciter } from "@/lib/quran/recitation";
+import { cn } from "@/lib/cn";
 import { ReciterPicker, reciterLabel, useChosenRecitation } from "./reciter";
-import { announceRecitePosition, onReciteFromRequest } from "@/components/tonight/audio";
-import { useRecitation } from "./useRecitation";
+import { announceRecitePosition, consumeAutoAdvance, markAutoAdvance, onReciteFromRequest } from "@/components/tonight/audio";
+import { useRecitation, type RepeatMode } from "./useRecitation";
 
 const PLAYER_ID = "page-recitation";
+const AUTO_NEXT_KEY = "dio:v1:auto-next-page";
+const AUTO_NEXT_EVENT = "dio-auto-next-page-change";
+const SPEEDS = [1, 1.25] as const;
+
+const REPEAT_OPTIONS: { id: RepeatMode; label: string; title: string }[] = [
+  { id: "off", label: "1×", title: "Play once" },
+  { id: "3", label: "3×", title: "Repeat each ayah 3 times" },
+  { id: "5", label: "5×", title: "Repeat each ayah 5 times" },
+  { id: "ayah", label: "∞ Ayah", title: "Loop current ayah" },
+  { id: "all", label: "∞ Page", title: "Loop entire page" },
+];
+
+function readAutoNext(): boolean {
+  try {
+    return window.localStorage.getItem(AUTO_NEXT_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeAutoNext(onChange: () => void) {
+  const onStorage = (e: StorageEvent) => e.key === AUTO_NEXT_KEY && onChange();
+  window.addEventListener(AUTO_NEXT_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(AUTO_NEXT_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function saveAutoNext(on: boolean) {
+  try {
+    window.localStorage.setItem(AUTO_NEXT_KEY, on ? "on" : "off");
+  } catch {
+    // Storage blocked: preference still triggers via event.
+  }
+  window.dispatchEvent(new Event(AUTO_NEXT_EVENT));
+}
 
 /**
  * The page's recitation in the reciter the reader chose (Mishary al-Afasy unless they picked another).
  * The server sends the default reciter's audio; another reciter's is fetched when chosen.
  */
 export function PageRecitation({
+  layout,
+  page,
+  totalPages,
   ayat,
   reciters,
   defaultReciter,
@@ -21,6 +64,9 @@ export function PageRecitation({
   lastKey,
   surahNames,
 }: {
+  layout: string;
+  page: number;
+  totalPages: number;
   ayat: RecitedAyah[];
   reciters: Reciter[];
   defaultReciter: { id: number; name: string };
@@ -49,7 +95,18 @@ export function PageRecitation({
     );
   }
   // Keyed by reciter so a new voice starts from the page's first ayah.
-  return <PagePlayer key={chosen.id} ayat={chosen.items} reciter={name} surahNames={surahNames} picker={picker} />;
+  return (
+    <PagePlayer
+      key={chosen.id}
+      layout={layout}
+      page={page}
+      totalPages={totalPages}
+      ayat={chosen.items}
+      reciter={name}
+      surahNames={surahNames}
+      picker={picker}
+    />
+  );
 }
 
 /**
@@ -58,18 +115,27 @@ export function PageRecitation({
  * The surah's own continuous recording plays straight through, so the recitation runs on from ayah to ayah.
  */
 function PagePlayer({
+  layout,
+  page,
+  totalPages,
   ayat,
   reciter,
   surahNames,
   picker,
 }: {
+  layout: string;
+  page: number;
+  totalPages: number;
   ayat: RecitedAyah[];
   reciter: string;
   surahNames: Record<number, string>;
   picker: ReactNode;
 }) {
+  const router = useRouter();
   const timed = ayat.some((a) => (a.clip?.words ?? a.words).length > 0);
   const lastSent = useRef("");
+  const autoNext = useSyncExternalStore(subscribeAutoNext, readAutoNext, () => false);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
 
   function send(key: string | null, position: number | null) {
     const id = `${key}|${position}`;
@@ -100,14 +166,29 @@ function PagePlayer({
     artist: reciter,
     album: "Deen o Ibadat · Quran",
     onTick: follow,
-    onFinish: () => send(null, null),
+    onFinish: () => {
+      send(null, null);
+      if (readAutoNext() && page < totalPages) {
+        markAutoAdvance();
+        router.push(`/quran/${layout}/${page + 1}`, { transitionTypes: ["nav-back"] });
+      }
+    },
   });
-  const { index, playing, failed, finished, go } = player;
+  const { index, playing, failed, finished, repeat, repeatStep, go } = player;
 
   // Clear the highlight when leaving the page.
   useEffect(() => () => announceRecitePosition(null), []);
 
-  // "Listen to this ayah" from the word sheet.
+  // Auto-start from the first ayah when we just arrived from the previous page via "Auto next page".
+  useEffect(() => {
+    if (ayat.length > 0 && consumeAutoAdvance()) {
+      player.playFrom(0);
+    }
+    // Run once when this PagePlayer mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // "Listen to this ayah" from the word sheet or page translation card.
   useEffect(
     () =>
       onReciteFromRequest((key) => {
@@ -134,6 +215,13 @@ function PagePlayer({
     player.toggle();
   }
 
+  function changeSpeed(s: (typeof SPEEDS)[number]) {
+    setSpeed(s);
+    player.changeSpeed(s);
+  }
+
+  const repeatCounter = repeat === "3" || repeat === "5" ? ` (${repeatStep}/${repeat})` : "";
+
   return (
     <section aria-label="Listen to this page" className="neu-raised mt-4 p-4">
       <div className="flex items-center gap-3">
@@ -147,7 +235,7 @@ function PagePlayer({
         </button>
         <div className="min-w-0 flex-1" aria-live="polite">
           <p className="truncate text-sm font-semibold">
-            {finished ? "End of this page" : `${surahNames[surah] ?? `Surah ${surah}`} · Ayah ${number}`}
+            {finished ? "End of this page" : `${surahNames[surah] ?? `Surah ${surah}`} · Ayah ${number}${repeatCounter}`}
           </p>
           <p className="truncate text-xs text-muted">
             {reciter} · {timed ? "the ayah and word are highlighted as they are recited" : "the ayah is highlighted as it is recited"}
@@ -175,6 +263,71 @@ function PagePlayer({
           </button>
         </div>
       </div>
+
+      {/* Hifz repeat, speed, and auto-next-page controls */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div role="radiogroup" aria-label="Repeat mode" className="neu-inset flex flex-wrap items-center gap-0.5 p-1">
+          <RepeatIcon size={14} className="mx-1.5 text-muted" aria-hidden />
+          {REPEAT_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              role="radio"
+              aria-checked={repeat === opt.id}
+              title={opt.title}
+              onClick={() => player.changeRepeat(opt.id)}
+              className={cn(
+                "min-h-9 cursor-pointer rounded-[0.6rem] px-2.5 text-xs font-semibold",
+                repeat === opt.id ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Playback speed" className="neu-inset flex gap-0.5 p-1">
+            {SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={speed === s}
+                onClick={() => changeSpeed(s)}
+                className={cn(
+                  "min-h-9 cursor-pointer rounded-[0.6rem] px-2.5 text-xs font-semibold",
+                  speed === s ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
+                )}
+              >
+                {s}×
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={autoNext && repeat !== "all"}
+            disabled={page >= totalPages || repeat === "all"}
+            onClick={() => saveAutoNext(!autoNext)}
+            title={
+              repeat === "all"
+                ? "Turn off page loop to auto-advance"
+                : page >= totalPages
+                  ? "Last page of the Quran"
+                  : "Continue automatically to the next page when finished"
+            }
+            className={cn(
+              "neu-raised-sm neu-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50",
+              autoNext && repeat !== "all" ? "text-accent" : "text-muted hover:text-text",
+            )}
+          >
+            <ArrowLeftIcon size={14} weight="bold" aria-hidden />
+            <span>Auto next page</span>
+          </button>
+        </div>
+      </div>
+
       {failed && (
         <p role="alert" className="mt-3 text-sm text-muted">
           The recitation could not be played. Please check your connection and try again.

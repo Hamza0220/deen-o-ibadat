@@ -25,7 +25,8 @@ export async function POST(request: Request) {
   const input = await readBody(request, CircleInput);
   if (input instanceof Response) return input;
 
-  const { adult: _adult, ...row } = input;
+  const { adult, ...row } = input;
+  void adult;
   const { data: circle, error } = await db.from("khatam_circles").insert(row).select(CIRCLE_COLUMNS).single();
   if (error || !circle) return serverError("create khatam", error);
 

@@ -11,13 +11,16 @@ import {
   streakStats,
   type StreakStats,
 } from "@/lib/hadith-streak";
+import { subscribeProfiles } from "@/lib/profiles";
 import { cn } from "@/lib/cn";
 
 function subscribe(onChange: () => void) {
-  const onStorage = (event: StorageEvent) => event.key === HADITH_DAYS_KEY && onChange();
+  const onStorage = (event: StorageEvent) => event.key?.startsWith(HADITH_DAYS_KEY) && onChange();
+  const offProfiles = subscribeProfiles(onChange);
   window.addEventListener(HADITH_DAYS_EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    offProfiles();
     window.removeEventListener(HADITH_DAYS_EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };

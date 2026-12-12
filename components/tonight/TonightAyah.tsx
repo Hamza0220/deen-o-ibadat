@@ -1,7 +1,10 @@
-import type { TextBlock, TonightVerse } from "@/lib/quran/tonight";
+import type { TonightVerse } from "@/lib/quran/tonight";
 import { TRANSLATIONS } from "@/lib/quran/verses";
 import { cn } from "@/lib/cn";
 import { AyahPlayButton } from "./AyahPlayButton";
+import { TonightAyahActions } from "./TonightAyahActions";
+
+export { SourceText } from "@/components/quran/SourceText";
 
 /**
  * One ayah exactly as the source gives it, with the English and Urdu
@@ -41,32 +44,22 @@ export function TonightAyah({
           {verse.ur}
         </p>
         {!compact && (
-          <p className="mt-4 text-xs text-muted">
-            <span data-tr-lang="en">Translation: {TRANSLATIONS.en.name}</span>
-            <span data-tr-lang="ur">Translation: {TRANSLATIONS.ur.name}</span>
-            {" · "}Quran Foundation
-          </p>
+          <>
+            <p className="mt-4 text-xs text-muted">
+              <span data-tr-lang="en">Translation: {TRANSLATIONS.en.name}</span>
+              <span data-tr-lang="ur">Translation: {TRANSLATIONS.ur.name}</span>
+              {" · "}Quran Foundation
+            </p>
+            <TonightAyahActions
+              ayahKey={verse.key}
+              surahName={surahName}
+              arabic={verse.arabic}
+              en={verse.en}
+              ur={verse.ur}
+            />
+          </>
         )}
       </div>
     </article>
-  );
-}
-
-/** Source text blocks (tafsir, surah notes). dir="auto" keeps Arabic quotes right-to-left. */
-export function SourceText({ blocks, lang }: { blocks: TextBlock[]; lang: "en" | "ur" }) {
-  return (
-    <div lang={lang} dir={lang === "ur" ? "rtl" : undefined} className={cn("space-y-3", lang === "ur" && "urdu-text")}>
-      {blocks.map((b, i) =>
-        b.kind === "heading" ? (
-          <h4 key={i} dir="auto" className="pt-1 font-semibold">
-            {b.text}
-          </h4>
-        ) : (
-          <p key={i} dir="auto" className="leading-7 text-pretty">
-            {b.text}
-          </p>
-        ),
-      )}
-    </div>
   );
 }

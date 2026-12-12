@@ -203,6 +203,14 @@ export function timesFor(settings: PrayerSettings, instant: Date, addDays = 0): 
   return { fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
 }
 
+/** Prayer times for a given Gregorian calendar day (passed as a UTC midnight Date) at the reader's place. */
+export function timesForCalendarDay(settings: PrayerSettings, utcDay: Date): DayTimes {
+  const coordinates = new Coordinates(settings.place.lat, settings.place.lng);
+  const localDay = new Date(utcDay.getUTCFullYear(), utcDay.getUTCMonth(), utcDay.getUTCDate());
+  const t = new PrayerTimes(coordinates, localDay, parameters(settings, coordinates));
+  return { fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
+}
+
 export type PrayerDay = {
   today: DayTimes;
   tomorrow: DayTimes;

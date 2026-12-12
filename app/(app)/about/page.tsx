@@ -81,6 +81,12 @@ export default function AboutPage() {
               person&apos;s voice, never text-to-speech.
             </li>
             <li>
+              Prayer-time adhan recording:{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg">Beautiful adhan</a> by Adam-synagda
+              via Wikimedia Commons (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, public
+              domain). A real person&apos;s voice, never text-to-speech.
+            </li>
+            <li>
               The 99 names recited in one recording:{" "}
               <a href="https://www.youtube.com/watch?v=ta_tTZrarE0">&ldquo;Asma-ul-Husna (99 Names of Allah)&rdquo;</a>{" "}
               by <a href="https://www.youtube.com/@eAlimvideo">eAlim</a>, played in YouTube&apos;s own player on the names
@@ -101,6 +107,11 @@ export default function AboutPage() {
             </li>
             <li>Next.js, React, Tailwind CSS, Zod, Supabase and Upstash, each under its own licence.</li>
             <li>Phosphor Icons (MIT). Fonts: Amiri Quran, Cormorant Garamond, Montserrat and Noto Nastaliq Urdu (SIL OFL).</li>
+            <li>
+              <a href="https://www.thrivedesk.com">ThriveDesk</a> (BuildGood perk): the &ldquo;Help and feedback&rdquo;
+              live chat on grown-up pages, answered by our team only (its AI agent is switched off). Not shown in Noor
+              World or Asaan mode.
+            </li>
             <li>
               AI tools: Claude Code (Anthropic) and Replit Agent helped write and review the app&apos;s code and interface
               text. They were not used to produce any Quran, hadith, tafsir or religious ruling.

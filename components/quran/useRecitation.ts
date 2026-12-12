@@ -15,6 +15,7 @@ import { announcePlay, onOtherPlay } from "@/components/tonight/audio";
  */
 
 export type Playable = { key: string; url: string; clip?: { file: string; from: number; to: number } };
+export type RepeatMode = "off" | "3" | "5" | "ayah" | "all";
 
 type Options = {
   /** Only one player sounds at a time across the app */
@@ -46,6 +47,8 @@ export function useRecitation(items: Playable[], options: Options) {
   const [waiting, setWaiting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [repeat, setRepeatState] = useState<RepeatMode>("off");
+  const [repeatStep, setRepeatStep] = useState(1);
 
   // Everything the audio listeners read lives in refs: they are set up once and must see the latest values.
   const list = useRef(items);
@@ -63,6 +66,8 @@ export function useRecitation(items: Playable[], options: Options) {
   const wantPlay = useRef(false);
   const speed = useRef(1);
   const retries = useRef(0);
+  const repeatRef = useRef<RepeatMode>("off");
+  const playsRef = useRef(0);
   /** Last known position of the active file (ms), to resume there after a network error */
   const lastMs = useRef(0);
 
@@ -196,15 +201,37 @@ export function useRecitation(items: Playable[], options: Options) {
 
   /* ----------------------------- Playing ----------------------------- */
 
+  const targetPlays = () =>
+    repeatRef.current === "3" ? 3 : repeatRef.current === "5" ? 5 : repeatRef.current === "ayah" ? Infinity : 1;
+
+  function resetPlays() {
+    playsRef.current = 0;
+    setRepeatStep(1);
+  }
+
+  function shouldReplayAyah(): boolean {
+    const target = targetPlays();
+    if (target <= 1) return false;
+    const done = playsRef.current + 1;
+    if (done < target) {
+      playsRef.current = done;
+      setRepeatStep(Number.isFinite(target) ? done + 1 : 1);
+      return true;
+    }
+    resetPlays();
+    return false;
+  }
+
   function moveTo(i: number) {
     if (at.current === i) return;
     at.current = i;
+    resetPlays();
     setIndex(i);
     if (wantPlay.current) showOnLockScreen(opts.current.label(i), opts.current.artist, opts.current.album);
   }
 
   /** Plays ayah `i`; `fromStart` begins it again, otherwise a paused ayah goes on where it stopped. */
-  function start(i: number, fromStart: boolean) {
+  function start(i: number, fromStart: boolean, replay = false) {
     if (i < 0 || i >= count()) return;
     const pair = setup();
     const s = src(i);
@@ -217,7 +244,7 @@ export function useRecitation(items: Playable[], options: Options) {
     const fresh = el.dataset.src !== s;
     load(el, s);
     const now = position(el);
-    if (fresh || fromStart || el.ended || now < from(i) - 250 || now >= to(i)) seek(el, entry(i));
+    if (fresh || fromStart || el.ended || now < from(i) - 250 || now >= to(i)) seek(el, replay ? from(i) : entry(i));
 
     wantPlay.current = true;
     moveTo(i);
@@ -252,16 +279,40 @@ export function useRecitation(items: Playable[], options: Options) {
 
   function finish() {
     stop();
+    resetPlays();
     setFinished(true);
     opts.current.onFinish?.();
   }
 
-  /** The active file has reached the end of its last ayah: go on with the next file, or finish. */
-  function endOfFile() {
+  function advanceFile() {
     const next = lastInFile(at.current) + 1;
-    if (next >= count()) finish();
-    else if (opts.current.stopEachAyah?.()) cue(next);
-    else start(next, true);
+    if (next >= count()) {
+      if (repeatRef.current === "all") start(0, true);
+      else finish();
+    } else if (opts.current.stopEachAyah?.()) {
+      cue(next);
+    } else {
+      start(next, true);
+    }
+  }
+
+  /** The active file has reached the end of its last ayah: repeat if requested, go on with the next file, or finish. */
+  function endOfFile() {
+    if (shouldReplayAyah()) {
+      if (continuous.current) {
+        const el = players.current?.[active.current];
+        if (el) {
+          const targetMs = from(at.current);
+          lastMs.current = targetMs;
+          seek(el, targetMs);
+          el.play().catch(() => undefined);
+          return;
+        }
+      }
+      start(at.current, true, true);
+      return;
+    }
+    advanceFile();
   }
 
   /** Follows the recitation's clock: which ayah is being recited, and where to stop. */
@@ -269,21 +320,32 @@ export function useRecitation(items: Playable[], options: Options) {
     const el = players.current?.[active.current];
     if (!el) return;
     // Only while reciting: after a stop or the end, the page's highlight is left as the player set it.
-    if (!wantPlay.current || el.paused) return;
+    if (!wantPlay.current || el.paused || el.seeking) return;
     const ms = position(el);
     let i = at.current;
     lastMs.current = ms;
     if (continuous.current) {
-      if (opts.current.stopEachAyah?.() && ms >= to(i)) return cue(i + 1);
       const last = lastInFile(i);
-      // The juz or page ends inside this surah: stop at the end of its last ayah.
-      if (ms >= to(last)) return endOfFile();
-      let k = i;
-      while (k < last && ms >= from(k + 1)) k++;
-      while (k > firstInFile(i) && ms < from(k)) k--;
-      if (k !== i) {
-        moveTo(k);
-        i = k;
+      const ayahEnd = i < last ? from(i + 1) : to(last);
+      if (ms >= ayahEnd) {
+        if (shouldReplayAyah()) {
+          const targetMs = from(i);
+          lastMs.current = targetMs;
+          seek(el, targetMs);
+          return;
+        }
+        if (opts.current.stopEachAyah?.()) return cue(i + 1);
+        if (i >= last) return advanceFile();
+        moveTo(i + 1);
+        i = i + 1;
+      } else if (targetPlays() <= 1) {
+        let k = i;
+        while (k < last && ms >= from(k + 1)) k++;
+        while (k > firstInFile(i) && ms < from(k)) k--;
+        if (k !== i) {
+          moveTo(k);
+          i = k;
+        }
       }
     }
     opts.current.onTick?.(i, ms);
@@ -331,19 +393,31 @@ export function useRecitation(items: Playable[], options: Options) {
     });
   }
 
+  function changeRepeat(mode: RepeatMode) {
+    repeatRef.current = mode;
+    setRepeatState(mode);
+    resetPlays();
+  }
+
   return {
     index,
     playing,
     waiting,
     failed,
     finished,
+    repeat,
+    repeatStep,
     /** True when the ayat play from surah files, straight through */
     continuous: allClipped(items),
     toggle,
     pause: stop,
     go,
     /** Plays ayah `i` from its beginning */
-    playFrom: (i: number) => start(i, true),
+    playFrom: (i: number) => {
+      resetPlays();
+      start(i, true);
+    },
     changeSpeed,
+    changeRepeat,
   };
 }

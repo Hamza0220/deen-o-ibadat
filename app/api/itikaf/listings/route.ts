@@ -70,7 +70,8 @@ export async function POST(request: Request) {
   if (input instanceof Response) return input;
   if (input.end_date < earliestEventDate()) return apiError(400, "invalid_input", "Choose dates from today onwards.");
 
-  const { adult: _adult, ...row } = input;
+  const { adult, ...row } = input;
+  void adult;
   const { data: listing, error } = await db.from("itikaf_listings").insert(row).select(COLUMNS).single();
   if (error || !listing) return serverError("create itikaf listing", error);
 

@@ -1,9 +1,8 @@
+import { adultKey } from "@/lib/profiles";
+
 /**
- * Daily hadith streak, kept on this device only (localStorage). Nothing is
- * sent to a server. Browser only.
- *
- * Stored value: the dates (YYYY-MM-DD, device's local calendar) on which the
- * reader marked the day's hadith as read.
+ * Daily hadith streak, kept on this device only (localStorage), isolated per
+ * grown-up profile when family profiles are used. Nothing is sent to a server.
  */
 
 export const HADITH_DAYS_KEY = "dio:v1:hadith-days";
@@ -36,7 +35,7 @@ function shift(iso: string, days: number): string {
 /** Raw stored value (a string, so it can be a useSyncExternalStore snapshot). */
 export function readDaysRaw(): string {
   try {
-    return window.localStorage.getItem(HADITH_DAYS_KEY) ?? "[]";
+    return window.localStorage.getItem(adultKey(HADITH_DAYS_KEY)) ?? "[]";
   } catch {
     return "[]";
   }
@@ -58,7 +57,7 @@ export function markTodayRead(): boolean {
   days.add(localDate());
   const sorted = [...days].sort().slice(-KEEP_DAYS);
   try {
-    window.localStorage.setItem(HADITH_DAYS_KEY, JSON.stringify(sorted));
+    window.localStorage.setItem(adultKey(HADITH_DAYS_KEY), JSON.stringify(sorted));
     window.dispatchEvent(new Event(HADITH_DAYS_EVENT));
     return true;
   } catch {

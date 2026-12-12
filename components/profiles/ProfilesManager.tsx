@@ -12,14 +12,15 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { adoptGuestProgress, readKidsProgressFor, removeKidProgress } from "@/lib/kids/progress";
-import { removeQazaFor } from "@/lib/qaza";
 import { STAGES } from "@/lib/kids/stages";
 import {
   AVATARS,
   NAME_MAX,
   PROFILES_MAX,
   addProfile,
+  adoptGuestAdultData,
   readProfiles,
+  removeAdultData,
   removeProfile,
   serverProfiles,
   setActiveProfile,
@@ -40,7 +41,12 @@ import { ProfileAvatar } from "./ProfileAvatar";
 type Editing = { mode: "add"; kind: ProfileKind } | { mode: "edit"; profile: Profile } | null;
 
 const KIND_TEXT: Record<ProfileKind, { title: string; ur: string; one: string; hint: string }> = {
-  adult: { title: "Grown-ups", ur: "بڑے", one: "grown-up", hint: "Uses the full app." },
+  adult: {
+    title: "Grown-ups",
+    ur: "بڑے",
+    one: "grown-up",
+    hint: "Each grown-up keeps their own bookmarks, last-read page, khatam, fasts, qaza, tasbeeh and learned words.",
+  },
   kid: { title: "Children", ur: "بچے", one: "child", hint: "Learns in Noor World, with their own progress." },
 };
 
@@ -62,7 +68,7 @@ export function ProfilesManager() {
   function remove(profile: Profile) {
     removeProfile(profile.id);
     if (profile.kind === "kid") removeKidProgress(profile.id);
-    else removeQazaFor(profile.id);
+    else removeAdultData(profile.id);
     setConfirmDelete(null);
   }
 
@@ -141,8 +147,10 @@ export function ProfilesManager() {
                       <div role="alertdialog" aria-labelledby={`delete-${profile.id}`} className="neu-inset mt-4 p-3">
                         <p id={`delete-${profile.id}`} className="text-sm leading-6">
                           Delete {profile.name}&apos;s profile?
-                          {kind === "kid" && " Their Noor World progress on this device is deleted too."} This cannot be
-                          undone.
+                          {kind === "kid"
+                            ? " Their Noor World progress on this device is deleted too."
+                            : " Their bookmarks, khatam, fasts, qaza and tasbeeh on this device are deleted too."}{" "}
+                          This cannot be undone.
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
@@ -246,10 +254,13 @@ function ProfileEditor({ editing, onDone }: { editing: NonNullable<Editing>; onD
     if (editing.mode === "edit") {
       updateProfile(editing.profile.id, { name, avatar });
     } else {
-      const firstKid = kind === "kid" && !readProfiles().profiles.some((p) => p.kind === "kid");
+      const current = readProfiles().profiles;
+      const firstKid = kind === "kid" && !current.some((p) => p.kind === "kid");
+      const firstAdult = kind === "adult" && !current.some((p) => p.kind === "adult");
       const profile = addProfile(kind, name, avatar);
-      // The first child keeps whatever was learned on this device before profiles existed.
+      // The first child / first grown-up keeps whatever was recorded on this device before profiles existed.
       if (profile && firstKid) adoptGuestProgress(profile.id);
+      if (profile && firstAdult) adoptGuestAdultData(profile.id);
     }
     onDone();
   }

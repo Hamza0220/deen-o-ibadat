@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ArrowCounterClockwiseIcon, CheckCircleIcon, CheckIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import type { JuzWord } from "@/lib/quran/juz-words";
+import { adultKey, subscribeProfiles } from "@/lib/profiles";
 import { cn } from "@/lib/cn";
 
 /**
@@ -24,7 +25,7 @@ let cached: { raw: string | null; value: Progress } = { raw: null, value: {} };
 
 function readRaw(): string | null {
   try {
-    return window.localStorage.getItem(KEY);
+    return window.localStorage.getItem(adultKey(KEY));
   } catch {
     return null;
   }
@@ -48,10 +49,12 @@ function parse(raw: string | null): Progress {
 }
 
 function subscribe(onChange: () => void) {
-  const onStorage = (event: StorageEvent) => event.key === KEY && onChange();
+  const onStorage = (event: StorageEvent) => event.key?.startsWith(KEY) && onChange();
+  const offProfiles = subscribeProfiles(onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    offProfiles();
     window.removeEventListener(CHANGE_EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };
@@ -62,7 +65,7 @@ const serverRaw = () => undefined;
 
 function save(progress: Progress) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(progress));
+    window.localStorage.setItem(adultKey(KEY), JSON.stringify(progress));
   } catch {
     // Storage blocked: progress lasts while the page is open only.
   }

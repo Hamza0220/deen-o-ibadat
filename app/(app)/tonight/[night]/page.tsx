@@ -11,9 +11,11 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
 import { ClassicalTafsir, ClassicalTafsirSkeleton } from "@/components/tonight/ClassicalTafsir";
+import { FamilyCards } from "@/components/tonight/FamilyCards";
 import { NightSetup } from "@/components/tonight/NightSetup";
 import { RecitationPlayer } from "@/components/tonight/RecitationPlayer";
 import { SourceText, TonightAyah } from "@/components/tonight/TonightAyah";
+import { CatchUpCard, MarkNightDoneButton } from "@/components/tonight/TonightProgress";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { Notice } from "@/components/ui/Notice";
@@ -94,12 +96,17 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
             {describeJuz(juz, chapters)} · {juz.versesCount} ayat
           </p>
         </div>
-        <TranslationToggle className="self-start sm:self-auto" />
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <MarkNightDoneButton night={night} />
+          <TranslationToggle />
+        </div>
       </header>
 
       <Notice tone="info" className="mb-6">
         Read or listen before Taraweeh. Once the prayer starts, put your phone away and listen to the imam.
       </Notice>
+
+      <CatchUpCard night={night} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Main column */}
@@ -177,6 +184,15 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
               <ClassicalTafsir verseKey={opening[0].key} arabic={opening[0].arabic} />
             </Suspense>
           </section>
+
+          <Suspense fallback={<div className="neu-raised h-52 motion-safe:animate-pulse" />}>
+            <FamilySection
+              night={night}
+              surahList={surahIds.map((id) => surahNames[id]).join(", ")}
+              openingKey={opening[0].key}
+              sajdahKeys={sajdahAyat.map((v) => v.key)}
+            />
+          </Suspense>
 
           <section aria-labelledby="all-title">
             <h2 id="all-title" className="mb-1 text-xl font-semibold">
@@ -314,8 +330,12 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
               <li>Classical tafsir passages: Qaf library (qaf.ai), original Arabic, unaltered.</li>
             </ul>
             <p className="mt-4 text-xs leading-5 text-muted">
-              A short brief for this night, reviewed by a teacher, is being prepared. Until then this page shows the
-              source texts only.
+              Every ayah, translation, word meaning and tafsir passage here is shown unaltered from its source — never
+              summarised or rewritten by AI. Have a question about tonight&apos;s portion?{" "}
+              <Link href="/ask" className="font-semibold text-accent underline-offset-4 hover:underline">
+                Ask a teacher
+              </Link>
+              .
             </p>
           </section>
         </aside>
@@ -325,6 +345,31 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
         Study aid based on Quran Foundation sources. Not a replacement for tafsir or a fatwa.
       </p>
     </>
+  );
+}
+
+/** Family table conversation prompts grounded in tonight's cached Quran Foundation words and surahs. */
+async function FamilySection({
+  night,
+  surahList,
+  openingKey,
+  sajdahKeys,
+}: {
+  night: number;
+  surahList: string;
+  openingKey: string;
+  sajdahKeys: string[];
+}) {
+  const vocab = await getJuzVocabulary(night).catch(() => null);
+  const words = (vocab?.words ?? []).slice(0, 3).map((w) => ({ text: w.text, en: w.en, ur: w.ur }));
+  return (
+    <FamilyCards
+      night={night}
+      surahList={surahList}
+      openingKey={openingKey}
+      sajdahKeys={sajdahKeys}
+      words={words}
+    />
   );
 }
 

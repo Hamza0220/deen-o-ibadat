@@ -139,7 +139,7 @@ export function removeEntry(id: string) {
 
 export function subscribeQaza(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key?.startsWith(QAZA_KEY) || event.key === TRACKER_ROZA_KEY) onChange();
+    if (event.key?.startsWith(QAZA_KEY) || event.key?.startsWith(TRACKER_ROZA_KEY)) onChange();
   };
   const offProfiles = subscribeProfiles(onChange); // switching grown-up shows their own list
   window.addEventListener(CHANGE_EVENT, onChange);
@@ -160,11 +160,12 @@ export function removeQazaFor(profileId: string) {
   }
 }
 
-/** Missed days marked in the Ramadan tracker (this device) that are not in the list yet, by Hijri year. */
+/** Missed days marked in the Ramadan tracker (this profile / device) that are not in the list yet, by Hijri year. */
 export function trackerMissed(state: QazaState): { year: number; days: number[] }[] {
   let data: Record<string, Record<string, string>> = {};
+  const rozaKey = ownerId() ? `${TRACKER_ROZA_KEY}:${ownerId()}` : TRACKER_ROZA_KEY;
   try {
-    data = JSON.parse(readRaw(TRACKER_ROZA_KEY) ?? "{}") ?? {};
+    data = JSON.parse(readRaw(rozaKey) ?? "{}") ?? {};
   } catch {
     return [];
   }

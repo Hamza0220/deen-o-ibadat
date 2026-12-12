@@ -4,21 +4,31 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { BookmarkSimpleIcon } from "@phosphor-icons/react";
 import { getMushafConfig } from "@/lib/quran/mushaf-config";
-import { LAST_READ_KEY } from "./ReaderControls";
+import { adultKey, subscribeProfiles } from "@/lib/profiles";
+import { LAST_READ_EVENT, LAST_READ_KEY } from "./ReaderControls";
 
 type LastRead = { layout: string; page: number };
 
 function read(): string | null {
   try {
-    return localStorage.getItem(LAST_READ_KEY);
+    return localStorage.getItem(adultKey(LAST_READ_KEY));
   } catch {
     return null;
   }
 }
 
 function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
+  const onStorage = (e: StorageEvent) => {
+    if (!e.key || e.key.startsWith(LAST_READ_KEY)) onChange();
+  };
+  const offProfiles = subscribeProfiles(onChange);
+  window.addEventListener(LAST_READ_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    offProfiles();
+    window.removeEventListener(LAST_READ_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 /** "Continue where you stopped" card, from the last page read on this device. */

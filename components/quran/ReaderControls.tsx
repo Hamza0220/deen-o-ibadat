@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { adultKey } from "@/lib/profiles";
 
 export const LAST_READ_KEY = "dio:v1:last-read";
+export const LAST_READ_EVENT = "dio-last-read-change";
 
 /**
  * Page navigation for the mushaf reader. The Quran reads right to left, so the
@@ -29,10 +31,11 @@ export function ReaderControls({
   const prevHref = page > 1 ? `/quran/${layout}/${page - 1}` : null;
   const nextHref = page < totalPages ? `/quran/${layout}/${page + 1}` : null;
 
-  // Remember where the reader stopped (device only).
+  // Remember where the active reader stopped (device only, isolated per profile).
   useEffect(() => {
     try {
-      localStorage.setItem(LAST_READ_KEY, JSON.stringify({ layout, page, at: Date.now() }));
+      localStorage.setItem(adultKey(LAST_READ_KEY), JSON.stringify({ layout, page, at: Date.now() }));
+      window.dispatchEvent(new Event(LAST_READ_EVENT));
     } catch {
       // Storage blocked: reading still works.
     }

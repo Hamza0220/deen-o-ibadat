@@ -114,6 +114,9 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
         >
           <Suspense fallback={<div className="neu-raised mt-4 h-20 motion-safe:animate-pulse" aria-label="Loading recitation" />}>
             <PageAudio
+              layout={config.key}
+              page={page}
+              totalPages={data.totalPages}
               firstKey={data.firstKey}
               lastKey={data.lastKey}
               surahNames={surahNames}
@@ -148,10 +151,16 @@ async function Reader({ params }: { params: Promise<{ layout: string; page: stri
 
 /** The page's recitation loads after the page itself, so reading is never held up by audio. */
 async function PageAudio({
+  layout,
+  page,
+  totalPages,
   firstKey,
   lastKey,
   surahNames,
 }: {
+  layout: MushafKey;
+  page: number;
+  totalPages: number;
   firstKey: string;
   lastKey: string;
   surahNames: Record<number, string>;
@@ -163,6 +172,9 @@ async function PageAudio({
   ]);
   return (
     <PageRecitation
+      layout={layout}
+      page={page}
+      totalPages={totalPages}
       ayat={ayat}
       reciters={reciters}
       defaultReciter={RECITER}
@@ -187,7 +199,7 @@ async function PageTranslations({
 }) {
   const ayat = await getMushafPageTranslations(mushaf, page).catch(() => []);
   const rukuEnds = Object.fromEntries(rukus.map((r) => [`${r.surah}:${r.lastAyah}`, r]));
-  return <PageTranslation ayat={ayat} surahNames={surahNames} rukuEnds={rukuEnds} />;
+  return <PageTranslation mushaf={mushaf} page={page} ayat={ayat} surahNames={surahNames} rukuEnds={rukuEnds} />;
 }
 
 /**

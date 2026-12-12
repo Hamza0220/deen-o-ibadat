@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
+import { DailyAdhkar } from "@/components/duas/DailyAdhkar";
 import { RamadanDuas } from "@/components/duas/RamadanDuas";
 import { AyahBlock } from "@/components/quran/AyahBlock";
 import { TranslationToggle } from "@/components/tonight/TranslationToggle";
@@ -38,6 +39,9 @@ export default function DuasPage() {
           <a href="#ramadan-duas" className="neu-raised-sm neu-press inline-flex min-h-11 items-center rounded-full px-4">
             Sehri and iftar
           </a>
+          <a href="#daily-adhkar" className="neu-raised-sm neu-press inline-flex min-h-11 items-center rounded-full px-4">
+            Daily adhkar
+          </a>
           <a href="#quran-duas" className="neu-raised-sm neu-press inline-flex min-h-11 items-center rounded-full px-4">
             From the Quran
           </a>
@@ -51,6 +55,22 @@ export default function DuasPage() {
       <Suspense fallback={<div className="neu-raised mb-12 h-72 motion-safe:animate-pulse" aria-label="Loading" />}>
         <RamadanDuas />
       </Suspense>
+
+      <section id="daily-adhkar" aria-labelledby="daily-adhkar-title" className="mb-12 scroll-mt-24">
+        <h2 id="daily-adhkar-title" className="font-display-tight text-3xl font-semibold">
+          Daily adhkar{" "}
+          <span lang="ur" dir="rtl" className="urdu-text text-2xl font-normal text-muted">
+            روزانہ کے اذکار
+          </span>
+        </h2>
+        <p className="mb-5 mt-1 max-w-3xl text-muted">
+          Morning and evening, after the prayer, and the Witr qunoot. Each one is shown from its source with the
+          grading of the named scholars. Read the grading beside each one.
+        </p>
+        <Suspense fallback={<div className="neu-raised h-96 motion-safe:animate-pulse" aria-label="Loading adhkar" />}>
+          <DailyAdhkar />
+        </Suspense>
+      </section>
 
       <section id="quran-duas" aria-labelledby="quran-duas-title" className="scroll-mt-24">
         <h2 id="quran-duas-title" className="font-display-tight mb-4 text-2xl font-semibold">

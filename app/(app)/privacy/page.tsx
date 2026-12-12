@@ -59,6 +59,11 @@ export default function PrivacyPage() {
               Your place for prayer times: a city you choose, or your location rounded to about 1 km. Prayer times and the
               Qibla are calculated on your device. Your location is never sent to us.
             </li>
+            <li>
+              Offline cache and optional backup files: pages and mushaf fonts you open are cached in your browser for at
+              most 7 days so you can read offline, and are removed when you clear device data. If you download a JSON
+              backup of your settings and records, that file stays on your device and is never sent to our servers.
+            </li>
           </ul>
           <p>
             Quran text and other public content are fetched from Quran Foundation by our server. No personal data about

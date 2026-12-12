@@ -15,20 +15,23 @@ export function LegalSection({ id, title, children }: { id: string; title: strin
   );
 }
 
-/** How to reach the team. Shows a clear note while the email is still a placeholder. */
+/** How to reach the team. Uses the configured email when set, or points clearly to the human-answered support channels. */
 export function ContactBlock() {
   return (
     <ul>
+      {SITE.emailIsPlaceholder ? (
+        <li>
+          Help &amp; feedback: use the <strong>Help and feedback</strong> live chat button on any grown-up page
+          (answered directly by {SITE.team}), or press <strong>Report</strong> beside any ayah, question, answer or
+          event.
+        </li>
+      ) : (
+        <li>
+          Email: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        </li>
+      )}
       <li>
-        Email:{" "}
-        {SITE.emailIsPlaceholder ? (
-          <span className="font-semibold">to be added before launch</span>
-        ) : (
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-        )}
-      </li>
-      <li>
-        Post: {SITE.team}, {SITE.city}
+        Team: {SITE.team}, {SITE.city}
       </li>
     </ul>
   );

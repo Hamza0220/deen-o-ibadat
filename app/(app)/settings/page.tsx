@@ -7,6 +7,7 @@ import { TranslationToggle } from "@/components/tonight/TranslationToggle";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextSizeSwitcher } from "@/components/ui/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { BackupDeviceData } from "@/components/settings/BackupDeviceData";
 import { ClearDeviceData } from "@/components/settings/ClearDeviceData";
 import { HijriOffsetControl } from "@/components/calendar/HijriOffsetControl";
 
@@ -74,9 +75,10 @@ export default function SettingsPage() {
         <section id="clear-data" aria-labelledby="clear-title" className="neu-raised scroll-mt-24 p-6">
           <h2 id="clear-title" className="font-semibold">Your data on this device</h2>
           <p className="mt-1 text-sm text-muted">
-            Settings, bookmarks, tasbeeh, khatam, fasts and your prayer place are kept only in this browser. Clear them
-            all here.
+            Settings, bookmarks, tasbeeh, khatam, fasts, family profiles and Noor World progress stay only in this
+            browser. Download a private backup file to keep them safe, restore an earlier backup, or clear everything.
           </p>
+          <BackupDeviceData />
           <ClearDeviceData />
         </section>
         <section aria-labelledby="legal-title" className="neu-raised p-6">

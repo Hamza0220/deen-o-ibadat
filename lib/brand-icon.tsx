@@ -22,7 +22,7 @@ const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fi
 <path d="M6 44h36" stroke="url(#g)" stroke-width="1.8" stroke-linecap="round"/>
 </svg>`;
 
-const MARK_URI = `data:image/svg+xml;utf8,${encodeURIComponent(MARK_SVG)}`;
+export const MARK_URI = `data:image/svg+xml;utf8,${encodeURIComponent(MARK_SVG)}`;
 
 /** Night background of the app (dark theme --bg). */
 export const ICON_BACKGROUND = "#11151e";

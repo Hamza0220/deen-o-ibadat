@@ -33,8 +33,9 @@ function policy(chat: boolean): string {
     `img-src 'self' blob: data:${extra(`${THRIVEDESK} https://www.gravatar.com https://secure.gravatar.com`)}`,
     `font-src 'self' data: https://verses.quran.foundation${extra(THRIVEDESK)}`,
     "media-src 'self' https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
-    // The chat's live socket is wss:// on the https site; on http://localhost in development it is ws://
-    `connect-src 'self'${extra(`${THRIVEDESK} wss://*.thrivedesk.com${isDev ? " ws://*.thrivedesk.com" : ""}`)}`,
+    // The chat's live socket is wss:// on the https site; on http://localhost in development it is ws://.
+    // verses.quran.foundation lets the service worker cache mushaf fonts for offline reading (up to 7 days).
+    `connect-src 'self' https://verses.quran.foundation${extra(`${THRIVEDESK} wss://*.thrivedesk.com${isDev ? " ws://*.thrivedesk.com" : ""}`)}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
@@ -78,6 +79,7 @@ const nextConfig: NextConfig = {
     const strict = [{ key: "Content-Security-Policy", value: strictCsp }];
     return [
       { source: "/(.*)", headers: securityHeaders },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       { source: "/kids", headers: strict },
       { source: "/kids/:path*", headers: strict },
       { source: "/asaan", headers: strict },

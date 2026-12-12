@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PlayIcon, XIcon } from "@phosphor-icons/react";
+import { BookOpenTextIcon, FlagIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
 import type { WordMeaning } from "@/lib/quran/words";
 import { requestReciteFrom } from "@/components/tonight/audio";
+import { cn } from "@/lib/cn";
+import { AyahReportPanel, AyahTafsirPanel } from "./AyahTools";
+import { AyahBookmarkButton } from "./Bookmarks";
 
 /**
  * The meaning of one tapped word: Urdu and English word-by-word translation
@@ -35,12 +38,16 @@ export type SelectedWord = { key: string; position: number };
 
 export function WordSheet({
   word,
+  layout,
+  page,
   script,
   fontFamily,
   surahName,
   onClose,
 }: {
   word: SelectedWord;
+  layout: string;
+  page: number;
   script: "indopak" | "uthmani";
   fontFamily: string;
   surahName: string;
@@ -48,7 +55,9 @@ export function WordSheet({
 }) {
   const id = `${word.key}#${word.position}`;
   const [result, setResult] = useState<{ id: string; meaning?: WordMeaning; error?: boolean } | null>(null);
+  const [openPanel, setOpenPanel] = useState<{ key: string; panel: "tafsir" | "report" } | null>(null);
   const current = result?.id === id ? result : null;
+  const activePanel = openPanel?.key === word.key ? openPanel.panel : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -72,11 +81,15 @@ export function WordSheet({
   const ayah = word.key.split(":")[1];
   const meaning = current?.meaning;
 
+  function togglePanel(panel: "tafsir" | "report") {
+    setOpenPanel((prev) => (prev?.key === word.key && prev.panel === panel ? null : { key: word.key, panel }));
+  }
+
   return (
     <section
       aria-label="Word meaning"
       aria-live="polite"
-      className="glass fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[1.5rem] p-4 shadow-xl lg:bottom-6"
+      className="glass fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-h-[80svh] max-w-md overflow-y-auto overscroll-contain rounded-[1.5rem] p-4 shadow-xl lg:bottom-6"
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -143,17 +156,51 @@ export function WordSheet({
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => requestReciteFrom(word.key)}
-          className="neu-raised-sm neu-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 text-sm font-semibold"
+          className="neu-raised-sm neu-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold"
         >
           <PlayIcon size={14} weight="fill" aria-hidden />
-          Listen to this ayah
+          Listen to ayah
         </button>
-        <p className="text-xs text-muted">Word-by-word meanings: Quran Foundation</p>
+
+        <button
+          type="button"
+          onClick={() => togglePanel("tafsir")}
+          aria-expanded={activePanel === "tafsir"}
+          aria-label={`Tafsir for ayah ${word.key}`}
+          className={cn(
+            "neu-raised-sm neu-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold",
+            activePanel === "tafsir" ? "text-accent" : "text-muted hover:text-text",
+          )}
+        >
+          <BookOpenTextIcon size={15} weight={activePanel === "tafsir" ? "fill" : "regular"} aria-hidden />
+          <span>Tafsir</span>
+        </button>
+
+        <AyahBookmarkButton layout={layout} page={page} ayahKey={word.key} surahName={surahName} compact />
+
+        <button
+          type="button"
+          onClick={() => togglePanel("report")}
+          aria-expanded={activePanel === "report"}
+          aria-label={`Report an issue with ayah ${word.key}`}
+          title="Report an issue"
+          className={cn(
+            "neu-raised-sm neu-press grid h-11 w-11 cursor-pointer place-items-center rounded-full",
+            activePanel === "report" ? "text-accent" : "text-muted hover:text-text",
+          )}
+        >
+          <FlagIcon size={16} weight={activePanel === "report" ? "fill" : "regular"} aria-hidden />
+        </button>
       </div>
+
+      {activePanel === "tafsir" && <AyahTafsirPanel ayahKey={word.key} compact />}
+      {activePanel === "report" && <AyahReportPanel ayahKey={word.key} onClose={() => setOpenPanel(null)} />}
+
+      <p className="mt-2 text-xs text-muted">Word-by-word meanings: Quran Foundation</p>
     </section>
   );
 }

@@ -253,11 +253,12 @@ export async function getMushafPage(key: MushafKey, page: number): Promise<Musha
   };
 }
 
-export type PageTranslation = { key: string; en: string; ur: string };
+export type PageTranslation = { key: string; arabic: string; en: string; ur: string };
 
 /**
  * English and Urdu translation of every ayah that appears on a mushaf page
- * (an ayah that starts on the page before is included whole).
+ * (an ayah that starts on the page before is included whole), along with its
+ * unaltered Uthmani Arabic text for copying/sharing.
  * Cached at most 7 days (Developer Terms).
  */
 export async function getMushafPageTranslations(key: MushafKey, page: number): Promise<PageTranslation[]> {
@@ -266,24 +267,36 @@ export async function getMushafPageTranslations(key: MushafKey, page: number): P
   const cfg = getMushafConfig(key)!;
   if (cfg.layoutSource === "qul") {
     const verses = await fetchVerses(qulPageVerseKeys(getQulLayout(key)!, page), {
+      fields: "text_uthmani",
       translations: `${TRANSLATIONS.en.id},${TRANSLATIONS.ur.id}`,
     });
-    return verses.map((v) => ({ key: v.verse_key, en: translationText(v, "en"), ur: translationText(v, "ur") }));
+    return verses.map((v) => ({
+      key: v.verse_key,
+      arabic: v.text_uthmani ?? "",
+      en: translationText(v, "en"),
+      ur: translationText(v, "ur"),
+    }));
   }
   const out: PageTranslation[] = [];
   let current: number | null = 1;
   while (current) {
     const data: {
-      verses: { verse_key: string; translations?: { resource_id: number; text: string }[] }[];
+      verses: { verse_key: string; text_uthmani?: string; translations?: { resource_id: number; text: string }[] }[];
       pagination?: { next_page: number | null };
     } = await quranGet(`/verses/by_page/${page}`, {
       mushaf: cfg.id,
+      fields: "text_uthmani",
       translations: `${TRANSLATIONS.en.id},${TRANSLATIONS.ur.id}`,
       per_page: 50,
       page: current,
     });
     for (const v of data.verses) {
-      out.push({ key: v.verse_key, en: translationText(v, "en"), ur: translationText(v, "ur") });
+      out.push({
+        key: v.verse_key,
+        arabic: v.text_uthmani ?? "",
+        en: translationText(v, "en"),
+        ur: translationText(v, "ur"),
+      });
     }
     current = data.pagination?.next_page ?? null;
   }
@@ -292,7 +305,10 @@ export async function getMushafPageTranslations(key: MushafKey, page: number): P
 
 /* --------------------- Layouts from the Quranic Universal Library --------------------- */
 
-type ApiVerseWithExtras = ApiVerse & { translations?: { resource_id: number; text: string }[] };
+type ApiVerseWithExtras = ApiVerse & {
+  text_uthmani?: string;
+  translations?: { resource_id: number; text: string }[];
+};
 
 /** All ayah keys on a QUL page, in order. */
 function qulPageVerseKeys(layout: QulLayout, page: number): string[] {

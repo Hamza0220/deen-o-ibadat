@@ -108,6 +108,64 @@ export function activeProfile(state: ProfilesState | null): Profile | null {
   return state?.profiles.find((p) => p.id === state.activeId) ?? null;
 }
 
+/** Personal worship record keys that belong separately to each grown-up profile on this device. */
+export const ADULT_DATA_KEYS = [
+  "dio:v1:bookmarks",
+  "dio:v1:last-read",
+  "dio:v1:khatam",
+  "dio:v1:roza",
+  "dio:v1:qaza",
+  "dio:v1:tasbeeh",
+  "dio:v1:hadith-days",
+  "dio:v1:words",
+] as const;
+
+/** ID of the currently active grown-up profile, or null when in guest mode / child mode. */
+export function activeAdultId(): string | null {
+  const state = readProfiles();
+  const active = state.profiles.find((p) => p.id === state.activeId);
+  return active?.kind === "adult" ? active.id : null;
+}
+
+/** Storage key scoped to the active grown-up profile (falls back to baseKey when no adult profile is active). */
+export function adultKey(baseKey: string): string {
+  const id = activeAdultId();
+  return id ? `${baseKey}:${id}` : baseKey;
+}
+
+/**
+ * When the very first grown-up profile is added on a device, move any existing guest records
+ * into that profile so their earlier reading, bookmarks and fasts are kept, while the next
+ * grown-up added starts with a clean slate.
+ */
+export function adoptGuestAdultData(adultId: string): void {
+  try {
+    for (const base of ADULT_DATA_KEYS) {
+      const guest = window.localStorage.getItem(base);
+      const target = `${base}:${adultId}`;
+      if (guest && !window.localStorage.getItem(target)) {
+        window.localStorage.setItem(target, guest);
+        window.localStorage.removeItem(base);
+      }
+    }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    // Storage blocked: nothing to move.
+  }
+}
+
+/** Removes all personal worship records belonging to a deleted grown-up profile. */
+export function removeAdultData(adultId: string): void {
+  try {
+    for (const base of ADULT_DATA_KEYS) {
+      window.localStorage.removeItem(`${base}:${adultId}`);
+    }
+  } catch {
+    // Storage blocked.
+  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 function newId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()

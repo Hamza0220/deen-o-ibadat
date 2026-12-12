@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
+import { adultKey, subscribeProfiles } from "@/lib/profiles";
 import { cn } from "@/lib/cn";
 
 /**
@@ -20,7 +21,7 @@ type Roza = Record<string, Record<string, DayMark>>; // hijri year → day → m
 
 function readKey(key: string): string {
   try {
-    return window.localStorage.getItem(key) ?? "";
+    return window.localStorage.getItem(adultKey(key)) ?? "";
   } catch {
     return "";
   }
@@ -28,7 +29,7 @@ function readKey(key: string): string {
 
 function writeKey(key: string, value: unknown): boolean {
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(adultKey(key), JSON.stringify(value));
     window.dispatchEvent(new Event(EVENT));
     return true;
   } catch {
@@ -37,10 +38,13 @@ function writeKey(key: string, value: unknown): boolean {
 }
 
 function subscribe(onChange: () => void) {
-  const onStorage = (e: StorageEvent) => (e.key === KHATAM_KEY || e.key === ROZA_KEY) && onChange();
+  const onStorage = (e: StorageEvent) =>
+    (e.key?.startsWith(KHATAM_KEY) || e.key?.startsWith(ROZA_KEY)) && onChange();
+  const offProfiles = subscribeProfiles(onChange);
   window.addEventListener(EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    offProfiles();
     window.removeEventListener(EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };

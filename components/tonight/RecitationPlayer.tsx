@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   PauseIcon,
   PlayIcon,
+  RepeatIcon,
   SkipBackIcon,
   SkipForwardIcon,
   SpeakerHighIcon,
@@ -12,10 +13,16 @@ import { ReciterPicker, reciterLabel, useChosenRecitation } from "@/components/q
 import type { Reciter } from "@/lib/quran/recitation";
 import type { AudioTrack } from "@/lib/quran/tonight";
 import { cn } from "@/lib/cn";
-import { useRecitation } from "@/components/quran/useRecitation";
+import { useRecitation, type RepeatMode } from "@/components/quran/useRecitation";
 
 const PLAYER_ID = "juz-player";
 const SPEEDS = [1, 1.25] as const;
+const REPEAT_OPTIONS: { id: RepeatMode; label: string; title: string }[] = [
+  { id: "off", label: "1×", title: "Play once" },
+  { id: "3", label: "3×", title: "Repeat each ayah 3 times" },
+  { id: "5", label: "5×", title: "Repeat each ayah 5 times" },
+  { id: "ayah", label: "∞ Ayah", title: "Loop current ayah" },
+];
 
 /** Tonight's juz in the reciter the reader chose (the default reciter's audio comes from the server). */
 export function RecitationPlayer({
@@ -113,10 +120,11 @@ function JuzPlayer({
     album: "Deen o Ibadat · Tonight",
     stopEachAyah: () => readMode() === "ayah",
   });
-  const { index, playing, waiting, failed, toggle, go } = player;
+  const { index, playing, waiting, failed, repeat, repeatStep, toggle, go } = player;
 
   const track = tracks[index];
   const [surah, ayah] = (track?.key ?? "0:0").split(":").map(Number);
+  const repeatCounter = repeat === "3" || repeat === "5" ? ` · repeat ${repeatStep}/${repeat}` : "";
 
   if (tracks.length === 0) {
     return (
@@ -152,7 +160,7 @@ function JuzPlayer({
             {surahNames[surah] ?? `Surah ${surah}`} · Ayah {ayah}
           </p>
           <p className="text-sm text-muted">
-            {index + 1} of {tracks.length} ayat · {reciter}
+            {index + 1} of {tracks.length} ayat · {reciter}{repeatCounter}
           </p>
         </div>
       </div>
@@ -206,22 +214,43 @@ function JuzPlayer({
             <SkipForwardIcon size={16} weight="fill" aria-hidden />
           </button>
         </div>
-        <div role="radiogroup" aria-label="Playback speed" className="neu-inset flex gap-1 p-1">
-          {SPEEDS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={speed === s}
-              onClick={() => changeSpeed(s)}
-              className={cn(
-                "min-h-10 cursor-pointer rounded-[0.6rem] px-3 text-sm font-semibold",
-                speed === s ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
-              )}
-            >
-              {s}x
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Repeat ayah" className="neu-inset flex items-center gap-0.5 p-1">
+            <RepeatIcon size={14} className="mx-1.5 text-muted" aria-hidden />
+            {REPEAT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={repeat === opt.id}
+                title={opt.title}
+                onClick={() => player.changeRepeat(opt.id)}
+                className={cn(
+                  "min-h-10 cursor-pointer rounded-[0.6rem] px-2.5 text-xs font-semibold",
+                  repeat === opt.id ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label="Playback speed" className="neu-inset flex gap-1 p-1">
+            {SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={speed === s}
+                onClick={() => changeSpeed(s)}
+                className={cn(
+                  "min-h-10 cursor-pointer rounded-[0.6rem] px-3 text-sm font-semibold",
+                  speed === s ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
+                )}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -260,6 +260,8 @@ export function MushafPage({
         createPortal(
           <WordSheet
             word={selected}
+            layout={config.key}
+            page={page}
             script={isIndopak ? "indopak" : "uthmani"}
             fontFamily={isIndopak ? INDOPAK_FAMILY : UTHMANI_FAMILY}
             surahName={`Surah ${chapterNames[Number(selected.key.split(":")[0])]?.simple ?? ""}`}

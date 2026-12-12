@@ -23,6 +23,12 @@ export function ClearDeviceData() {
       if (key?.startsWith(PREFIX)) keys.push(key);
     }
     keys.forEach((key) => window.localStorage.removeItem(key));
+    if ("caches" in window) {
+      void caches
+        .keys()
+        .then((names) => Promise.all(names.filter((n) => n.startsWith("dio-")).map((n) => caches.delete(n))))
+        .catch(() => undefined);
+    }
     setStep("done");
     window.setTimeout(() => window.location.reload(), 900);
   }

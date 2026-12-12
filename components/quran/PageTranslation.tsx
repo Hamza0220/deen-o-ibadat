@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import type { PageTranslation as PageTranslationData } from "@/lib/quran/mushaf";
 import type { Ruku } from "@/lib/quran/structure";
 import { TRANSLATIONS } from "@/lib/quran/verses";
+import { PageAyahCard } from "./PageAyahCard";
 
 /**
  * Translation of the ayat on one mushaf page, under the page. Urdu by
@@ -11,10 +12,14 @@ import { TRANSLATIONS } from "@/lib/quran/verses";
  * ruku, a divider says which ruku ended.
  */
 export function PageTranslation({
+  mushaf,
+  page,
   ayat,
   surahNames,
   rukuEnds = {},
 }: {
+  mushaf: string;
+  page: number;
   ayat: PageTranslationData[];
   surahNames: Record<number, string>;
   /** Rukus by the key of their last ayah ("2:7") */
@@ -46,23 +51,12 @@ export function PageTranslation({
 
       <ol className="mt-4 grid gap-3">
         {ayat.map((a) => {
-          const [surah, ayah] = a.key.split(":");
+          const [surah] = a.key.split(":");
+          const surahName = surahNames[Number(surah)] ?? `Surah ${surah}`;
           const ruku = rukuEnds[a.key];
           return (
             <Fragment key={a.key}>
-              <li className="neu-inset px-4 py-3">
-                <p className="text-xs font-semibold text-accent">
-                  {surahNames[Number(surah)] ?? `Surah ${surah}`} · {ayah}
-                </p>
-                {a.ur && (
-                  <p data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text mt-1 text-lg">
-                    {a.ur}
-                  </p>
-                )}
-                <p data-tr-lang={a.ur ? "en" : undefined} className="mt-1 leading-7 text-pretty">
-                  {a.en}
-                </p>
-              </li>
+              <PageAyahCard ayah={a} mushaf={mushaf} page={page} surahName={surahName} />
               {ruku && (
                 <li className="flex items-center gap-3 text-xs font-semibold text-accent">
                   <span aria-hidden className="h-px flex-1 bg-[color-mix(in_srgb,var(--accent)_40%,transparent)]" />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useSyncExternalStore } from "react";
-import { CalendarBlankIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, CheckIcon } from "@phosphor-icons/react";
 import {
   EXPECTED_FIRST_NIGHT,
   nightOn,
@@ -12,9 +12,14 @@ import {
   TARAWEEH_START_EVENT as CHANGE_EVENT,
   TOTAL_NIGHTS,
 } from "@/lib/ramadan";
+import { parseCompletedJuz, readKhatamRaw, subscribeKhatam } from "@/lib/tonight-progress";
 import { cn } from "@/lib/cn";
 
 const getServerSnapshot = (): string | null => null;
+const readTodayNight = (): number | null => {
+  const start = readTaraweehStart();
+  return start ? nightOn(start) : null;
+};
 
 /**
  * The 30-night map plus "When did Taraweeh start?". The start date stays on
@@ -23,7 +28,9 @@ const getServerSnapshot = (): string | null => null;
 export function NightSetup({ night }: { night: number }) {
   const inputId = useId();
   const start = useSyncExternalStore(subscribe, readTaraweehStart, getServerSnapshot);
-  const today = start ? nightOn(start) : null;
+  const today = useSyncExternalStore(subscribe, readTodayNight, () => null);
+  const khatamRaw = useSyncExternalStore(subscribeKhatam, readKhatamRaw, getServerSnapshot);
+  const doneSet = new Set(khatamRaw === null ? [] : parseCompletedJuz(khatamRaw).juz);
 
   function update(value: string) {
     saveTaraweehStart(value || null);
@@ -36,24 +43,41 @@ export function NightSetup({ night }: { night: number }) {
         {Array.from({ length: TOTAL_NIGHTS }, (_, i) => {
           const n = i + 1;
           const current = n === night;
+          const isDone = doneSet.has(n);
           return (
             <li key={n}>
               <Link
                 href={`/tonight/${n}`}
                 aria-current={current ? "page" : undefined}
-                aria-label={`Night ${n}${n === today ? ", tonight" : ""}`}
+                aria-label={`Night ${n}${n === today ? ", tonight" : ""}${isDone ? ", completed" : ""}`}
                 className={cn(
-                  "grid aspect-square place-items-center rounded-full text-xs font-semibold transition-transform duration-200 hover:scale-105",
-                  current ? "metal-gold" : "neu-inset text-muted hover:text-text",
+                  "relative grid aspect-square place-items-center rounded-full text-xs font-semibold transition-transform duration-200 hover:scale-105",
+                  current
+                    ? "metal-gold"
+                    : isDone
+                      ? "neu-raised-sm border border-[var(--accent)]/45 text-accent"
+                      : "neu-inset text-muted hover:text-text",
                   n === today && !current && "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]",
                 )}
               >
-                {n}
+                <span>{n}</span>
+                {isDone && !current && (
+                  <CheckIcon size={9} weight="bold" className="absolute bottom-0.5 right-0.5 text-accent" aria-hidden />
+                )}
               </Link>
             </li>
           );
         })}
       </ol>
+
+      {doneSet.size > 0 && (
+        <p className="mt-3 text-xs text-muted">
+          <span className="font-semibold text-accent">{doneSet.size} of 30</span> nights completed ·{" "}
+          <Link href="/tracker" className="underline-offset-4 hover:underline">
+            Synced with your Khatam tracker
+          </Link>
+        </p>
+      )}
 
       <div className="mt-6">
         <label htmlFor={inputId} className="flex items-center gap-2 text-sm font-semibold">
@@ -73,7 +97,7 @@ export function NightSetup({ night }: { night: number }) {
             ? today
               ? `Tonight is night ${today}. Saved on this device only.`
               : "Ramadan has not started yet on this date, so you are seeing a preview."
-            : `Expected around ${new Date(`${EXPECTED_FIRST_NIGHT}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, depending on the moon sighting where you live. Until you set it, the app shows a preview.`}
+            : `Expected around ${new Date(`${EXPECTED_FIRST_NIGHT}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}, depending on the moon sighting where you live. Until you set it, the app shows a preview.`}
         </p>
         {!start && (
           <button
