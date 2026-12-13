@@ -23,23 +23,32 @@ type AssistantQueue = ((method: string, options?: unknown, data?: unknown) => vo
 
 export function SupportChat() {
   useEffect(() => {
-    // Load once per visit; moving between grown-up pages keeps the same widget
-    if (document.getElementById(SCRIPT_ID)) return;
-    const w = window as unknown as { Assistant?: AssistantQueue };
-    if (!w.Assistant) {
-      // Calls made before the bootloader arrives wait in readyQueue, as in ThriveDesk's own snippet
-      const readyQueue: AssistantQueue["readyQueue"] = [];
-      const queue = (method: string, options?: unknown, data?: unknown) => {
-        readyQueue.push({ method, options, data });
-      };
-      w.Assistant = Object.assign(queue, { readyQueue });
+    const inject = () => {
+      // Load once per visit; moving between grown-up pages keeps the same widget
+      if (document.getElementById(SCRIPT_ID)) return;
+      const w = window as unknown as { Assistant?: AssistantQueue };
+      if (!w.Assistant) {
+        // Calls made before the bootloader arrives wait in readyQueue, as in ThriveDesk's own snippet
+        const readyQueue: AssistantQueue["readyQueue"] = [];
+        const queue = (method: string, options?: unknown, data?: unknown) => {
+          readyQueue.push({ method, options, data });
+        };
+        w.Assistant = Object.assign(queue, { readyQueue });
+      }
+      w.Assistant("init", ASSISTANT_ID);
+      const script = document.createElement("script");
+      script.id = SCRIPT_ID;
+      script.async = true;
+      script.src = BOOTLOADER;
+      document.body.appendChild(script);
+    };
+
+    if (navigator.onLine) {
+      inject();
+      return;
     }
-    w.Assistant("init", ASSISTANT_ID);
-    const script = document.createElement("script");
-    script.id = SCRIPT_ID;
-    script.async = true;
-    script.src = BOOTLOADER;
-    document.body.appendChild(script);
+    window.addEventListener("online", inject, { once: true });
+    return () => window.removeEventListener("online", inject);
   }, []);
 
   return null;

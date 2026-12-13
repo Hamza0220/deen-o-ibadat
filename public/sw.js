@@ -1,22 +1,63 @@
-/* Deen o Ibadat — Offline Service Worker
- * Caches visited pages, app assets and Quran Foundation mushaf fonts so the
- * reader can open saved pages without an internet connection (for example in
- * the masjid or while travelling).
+/* Deen o Ibadat — Offline Service Worker (v2)
+ * Caches core app pages, all referenced Next.js JS/CSS/font bundles, visited
+ * Mushaf pages, and Quran Foundation mushaf fonts so the installed app works
+ * reliably without an internet connection (in the masjid, on flights, or in
+ * low-signal areas).
  *
  * Hard rule (Quran Foundation Developer Terms): cached Quran content and fonts
- * expire after at most 7 days.
+ * strictly expire after at most 7 days.
  */
 
-const STATIC_CACHE = "dio-static-v1";
-const PAGES_CACHE = "dio-pages-v1";
-const FONTS_CACHE = "dio-qf-fonts-v1";
-const META_CACHE = "dio-meta-v1";
+const STATIC_CACHE = "dio-static-v2";
+const PAGES_CACHE = "dio-pages-v2";
+const FONTS_CACHE = "dio-qf-fonts-v2";
+const META_CACHE = "dio-meta-v2";
 const ALL_CACHES = [STATIC_CACHE, PAGES_CACHE, FONTS_CACHE, META_CACHE];
 
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days maximum
-const MAX_PAGE_ENTRIES = 120;
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days strict maximum
+const MAX_PAGE_ENTRIES = 180;
 
-const PREWARM_ROUTES = ["/dashboard", "/quran", "/prayer", "/duas", "/tasbeeh"];
+// Essential shell routes cached during SW install so opening the installed PWA offline works immediately.
+const INSTALL_ROUTES = [
+  "/dashboard",
+  "/prayer",
+  "/qibla",
+  "/quran",
+  "/duas",
+  "/tasbeeh",
+  "/settings",
+  "/asaan",
+];
+
+// Additional offline-capable routes warmed right after activation in small batches.
+const BACKGROUND_ROUTES = [
+  "/",
+  "/tonight",
+  "/tonight/1",
+  "/quran/indopak-16",
+  "/quran/indopak-16/1",
+  "/search",
+  "/tracker",
+  "/qaza",
+  "/zakat",
+  "/hadith",
+  "/names",
+  "/asaan/namaz",
+  "/asaan/roza",
+  "/asaan/qibla",
+  "/asaan/tasbeeh",
+  "/asaan/duain",
+  "/asaan/quran",
+];
+
+const CORE_STATIC_URLS = ["/manifest.webmanifest", "/icon/192", "/icon/512", "/apple-icon"];
+
+const CORE_MUSHAF_FONTS = [
+  "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2",
+  "https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2",
+];
+
+const STATIC_PATH_RE = /\/_next\/static\/[A-Za-z0-9._~/%+?=&\[\]-]+/g;
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="en">
@@ -31,7 +72,7 @@ const OFFLINE_HTML = `<!doctype html>
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 1.5rem; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
-    main { max-width: 28rem; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 1.5rem; padding: 1.75rem; text-align: center; }
+    main { max-width: 30rem; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 1.5rem; padding: 1.75rem; text-align: center; }
     .eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 0; }
     h1 { font-size: 1.6rem; margin: 0.5rem 0 0.75rem; }
     p { font-size: 0.95rem; line-height: 1.6; color: var(--muted); margin: 0 0 1.25rem; }
@@ -45,19 +86,23 @@ const OFFLINE_HTML = `<!doctype html>
   <main>
     <p class="eyebrow">Deen o Ibadat · Offline</p>
     <h1>You are offline</h1>
-    <p>This page has not been saved on this device yet. Pages you have opened while online remain available for up to 7 days.</p>
-    <p class="urdu" lang="ur">آپ آف لائن ہیں اور یہ صفحہ ابھی اس ڈیوائس پر محفوظ نہیں ہوا۔</p>
+    <p>This specific page has not been saved on this device yet. Open any saved section below, or reconnect to load new pages.</p>
+    <p class="urdu" lang="ur">آپ آف لائن ہیں اور یہ صفحہ ابھی اس ڈیوائس پر محفوظ نہیں ہوا۔ نیچے محفوظ حصے کھولیں۔</p>
     <nav>
-      <button type="button" class="primary" onclick="location.reload()">Try again</button>
-      <a href="/dashboard">Home</a>
-      <a href="/quran">Quran</a>
+      <a href="/dashboard" class="primary">Home</a>
       <a href="/prayer">Prayer</a>
+      <a href="/qibla">Qibla</a>
+      <a href="/quran">Quran</a>
       <a href="/duas">Duas</a>
       <a href="/tasbeeh">Tasbeeh</a>
+      <a href="/asaan">Asaan Mode</a>
     </nav>
   </main>
 </body>
 </html>`;
+
+const inFlightStatic = new Map();
+let backgroundWarmPromise = null;
 
 async function recordTimestamp(url) {
   const meta = await caches.open(META_CACHE);
@@ -116,16 +161,163 @@ async function pruneExpired(cacheName) {
   );
 }
 
+function extractStaticUrls(text) {
+  if (!text) return [];
+  const matches = text.match(STATIC_PATH_RE);
+  return matches ? [...new Set(matches)] : [];
+}
+
+function isExcludedPath(pathname) {
+  return (
+    pathname === "/sw.js" ||
+    pathname.startsWith("/_next/webpack") ||
+    pathname.startsWith("/_next/turbopack-hmr") ||
+    pathname.startsWith("/ask/teacher") ||
+    pathname.endsWith("/admin")
+  );
+}
+
+function isStaticAssetPath(pathname) {
+  return (
+    pathname.startsWith("/_next/static/") ||
+    pathname.startsWith("/audio/") ||
+    pathname.startsWith("/icon/") ||
+    pathname === "/apple-icon" ||
+    pathname === "/favicon.ico" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/opengraph-image" ||
+    pathname === "/twitter-image"
+  );
+}
+
+async function cacheStaticAsset(pathOrUrl) {
+  let fullUrl;
+  try {
+    const parsed = new URL(pathOrUrl, self.location.origin);
+    if (parsed.origin !== self.location.origin || !isStaticAssetPath(parsed.pathname)) return;
+    fullUrl = parsed.toString();
+  } catch {
+    return;
+  }
+
+  if (inFlightStatic.has(fullUrl)) return inFlightStatic.get(fullUrl);
+
+  const task = (async () => {
+    try {
+      const cache = await caches.open(STATIC_CACHE);
+      const existing = (await cache.match(fullUrl)) || (await cache.match(fullUrl, { ignoreSearch: true }));
+      if (existing) return;
+
+      const res = await fetch(fullUrl, { credentials: "same-origin" });
+      if (!res.ok) return;
+      await cache.put(fullUrl, res.clone());
+
+      // When caching a CSS bundle, also cache all Next.js @font-face WOFF2 files (including lazy Arabic/Urdu fonts).
+      const pathname = new URL(fullUrl).pathname;
+      if (pathname.endsWith(".css")) {
+        const css = await res.text();
+        const nested = extractStaticUrls(css);
+        await runBatched(nested, 6, cacheStaticAsset);
+      }
+    } catch {
+      // Ignore transient network errors while prewarming.
+    } finally {
+      inFlightStatic.delete(fullUrl);
+    }
+  })();
+
+  inFlightStatic.set(fullUrl, task);
+  return task;
+}
+
+async function cacheFontUrl(fontUrl) {
+  try {
+    const parsed = new URL(fontUrl);
+    if (parsed.origin !== "https://verses.quran.foundation") return;
+    const hit = await matchTimed(FONTS_CACHE, parsed.toString());
+    if (hit) return;
+    const res = await fetch(parsed.toString(), { mode: "cors" });
+    if (res.ok) await putTimed(FONTS_CACHE, parsed.toString(), res, 160);
+  } catch {
+    // Ignore when offline.
+  }
+}
+
+async function runBatched(items, batchSize, worker) {
+  for (let i = 0; i < items.length; i += batchSize) {
+    await Promise.allSettled(items.slice(i, i + batchSize).map(worker));
+  }
+}
+
+async function warmHtmlRoute(routeOrUrl, forceRefresh = false) {
+  let targetUrl;
+  try {
+    const parsed = new URL(routeOrUrl, self.location.origin);
+    if (parsed.origin !== self.location.origin || isExcludedPath(parsed.pathname)) return;
+    parsed.searchParams.delete("_rsc");
+    targetUrl = `${parsed.origin}${parsed.pathname}${parsed.search}`;
+  } catch {
+    return;
+  }
+
+  if (!forceRefresh) {
+    const already = await matchTimed(PAGES_CACHE, targetUrl);
+    if (already) return;
+  }
+
+  try {
+    const res = await fetch(targetUrl, {
+      credentials: "same-origin",
+      headers: { Accept: "text/html" },
+    });
+    if (!res.ok) return;
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("text/html")) return;
+
+    const finalKey = res.redirected && res.url ? res.url : targetUrl;
+    await putTimed(PAGES_CACHE, finalKey, res.clone(), MAX_PAGE_ENTRIES);
+
+    const html = await res.text();
+    const staticRefs = extractStaticUrls(html);
+    await runBatched(staticRefs, 6, cacheStaticAsset);
+  } catch {
+    // Ignore offline / network failure during warm.
+  }
+}
+
+async function notifyClientsOfflineReady() {
+  try {
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clients) {
+      client.postMessage({ type: "OFFLINE_READY" });
+    }
+  } catch {
+    // Ignore.
+  }
+}
+
+function scheduleBackgroundWarm() {
+  if (backgroundWarmPromise) return backgroundWarmPromise;
+  backgroundWarmPromise = (async () => {
+    try {
+      await runBatched(CORE_STATIC_URLS, 4, cacheStaticAsset);
+      await runBatched(INSTALL_ROUTES, 4, (r) => warmHtmlRoute(r, false));
+      await notifyClientsOfflineReady();
+      await runBatched(BACKGROUND_ROUTES, 4, (r) => warmHtmlRoute(r, false));
+      await runBatched(CORE_MUSHAF_FONTS, 2, cacheFontUrl);
+      await notifyClientsOfflineReady();
+    } finally {
+      backgroundWarmPromise = null;
+    }
+  })();
+  return backgroundWarmPromise;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      await Promise.allSettled(
-        PREWARM_ROUTES.map(async (route) => {
-          const url = new URL(route, self.location.origin).toString();
-          const res = await fetch(url, { credentials: "same-origin" });
-          if (res.ok) await putTimed(PAGES_CACHE, url, res.clone(), MAX_PAGE_ENTRIES);
-        }),
-      );
+      await runBatched(CORE_STATIC_URLS, 4, cacheStaticAsset);
+      await runBatched(INSTALL_ROUTES, 4, (r) => warmHtmlRoute(r, true));
       await self.skipWaiting();
     })(),
   );
@@ -138,8 +330,29 @@ self.addEventListener("activate", (event) => {
       await Promise.all(names.filter((n) => !ALL_CACHES.includes(n)).map((n) => caches.delete(n)));
       await Promise.all([pruneExpired(PAGES_CACHE), pruneExpired(FONTS_CACHE)]);
       await self.clients.claim();
+      void scheduleBackgroundWarm();
     })(),
   );
+});
+
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || typeof data !== "object") return;
+
+  if (data.type === "WARM_CLIENT_ASSETS") {
+    event.waitUntil(
+      (async () => {
+        const staticUrls = Array.isArray(data.staticUrls) ? data.staticUrls : [];
+        const fontUrls = Array.isArray(data.fontUrls) ? data.fontUrls : [];
+        await runBatched(staticUrls, 6, cacheStaticAsset);
+        await runBatched(fontUrls, 2, cacheFontUrl);
+        if (typeof data.pageUrl === "string" && data.pageUrl) {
+          await warmHtmlRoute(data.pageUrl, false);
+        }
+        await scheduleBackgroundWarm();
+      })(),
+    );
+  }
 });
 
 self.addEventListener("fetch", (event) => {
@@ -148,59 +361,60 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Cross-origin: only cache Quran Foundation mushaf WOFF2 fonts (with strict 7-day expiry).
+  // Cross-origin: cache Quran Foundation mushaf WOFF2 fonts with strict 7-day expiry.
   if (url.origin !== self.location.origin) {
     if (url.origin === "https://verses.quran.foundation") {
       event.respondWith(
         (async () => {
           const hit = await matchTimed(FONTS_CACHE, request);
           if (hit) return hit;
-          const res = await fetch(request);
-          if (res.ok) await putTimed(FONTS_CACHE, request, res.clone(), 160);
-          return res;
+          try {
+            const res = await fetch(request);
+            if (res.ok) await putTimed(FONTS_CACHE, request, res.clone(), 160);
+            return res;
+          } catch {
+            const byUrl = await matchTimed(FONTS_CACHE, url.toString());
+            if (byUrl) return byUrl;
+            return new Response(null, { status: 503 });
+          }
         })(),
       );
     }
     return;
   }
 
-  // Same-origin exclusions: SW script, dev HMR, Next.js RSC flight payloads, teacher/admin views, and live/community APIs.
+  // Never cache SW script, dev HMR, teacher/admin routes, or live community APIs.
   if (
-    url.pathname === "/sw.js" ||
-    url.pathname.startsWith("/_next/webpack") ||
-    request.headers.get("RSC") === "1" ||
-    url.pathname.startsWith("/ask/teacher") ||
-    url.pathname.endsWith("/admin") ||
+    isExcludedPath(url.pathname) ||
     (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/quran/"))
   ) {
     return;
   }
 
-  // Immutable static bundles, local audio, icons & manifest: Cache-First.
-  const isStaticAsset =
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/audio/") ||
-    url.pathname.startsWith("/icon/") ||
-    url.pathname === "/apple-icon" ||
-    url.pathname === "/favicon.ico" ||
-    url.pathname === "/manifest.webmanifest";
-
-  if (isStaticAsset) {
+  // Immutable static bundles, local audio, icons & manifest: Cache-First with ignoreSearch fallback.
+  if (isStaticAssetPath(url.pathname)) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(STATIC_CACHE);
-        const hit = await cache.match(request);
+        const hit =
+          (await cache.match(request)) ||
+          (await cache.match(url.toString(), { ignoreSearch: true })) ||
+          (await cache.match(`${url.origin}${url.pathname}`, { ignoreSearch: true }));
         if (hit) return hit;
-        const res = await fetch(request);
-        if (res.ok) await cache.put(request, res.clone());
-        return res;
+        try {
+          const res = await fetch(request);
+          if (res.ok) await cache.put(request, res.clone());
+          return res;
+        } catch {
+          return new Response(null, { status: 503 });
+        }
       })(),
     );
     return;
   }
 
-  // Read-only Quran APIs (/api/quran/words, /api/quran/tafsir, etc.): Network-First, 7-day cached fallback.
-  if (url.pathname.startsWith("/api/quran/")) {
+  // Read-only Quran JSON APIs (excluding /api/quran/goto redirect links): Network-First, 7-day cached fallback.
+  if (url.pathname.startsWith("/api/quran/") && url.pathname !== "/api/quran/goto") {
     event.respondWith(
       (async () => {
         try {
@@ -208,10 +422,12 @@ self.addEventListener("fetch", (event) => {
           if (res.ok) await putTimed(PAGES_CACHE, request, res.clone(), MAX_PAGE_ENTRIES);
           return res;
         } catch {
-          const hit = await matchTimed(PAGES_CACHE, request);
+          const hit = (await matchTimed(PAGES_CACHE, request)) || (await matchTimed(PAGES_CACHE, url.toString()));
           if (hit) return hit;
           return new Response(
-            JSON.stringify({ error: { code: "offline", message: "You are offline and this ayah data is not saved yet." } }),
+            JSON.stringify({
+              error: { code: "offline", message: "You are offline and this ayah data is not saved yet." },
+            }),
             { status: 503, headers: { "Content-Type": "application/json" } },
           );
         }
@@ -220,17 +436,65 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML page navigations: Network-First, 7-day cached fallback, or calm offline screen.
+  // Next.js App Router client RSC requests:
+  // When offline, never let fetch() reject with a raw network TypeError (which causes Next.js 16.5 to block
+  // in waitForConnection()). Return 503 for prefetches (silently ignored) and cached HTML for navigations
+  // (which causes Next.js 16.5 fetchServerResponse to fall back cleanly to MPA document navigation).
+  if (request.headers.get("RSC") === "1") {
+    const isPrefetch =
+      request.headers.has("Next-Router-Prefetch") || request.headers.has("Next-Router-Segment-Prefetch");
+    event.respondWith(
+      (async () => {
+        try {
+          return await fetch(request);
+        } catch {
+          if (isPrefetch) {
+            return new Response(null, { status: 503 });
+          }
+          const cleanUrl = new URL(url.toString());
+          cleanUrl.searchParams.delete("_rsc");
+          const cleanKey = `${cleanUrl.origin}${cleanUrl.pathname}${cleanUrl.search}`;
+          const hit =
+            (await matchTimed(PAGES_CACHE, cleanKey)) ||
+            (await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`));
+          if (hit) return hit;
+          return new Response(OFFLINE_HTML, {
+            status: 200,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          });
+        }
+      })(),
+    );
+    return;
+  }
+
+  // HTML document navigations: Network-First, 7-day cached fallback + automatic chunk harvesting.
   if (request.mode === "navigate") {
-    const pageKey = `${url.origin}${url.pathname}${url.search}`;
+    const cleanUrl = new URL(url.toString());
+    cleanUrl.searchParams.delete("_rsc");
+    const pageKey = `${cleanUrl.origin}${cleanUrl.pathname}${cleanUrl.search}`;
+
     event.respondWith(
       (async () => {
         try {
           const res = await fetch(request);
-          if (res.ok) await putTimed(PAGES_CACHE, pageKey, res.clone(), MAX_PAGE_ENTRIES);
+          if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+            const storeKey = res.redirected && res.url ? res.url : pageKey;
+            const forCache = res.clone();
+            const forAssets = res.clone();
+            event.waitUntil(
+              (async () => {
+                await putTimed(PAGES_CACHE, storeKey, forCache, MAX_PAGE_ENTRIES);
+                const html = await forAssets.text();
+                await runBatched(extractStaticUrls(html), 6, cacheStaticAsset);
+              })(),
+            );
+          }
           return res;
         } catch {
-          const hit = await matchTimed(PAGES_CACHE, pageKey);
+          const hit =
+            (await matchTimed(PAGES_CACHE, pageKey)) ||
+            (await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`));
           if (hit) return hit;
           return new Response(OFFLINE_HTML, {
             status: 200,

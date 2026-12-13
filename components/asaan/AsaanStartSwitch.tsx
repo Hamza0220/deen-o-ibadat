@@ -12,8 +12,8 @@ export function AsaanStartSwitch() {
   return (
     <div className="grid gap-4">
       <p className="text-sm text-muted">
-        A simple version with large text and five big buttons: prayer times, sehri and iftar, listening to the Quran,
-        tasbeeh and duas. Made for elders, and for anyone who finds small text hard.
+        A simple version with large text and six big buttons: prayer times, sehri and iftar, Qibla direction,
+        listening to the Quran, tasbeeh and duas. Made for elders, and for anyone who finds small text hard.
       </p>
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
         <input
@@ -45,7 +45,10 @@ export function AsaanStartSwitch() {
 export function AsaanAutoOpen() {
   const router = useRouter();
   useEffect(() => {
-    if (readAsaanStart() && !leftAsaanThisVisit()) router.replace("/asaan");
+    if (readAsaanStart() && !leftAsaanThisVisit()) {
+      if (!navigator.onLine) window.location.replace("/asaan");
+      else router.replace("/asaan");
+    }
   }, [router]);
   return null;
 }

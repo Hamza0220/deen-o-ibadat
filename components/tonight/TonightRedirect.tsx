@@ -14,7 +14,12 @@ export function TonightRedirect() {
     const start = readTaraweehStart();
     const night = (start && nightOn(start)) || 1;
     const portion = masjidPortionForNight(night, readMasjidPace());
-    router.replace(`/tonight/${portion.primaryJuz}`);
+    const target = `/tonight/${portion.primaryJuz}`;
+    if (!navigator.onLine) {
+      window.location.replace(target);
+      return;
+    }
+    router.replace(target);
   }, [router]);
 
   return (

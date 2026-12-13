@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DeviceMobileIcon, DownloadSimpleIcon, ExportIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, DeviceMobileIcon, DownloadSimpleIcon, ExportIcon } from "@phosphor-icons/react";
+import { useOfflineReady } from "@/components/app/OfflineSupport";
 import { READY_EVENT } from "@/lib/install";
 import { cn } from "@/lib/cn";
 
@@ -61,6 +62,7 @@ export function InstallApp({
   className?: string;
 }) {
   const state = useSyncExternalStore(subscribe, snapshot, () => "server" as const);
+  const offlineReady = useOfflineReady();
   if (state === "server" || (onlyWhenInstallable && state !== "prompt")) return null;
 
   return (
@@ -116,6 +118,20 @@ export function InstallApp({
             screen&rdquo;. On a computer, use the install icon in the address bar.
           </p>
         )}
+
+        <p className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-muted">
+          {offlineReady ? (
+            <>
+              <CheckCircleIcon size={15} weight="fill" className="shrink-0 text-accent" aria-hidden />
+              <span>
+                Offline ready: Home, Prayer, Qibla, Quran, Duas, Tasbeeh, Asaan Mode and visited Mushaf pages work
+                without internet (up to 7 days).
+              </span>
+            </>
+          ) : (
+            <span>Core pages save automatically on this device for offline use once opened online.</span>
+          )}
+        </p>
       </div>
     </div>
   );
