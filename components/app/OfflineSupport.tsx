@@ -117,7 +117,14 @@ export function OfflineSupport() {
     };
     navigator.serviceWorker.addEventListener("message", onSwMessage);
 
-    const sendClientWarm = () => {
+    // Saving the app for offline use happens only after the page has loaded and the device is idle, in small
+    // steps, so it never makes scrolling or tapping feel slow (and it is skipped on Data Saver / slow networks).
+    let warmTimer: number | undefined;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+      .connection;
+    const slowNetwork = Boolean(connection?.saveData) || /(^|-)2g$/.test(connection?.effectiveType ?? "");
+
+    const postWarm = () => {
       void navigator.serviceWorker.ready
         .then((reg) => {
           reg.active?.postMessage({
@@ -126,6 +133,19 @@ export function OfflineSupport() {
           });
         })
         .catch(() => undefined);
+    };
+
+    const sendClientWarm = () => {
+      if (slowNetwork || !navigator.onLine || warmTimer !== undefined) return;
+      const schedule = () => {
+        warmTimer = window.setTimeout(() => {
+          const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+          if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(postWarm, { timeout: 8000 });
+          else postWarm();
+        }, 6000);
+      };
+      if (document.readyState === "complete") schedule();
+      else window.addEventListener("load", schedule, { once: true });
     };
 
     if (process.env.NODE_ENV === "production") {
@@ -141,6 +161,7 @@ export function OfflineSupport() {
     navigator.serviceWorker.addEventListener("controllerchange", sendClientWarm);
 
     return () => {
+      if (warmTimer !== undefined) window.clearTimeout(warmTimer);
       navigator.serviceWorker.removeEventListener("message", onSwMessage);
       navigator.serviceWorker.removeEventListener("controllerchange", sendClientWarm);
     };

@@ -57,6 +57,7 @@ export function SingleAyahAudioButton({ ayahKey, className }: { ayahKey: string;
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [needsInternet, setNeedsInternet] = useState(false);
 
   async function togglePlay() {
     if (loading) return;
@@ -69,6 +70,7 @@ export function SingleAyahAudioButton({ ayahKey, className }: { ayahKey: string;
 
     const ticket = ++ticketRef.current;
     setFailed(false);
+    setNeedsInternet(false);
     setLoading(true);
     announcePlay(playerId);
 
@@ -102,6 +104,7 @@ export function SingleAyahAudioButton({ ayahKey, className }: { ayahKey: string;
       if (mountedRef.current && ticketRef.current === ticket) {
         setPlaying(false);
         setFailed(true);
+        setNeedsInternet(typeof navigator !== "undefined" && !navigator.onLine);
       }
     } finally {
       if (mountedRef.current && ticketRef.current === ticket) {
@@ -148,7 +151,7 @@ export function SingleAyahAudioButton({ ayahKey, className }: { ayahKey: string;
       ) : failed ? (
         <>
           <WarningCircleIcon size={15} aria-hidden />
-          <span>Retry audio</span>
+          <span>{needsInternet ? "Audio needs internet" : "Retry audio"}</span>
         </>
       ) : (
         <>

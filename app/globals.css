@@ -398,6 +398,26 @@ body {
   }
 }
 
+/* Landing smoothness: sections that are far off screen are not laid out or painted until they get close,
+   and the heavy blur on the fixed bars is lighter on phones. */
+@layer components {
+  .story-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100svh;
+  }
+}
+@media (max-width: 767px) {
+  .dawn-page .glass {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+@media (hover: none) {
+  .dawn-page .float-slow {
+    animation: none;
+  }
+}
+
 @keyframes reveal-up {
   from { opacity: 0; transform: translateY(28px) scale(0.985); }
   to   { opacity: 1; transform: none; }

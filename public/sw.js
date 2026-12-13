@@ -36,6 +36,21 @@ const INSTALL_ROUTES = [
 // Additional offline-capable routes warmed right after activation in small batches.
 const BACKGROUND_ROUTES = [
   "/",
+  "/more",
+  "/calendar",
+  "/nights",
+  "/eid",
+  "/ramadan",
+  "/profiles",
+  "/sehat",
+  "/qaida",
+  "/about",
+  "/privacy",
+  "/terms",
+  "/kids",
+  "/kids/qaida",
+  "/kids/roza",
+  "/kids/nekiyan",
   "/tonight",
   "/tonight/1",
   "/quran/indopak-16",
@@ -68,6 +83,33 @@ const OFFLINE_QURAN_PACK_URLS = [
 ];
 
 const CORE_STATIC_URLS = ["/manifest.webmanifest", "/icon/192", "/icon/512", "/apple-icon"];
+
+// Human recordings that are played from this site (Adhan alerts, Noor World letter names). Cached whole so the
+// audio element's Range requests can be answered offline.
+const CORE_AUDIO_URLS = [
+  "/audio/adhan/adhan.mp3",
+  ...Array.from({ length: 29 }, (_, i) => `/audio/letters/${String(i + 1).padStart(2, "0")}.mp3`),
+];
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Answers a Range request (audio seeking) from a whole cached file. */
+async function sliceRange(cached, rangeHeader) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader || "");
+  if (!m || (m[1] === "" && m[2] === "")) return cached;
+  const blob = await cached.clone().blob();
+  const size = blob.size;
+  const start = m[1] === "" ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+  const end = m[1] === "" || m[2] === "" ? size - 1 : Math.min(size - 1, Number(m[2]));
+  if (start > end || start >= size) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
+  const headers = new Headers(cached.headers);
+  headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+  headers.set("Content-Length", String(end - start + 1));
+  headers.set("Accept-Ranges", "bytes");
+  return new Response(blob.slice(start, end + 1), { status: 206, headers });
+}
 
 const CORE_MUSHAF_FONTS = [
   "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2",
@@ -227,6 +269,8 @@ function isStaticAssetPath(pathname) {
 async function runBatched(items, batchSize, worker) {
   for (let i = 0; i < items.length; i += batchSize) {
     await Promise.allSettled(items.slice(i, i + batchSize).map(worker));
+    // Let the page's own requests through between batches so warming never makes the app feel slow.
+    await pause(80);
   }
 }
 
@@ -366,11 +410,12 @@ function scheduleBackgroundWarm() {
   if (backgroundWarmPromise) return backgroundWarmPromise;
   backgroundWarmPromise = (async () => {
     try {
-      await runBatched(CORE_STATIC_URLS, 4, cacheStaticAsset);
-      await runBatched(INSTALL_ROUTES, 4, (r) => warmHtmlRoute(r, false));
+      await runBatched(CORE_STATIC_URLS, 2, cacheStaticAsset);
+      await runBatched(INSTALL_ROUTES, 2, (r) => warmHtmlRoute(r, false));
       await notifyClients("OFFLINE_READY");
+      await runBatched(BACKGROUND_ROUTES, 2, (r) => warmHtmlRoute(r, false));
+      await runBatched(CORE_AUDIO_URLS, 2, cacheStaticAsset);
       await warmOfflineQuranPack();
-      await runBatched(BACKGROUND_ROUTES, 4, (r) => warmHtmlRoute(r, false));
       await notifyClients("OFFLINE_READY");
     } finally {
       backgroundWarmPromise = null;
@@ -398,11 +443,12 @@ function offlineQuranRedirectFor(url) {
   return null;
 }
 
+// Installing stays tiny so the first visit is never slowed down; the pages and the Quran pack are saved later,
+// in small steps, once the page has finished loading and the device is idle (see OfflineSupport).
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       await runBatched(CORE_STATIC_URLS, 4, cacheStaticAsset);
-      await runBatched(INSTALL_ROUTES, 4, (r) => warmHtmlRoute(r, true));
       await self.skipWaiting();
     })(),
   );
@@ -415,7 +461,6 @@ self.addEventListener("activate", (event) => {
       await Promise.all(names.filter((n) => !ALL_CACHES.includes(n)).map((n) => caches.delete(n)));
       await Promise.all([pruneExpired(PAGES_CACHE), pruneExpired(FONTS_CACHE)]);
       await self.clients.claim();
-      void scheduleBackgroundWarm();
     })(),
   );
 });
@@ -482,13 +527,22 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         const cache = await caches.open(STATIC_CACHE);
         const hit =
-          (await cache.match(request)) ||
-          (await cache.match(url.toString(), { ignoreSearch: true })) ||
+          (await cache.match(`${url.origin}${url.pathname}${url.search}`)) ||
           (await cache.match(`${url.origin}${url.pathname}`, { ignoreSearch: true }));
-        if (hit) return hit;
+        if (hit) {
+          const range = request.headers.get("range");
+          return range ? await sliceRange(hit, range) : hit;
+        }
         try {
           const res = await fetch(request);
-          if (res.ok) await cache.put(request, res.clone());
+          // Only whole answers can be stored: a partial (206) answer to an audio Range request cannot.
+          if (res.status === 200) {
+            try {
+              await cache.put(`${url.origin}${url.pathname}${url.search}`, res.clone());
+            } catch {
+              // Storage full: still play it.
+            }
+          }
           return res;
         } catch {
           return new Response(null, { status: 503 });
@@ -614,6 +668,17 @@ self.addEventListener("fetch", (event) => {
 
           const byPathHit = await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`);
           if (byPathHit) return byPathHit;
+
+          // A Noor World or Asaan page that was never opened: show that section's saved home instead of an error.
+          const sectionHome = cleanUrl.pathname.startsWith("/kids/")
+            ? "/kids"
+            : cleanUrl.pathname.startsWith("/asaan/")
+              ? "/asaan"
+              : null;
+          if (sectionHome) {
+            const hub = await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${sectionHome}`);
+            if (hub) return hub;
+          }
 
           return new Response(OFFLINE_HTML, {
             status: 200,

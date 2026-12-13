@@ -549,7 +549,7 @@ function Story({
   reverse?: boolean;
 }) {
   return (
-    <section id={id} className="flex min-h-svh scroll-mt-20 items-center px-4 py-24 sm:px-6" aria-label={eyebrow}>
+    <section id={id} className="story-section flex min-h-svh scroll-mt-20 items-center px-4 py-24 sm:px-6" aria-label={eyebrow}>
       <div className="reveal mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div className={reverse ? "lg:order-2" : ""}>
           <div className="flex items-center gap-3">
@@ -571,7 +571,7 @@ function Story({
           )}
         </div>
         <div className={reverse ? "lg:order-1" : ""}>
-          {verse ? <AyahBlock verse={verse} /> : <VerseUnavailable />}
+          {verse ? <AyahBlock verse={verse} showActions={false} /> : <VerseUnavailable />}
           {verse && (
             <LandingListen urls={listen} label={`Quran ${verse.key}`} reciter={RECITER.name} className="mt-4 max-w-sm" />
           )}
@@ -1020,9 +1020,9 @@ function NekiyanMock() {
 
 function FinalCall({ verse, listen }: { verse?: Verse; listen: string[] }) {
   return (
-    <section className="flex min-h-svh items-center px-4 py-24 sm:px-6" aria-labelledby="final-title">
+    <section className="story-section flex min-h-svh items-center px-4 py-24 sm:px-6" aria-labelledby="final-title">
       <div className="reveal mx-auto w-full max-w-3xl text-center">
-        {verse && <AyahBlock verse={verse} variant="glass" align="center" />}
+        {verse && <AyahBlock verse={verse} variant="glass" align="center" showActions={false} />}
         {verse && (
           <LandingListen
             urls={listen}
