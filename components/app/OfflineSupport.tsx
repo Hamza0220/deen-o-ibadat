@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { WifiSlashIcon, XIcon } from "@phosphor-icons/react";
+import { QURAN_PACK_EVENT } from "@/lib/quran/offline-client";
 
 const OFFLINE_READY_EVENT = "dio-offline-ready";
 let offlineEpoch = 0;
@@ -96,9 +97,9 @@ export function OfflineSupport() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 
-    // Check if v2 caches are already populated from an earlier session.
+    // Check if v3 caches are already populated from an earlier session.
     if ("caches" in window) {
-      void Promise.all([caches.has("dio-static-v2"), caches.has("dio-pages-v2")])
+      void Promise.all([caches.has("dio-static-v3"), caches.has("dio-pages-v3")])
         .then(([hasStatic, hasPages]) => {
           if (hasStatic && hasPages) markOfflineReady();
         })
@@ -106,8 +107,12 @@ export function OfflineSupport() {
     }
 
     const onSwMessage = (event: MessageEvent) => {
-      if (event.data && typeof event.data === "object" && event.data.type === "OFFLINE_READY") {
+      if (!event.data || typeof event.data !== "object") return;
+      if (event.data.type === "OFFLINE_READY") {
         markOfflineReady();
+      } else if (event.data.type === "QURAN_OFFLINE_READY") {
+        markOfflineReady();
+        window.dispatchEvent(new Event(QURAN_PACK_EVENT));
       }
     };
     navigator.serviceWorker.addEventListener("message", onSwMessage);

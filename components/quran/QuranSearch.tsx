@@ -6,6 +6,7 @@ import { ArrowRightIcon, BookOpenIcon, MagnifyingGlassIcon, SpinnerGapIcon } fro
 import { cn } from "@/lib/cn";
 import { adultKey, subscribeProfiles } from "@/lib/profiles";
 import { DEFAULT_MUSHAF, getMushafConfig } from "@/lib/quran/mushaf-config";
+import { loadOfflineQuranBundle, searchOfflineQuran } from "@/lib/quran/offline-client";
 import { AyahTafsirPanel, CopyShareAyahButtons } from "./AyahTools";
 import { LAST_READ_EVENT, LAST_READ_KEY } from "./ReaderControls";
 import { SingleAyahAudioButton } from "./SingleAyahAudioButton";
@@ -118,6 +119,13 @@ export function QuranSearch() {
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
+        if (!navigator.onLine) {
+          const bundle = await loadOfflineQuranBundle();
+          if (id !== request.current) return;
+          setResult(searchOfflineQuran(bundle, q));
+          setError(null);
+          return;
+        }
         const res = await fetch(`/api/quran/search?q=${encodeURIComponent(q)}`);
         const body = await res.json();
         if (id !== request.current) return; // a newer search started
@@ -125,7 +133,15 @@ export function QuranSearch() {
         setResult(body as Result);
         setError(null);
       } catch (e) {
-        if (id === request.current) setError(e instanceof Error ? e.message : "Search failed. Please try again.");
+        try {
+          const bundle = await loadOfflineQuranBundle();
+          if (id !== request.current) return;
+          setResult(searchOfflineQuran(bundle, q));
+          setError(null);
+          return;
+        } catch {
+          if (id === request.current) setError(e instanceof Error ? e.message : "Search failed. Please try again.");
+        }
       } finally {
         if (id === request.current) setLoading(false);
       }

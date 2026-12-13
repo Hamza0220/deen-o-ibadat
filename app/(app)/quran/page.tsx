@@ -4,6 +4,7 @@ import { ArrowRightIcon, BookOpenTextIcon } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
 import { BookmarksList } from "@/components/quran/Bookmarks";
 import { ContinueReading } from "@/components/quran/ContinueReading";
+import { OfflineQuranCard } from "@/components/quran/OfflineQuranCard";
 import { QuickQuranAccess } from "@/components/quran/QuickQuranAccess";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -22,6 +23,7 @@ export default function QuranPage() {
         subtitle="Choose the mushaf you are used to. Page and line layout match the printed copy."
       />
       <ContinueReading />
+      <OfflineQuranCard className="mb-6" />
       <BookmarksList className="mb-6" />
       <Suspense fallback={<div className="neu-raised mb-6 h-28 motion-safe:animate-pulse" />}>
         <QuickQuranSection />

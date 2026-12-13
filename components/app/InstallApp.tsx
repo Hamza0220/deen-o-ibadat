@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { CheckCircleIcon, DeviceMobileIcon, DownloadSimpleIcon, ExportIcon } from "@phosphor-icons/react";
 import { useOfflineReady } from "@/components/app/OfflineSupport";
+import { OfflineQuranCard } from "@/components/quran/OfflineQuranCard";
 import { READY_EVENT } from "@/lib/install";
 import { cn } from "@/lib/cn";
 
@@ -124,14 +125,16 @@ export function InstallApp({
             <>
               <CheckCircleIcon size={15} weight="fill" className="shrink-0 text-accent" aria-hidden />
               <span>
-                Offline ready: Home, Prayer, Qibla, Quran, Duas, Tasbeeh, Asaan Mode and visited Mushaf pages work
-                without internet (up to 7 days).
+                Offline ready: Home, Prayer, Qibla, Quran, Duas, Tasbeeh and Asaan Mode work without internet (up to 7
+                days).
               </span>
             </>
           ) : (
             <span>Core pages save automatically on this device for offline use once opened online.</span>
           )}
         </p>
+
+        <OfflineQuranCard compact className="mt-3" />
       </div>
     </div>
   );

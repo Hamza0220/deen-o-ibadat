@@ -1,32 +1,36 @@
-/* Deen o Ibadat — Offline Service Worker (v2)
- * Caches core app pages, all referenced Next.js JS/CSS/font bundles, visited
- * Mushaf pages, and Quran Foundation mushaf fonts so the installed app works
- * reliably without an internet connection (in the masjid, on flights, or in
- * low-signal areas).
+/* Deen o Ibadat — Offline Service Worker (v3)
+ * Caches core app pages, all referenced Next.js JS/CSS/font bundles, the full
+ * 5-part Offline Quran Reading Pack (114 Surahs, 30 Paras, all Mushaf page
+ * mappings, IndoPak Nastaleeq & Uthmani script, Urdu & English translations),
+ * and Quran Foundation mushaf fonts so the installed app and full Quran reader
+ * work without an internet connection.
  *
  * Hard rule (Quran Foundation Developer Terms): cached Quran content and fonts
  * strictly expire after at most 7 days.
  */
 
-const STATIC_CACHE = "dio-static-v2";
-const PAGES_CACHE = "dio-pages-v2";
-const FONTS_CACHE = "dio-qf-fonts-v2";
-const META_CACHE = "dio-meta-v2";
+const STATIC_CACHE = "dio-static-v3";
+const PAGES_CACHE = "dio-pages-v3";
+const FONTS_CACHE = "dio-qf-fonts-v3";
+const META_CACHE = "dio-meta-v3";
 const ALL_CACHES = [STATIC_CACHE, PAGES_CACHE, FONTS_CACHE, META_CACHE];
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days strict maximum
-const MAX_PAGE_ENTRIES = 180;
+const MAX_PAGE_ENTRIES = 260;
 
-// Essential shell routes cached during SW install so opening the installed PWA offline works immediately.
+// Essential shell routes cached during SW install (including the offline Quran readers).
 const INSTALL_ROUTES = [
   "/dashboard",
   "/prayer",
   "/qibla",
   "/quran",
+  "/quran/offline",
   "/duas",
   "/tasbeeh",
   "/settings",
   "/asaan",
+  "/asaan/quran",
+  "/asaan/quran/offline",
 ];
 
 // Additional offline-capable routes warmed right after activation in small batches.
@@ -35,6 +39,12 @@ const BACKGROUND_ROUTES = [
   "/tonight",
   "/tonight/1",
   "/quran/indopak-16",
+  "/quran/indopak-13",
+  "/quran/indopak-15",
+  "/quran/madani",
+  "/quran/madani-tajweed",
+  "/quran/madani-classic",
+  "/quran/uthmani",
   "/quran/indopak-16/1",
   "/search",
   "/tracker",
@@ -47,7 +57,14 @@ const BACKGROUND_ROUTES = [
   "/asaan/qibla",
   "/asaan/tasbeeh",
   "/asaan/duain",
-  "/asaan/quran",
+];
+
+const OFFLINE_QURAN_PACK_URLS = [
+  "/api/quran/offline-pack?part=meta",
+  "/api/quran/offline-pack?part=indopak",
+  "/api/quran/offline-pack?part=uthmani",
+  "/api/quran/offline-pack?part=ur",
+  "/api/quran/offline-pack?part=en",
 ];
 
 const CORE_STATIC_URLS = ["/manifest.webmanifest", "/icon/192", "/icon/512", "/apple-icon"];
@@ -56,6 +73,11 @@ const CORE_MUSHAF_FONTS = [
   "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2",
   "https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2",
 ];
+
+const PROTECTED_PATH_PREFIXES = new Set([
+  ...INSTALL_ROUTES,
+  ...OFFLINE_QURAN_PACK_URLS,
+]);
 
 const STATIC_PATH_RE = /\/_next\/static\/[A-Za-z0-9._~/%+?=&\[\]-]+/g;
 
@@ -86,13 +108,13 @@ const OFFLINE_HTML = `<!doctype html>
   <main>
     <p class="eyebrow">Deen o Ibadat · Offline</p>
     <h1>You are offline</h1>
-    <p>This specific page has not been saved on this device yet. Open any saved section below, or reconnect to load new pages.</p>
-    <p class="urdu" lang="ur">آپ آف لائن ہیں اور یہ صفحہ ابھی اس ڈیوائس پر محفوظ نہیں ہوا۔ نیچے محفوظ حصے کھولیں۔</p>
+    <p>This specific page requires an internet connection. You can still read the full Quran, check prayer times, find Qibla, read duas, or count tasbeeh offline below.</p>
+    <p class="urdu" lang="ur">آپ آف لائن ہیں۔ آپ نیچے مکمل قرآن، نماز کے اوقات، قبلہ، دعائیں اور تسبیح آف لائن استعمال کر سکتے ہیں۔</p>
     <nav>
-      <a href="/dashboard" class="primary">Home</a>
+      <a href="/quran/offline" class="primary">Read Quran Offline</a>
+      <a href="/dashboard">Home</a>
       <a href="/prayer">Prayer</a>
       <a href="/qibla">Qibla</a>
-      <a href="/quran">Quran</a>
       <a href="/duas">Duas</a>
       <a href="/tasbeeh">Tasbeeh</a>
       <a href="/asaan">Asaan Mode</a>
@@ -103,6 +125,16 @@ const OFFLINE_HTML = `<!doctype html>
 
 const inFlightStatic = new Map();
 let backgroundWarmPromise = null;
+let quranPackWarmPromise = null;
+
+function isProtectedEntry(reqUrl) {
+  try {
+    const parsed = new URL(reqUrl);
+    return PROTECTED_PATH_PREFIXES.has(`${parsed.pathname}${parsed.search}`) || PROTECTED_PATH_PREFIXES.has(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
 
 async function recordTimestamp(url) {
   const meta = await caches.open(META_CACHE);
@@ -133,7 +165,9 @@ async function putTimed(cacheName, request, response, cap) {
   if (cap) {
     const keys = await cache.keys();
     if (keys.length > cap) {
-      const extra = keys.slice(0, keys.length - cap);
+      const evictable = keys.filter((k) => !isProtectedEntry(k.url));
+      const excess = keys.length - cap;
+      const extra = evictable.slice(0, excess);
       await Promise.all(extra.map((k) => deleteWithMeta(cacheName, k)));
     }
   }
@@ -190,6 +224,12 @@ function isStaticAssetPath(pathname) {
   );
 }
 
+async function runBatched(items, batchSize, worker) {
+  for (let i = 0; i < items.length; i += batchSize) {
+    await Promise.allSettled(items.slice(i, i + batchSize).map(worker));
+  }
+}
+
 async function cacheStaticAsset(pathOrUrl) {
   let fullUrl;
   try {
@@ -212,7 +252,6 @@ async function cacheStaticAsset(pathOrUrl) {
       if (!res.ok) return;
       await cache.put(fullUrl, res.clone());
 
-      // When caching a CSS bundle, also cache all Next.js @font-face WOFF2 files (including lazy Arabic/Urdu fonts).
       const pathname = new URL(fullUrl).pathname;
       if (pathname.endsWith(".css")) {
         const css = await res.text();
@@ -240,12 +279,6 @@ async function cacheFontUrl(fontUrl) {
     if (res.ok) await putTimed(FONTS_CACHE, parsed.toString(), res, 160);
   } catch {
     // Ignore when offline.
-  }
-}
-
-async function runBatched(items, batchSize, worker) {
-  for (let i = 0; i < items.length; i += batchSize) {
-    await Promise.allSettled(items.slice(i, i + batchSize).map(worker));
   }
 }
 
@@ -285,15 +318,48 @@ async function warmHtmlRoute(routeOrUrl, forceRefresh = false) {
   }
 }
 
-async function notifyClientsOfflineReady() {
+async function notifyClients(type) {
   try {
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of clients) {
-      client.postMessage({ type: "OFFLINE_READY" });
+      client.postMessage({ type });
     }
   } catch {
     // Ignore.
   }
+}
+
+async function warmOfflineQuranPack() {
+  if (quranPackWarmPromise) return quranPackWarmPromise;
+  quranPackWarmPromise = (async () => {
+    try {
+      await warmHtmlRoute("/quran/offline", false);
+      await warmHtmlRoute("/asaan/quran/offline", false);
+      await runBatched(CORE_MUSHAF_FONTS, 2, cacheFontUrl);
+
+      let allOk = true;
+      await runBatched(OFFLINE_QURAN_PACK_URLS, 3, async (relUrl) => {
+        const fullUrl = new URL(relUrl, self.location.origin).toString();
+        const existing = await matchTimed(PAGES_CACHE, fullUrl);
+        if (existing) return;
+        const res = await fetch(fullUrl, { credentials: "same-origin" });
+        if (!res.ok) {
+          allOk = false;
+          return;
+        }
+        await putTimed(PAGES_CACHE, fullUrl, res, MAX_PAGE_ENTRIES);
+      });
+
+      if (allOk) {
+        await notifyClients("QURAN_OFFLINE_READY");
+      }
+    } catch {
+      // Ignore network errors while offline.
+    } finally {
+      quranPackWarmPromise = null;
+    }
+  })();
+  return quranPackWarmPromise;
 }
 
 function scheduleBackgroundWarm() {
@@ -302,15 +368,34 @@ function scheduleBackgroundWarm() {
     try {
       await runBatched(CORE_STATIC_URLS, 4, cacheStaticAsset);
       await runBatched(INSTALL_ROUTES, 4, (r) => warmHtmlRoute(r, false));
-      await notifyClientsOfflineReady();
+      await notifyClients("OFFLINE_READY");
+      await warmOfflineQuranPack();
       await runBatched(BACKGROUND_ROUTES, 4, (r) => warmHtmlRoute(r, false));
-      await runBatched(CORE_MUSHAF_FONTS, 2, cacheFontUrl);
-      await notifyClientsOfflineReady();
+      await notifyClients("OFFLINE_READY");
     } finally {
       backgroundWarmPromise = null;
     }
   })();
   return backgroundWarmPromise;
+}
+
+function offlineQuranRedirectFor(url) {
+  const path = url.pathname;
+  const fullTarget = `${url.pathname}${url.search}`;
+
+  if (path.startsWith("/asaan/quran/") && path !== "/asaan/quran/offline") {
+    return `${url.origin}/asaan/quran/offline?target=${encodeURIComponent(fullTarget)}`;
+  }
+
+  if (
+    (path.startsWith("/quran/") && path !== "/quran/offline") ||
+    path === "/api/quran/goto" ||
+    path.startsWith("/tonight/")
+  ) {
+    return `${url.origin}/quran/offline?target=${encodeURIComponent(fullTarget)}`;
+  }
+
+  return null;
 }
 
 self.addEventListener("install", (event) => {
@@ -352,6 +437,8 @@ self.addEventListener("message", (event) => {
         await scheduleBackgroundWarm();
       })(),
     );
+  } else if (data.type === "DOWNLOAD_QURAN_PACK") {
+    event.waitUntil(warmOfflineQuranPack());
   }
 });
 
@@ -366,15 +453,13 @@ self.addEventListener("fetch", (event) => {
     if (url.origin === "https://verses.quran.foundation") {
       event.respondWith(
         (async () => {
-          const hit = await matchTimed(FONTS_CACHE, request);
+          const hit = (await matchTimed(FONTS_CACHE, request)) || (await matchTimed(FONTS_CACHE, url.toString()));
           if (hit) return hit;
           try {
             const res = await fetch(request);
-            if (res.ok) await putTimed(FONTS_CACHE, request, res.clone(), 160);
+            if (res.ok) await putTimed(FONTS_CACHE, url.toString(), res.clone(), 160);
             return res;
           } catch {
-            const byUrl = await matchTimed(FONTS_CACHE, url.toString());
-            if (byUrl) return byUrl;
             return new Response(null, { status: 503 });
           }
         })(),
@@ -413,7 +498,29 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Read-only Quran JSON APIs (excluding /api/quran/goto redirect links): Network-First, 7-day cached fallback.
+  // Offline Quran Pack JSON parts: Cache-First (7-day timed) for instant offline & online speed!
+  if (url.pathname === "/api/quran/offline-pack") {
+    const fullKey = `${url.origin}${url.pathname}${url.search}`;
+    event.respondWith(
+      (async () => {
+        const hit = (await matchTimed(PAGES_CACHE, fullKey)) || (await matchTimed(PAGES_CACHE, request));
+        if (hit) return hit;
+        try {
+          const res = await fetch(request);
+          if (res.ok) await putTimed(PAGES_CACHE, fullKey, res.clone(), MAX_PAGE_ENTRIES);
+          return res;
+        } catch {
+          return new Response(
+            JSON.stringify({ error: { code: "offline", message: "Offline Quran pack is not downloaded yet." } }),
+            { status: 503, headers: { "Content-Type": "application/json" } },
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  // Other read-only Quran JSON APIs (excluding /api/quran/goto redirect links): Network-First, 7-day cached fallback.
   if (url.pathname.startsWith("/api/quran/") && url.pathname !== "/api/quran/goto") {
     event.respondWith(
       (async () => {
@@ -436,10 +543,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Next.js App Router client RSC requests:
-  // When offline, never let fetch() reject with a raw network TypeError (which causes Next.js 16.5 to block
-  // in waitForConnection()). Return 503 for prefetches (silently ignored) and cached HTML for navigations
-  // (which causes Next.js 16.5 fetchServerResponse to fall back cleanly to MPA document navigation).
+  // Next.js App Router client RSC requests.
   if (request.headers.get("RSC") === "1") {
     const isPrefetch =
       request.headers.has("Next-Router-Prefetch") || request.headers.has("Next-Router-Segment-Prefetch");
@@ -456,7 +560,8 @@ self.addEventListener("fetch", (event) => {
           const cleanKey = `${cleanUrl.origin}${cleanUrl.pathname}${cleanUrl.search}`;
           const hit =
             (await matchTimed(PAGES_CACHE, cleanKey)) ||
-            (await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`));
+            (await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`)) ||
+            (await matchTimed(PAGES_CACHE, `${cleanUrl.origin}/quran/offline`));
           if (hit) return hit;
           return new Response(OFFLINE_HTML, {
             status: 200,
@@ -468,7 +573,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML document navigations: Network-First, 7-day cached fallback + automatic chunk harvesting.
+  // HTML document navigations: Network-First -> exact cached page -> Offline Quran Reader redirect -> OFFLINE_HTML.
   if (request.mode === "navigate") {
     const cleanUrl = new URL(url.toString());
     cleanUrl.searchParams.delete("_rsc");
@@ -492,10 +597,24 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         } catch {
-          const hit =
-            (await matchTimed(PAGES_CACHE, pageKey)) ||
-            (await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`));
-          if (hit) return hit;
+          const exactHit = await matchTimed(PAGES_CACHE, pageKey);
+          if (exactHit) return exactHit;
+
+          // Ignore query string when serving the offline reader shells themselves (/quran/offline?target=...).
+          if (cleanUrl.pathname === "/quran/offline" || cleanUrl.pathname === "/asaan/quran/offline") {
+            const shellHit = await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`);
+            if (shellHit) return shellHit;
+          }
+
+          // Any uncached Mushaf page, Surah/Para list, goto jump, Asaan Surah, or Tonight Juz opens in the Offline Quran Reader!
+          const redirectTarget = offlineQuranRedirectFor(cleanUrl);
+          if (redirectTarget) {
+            return Response.redirect(redirectTarget, 302);
+          }
+
+          const byPathHit = await matchTimed(PAGES_CACHE, `${cleanUrl.origin}${cleanUrl.pathname}`);
+          if (byPathHit) return byPathHit;
+
           return new Response(OFFLINE_HTML, {
             status: 200,
             headers: { "Content-Type": "text/html; charset=utf-8" },
