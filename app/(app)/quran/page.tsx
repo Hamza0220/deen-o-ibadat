@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRightIcon, BookOpenTextIcon } from "@phosphor-icons/react/ssr";
 import { PageTransition } from "@/components/app/PageTransition";
 import { BookmarksList } from "@/components/quran/Bookmarks";
 import { ContinueReading } from "@/components/quran/ContinueReading";
+import { QuickQuranAccess } from "@/components/quran/QuickQuranAccess";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MUSHAFS } from "@/lib/quran/mushaf-config";
+import { getChapters } from "@/lib/quran/structure";
 
 export const metadata = { title: "Quran", other: { google: "notranslate" } };
 
@@ -20,6 +23,9 @@ export default function QuranPage() {
       />
       <ContinueReading />
       <BookmarksList className="mb-6" />
+      <Suspense fallback={<div className="neu-raised mb-6 h-28 motion-safe:animate-pulse" />}>
+        <QuickQuranSection />
+      </Suspense>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {MUSHAFS.map((m) => (
           <li key={m.key}>
@@ -47,4 +53,10 @@ export default function QuranPage() {
       </p>
     </PageTransition>
   );
+}
+
+async function QuickQuranSection() {
+  const chapters = await getChapters().catch(() => []);
+  const options = chapters.map((c) => ({ id: c.id, nameSimple: c.nameSimple, versesCount: c.versesCount }));
+  return <QuickQuranAccess chapters={options} className="mb-6" />;
 }

@@ -1,7 +1,9 @@
+import { adultKey, subscribeProfiles } from "./profiles";
+
 /**
  * Asaan mode: a calm, simple version of the app for elders and anyone who finds small text hard. Large text,
- * high contrast, five big buttons, no animation. Its own pages live under /asaan, outside the app frame.
- * Settings for it are kept only on this device.
+ * high contrast, six big buttons, no animation. Its own pages live under /asaan, outside the app frame.
+ * Settings for it are kept only on this device (tasbeeh count is kept separate per adult profile).
  */
 
 /** Surahs offered in Asaan mode: ones many people read often. Numbers only; names and text come from the API. */
@@ -32,11 +34,13 @@ function write(key: string, value: string | null) {
 
 export function subscribeAsaan(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === ASAAN_START_KEY || event.key === ASAAN_TASBEEH_KEY) onChange();
+    if (!event.key || event.key === ASAAN_START_KEY || event.key.startsWith(ASAAN_TASBEEH_KEY)) onChange();
   };
+  const offProfiles = subscribeProfiles(onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    offProfiles();
     window.removeEventListener(CHANGE_EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };
@@ -46,12 +50,13 @@ export function subscribeAsaan(onChange: () => void): () => void {
 export const readAsaanStart = (): boolean => read(ASAAN_START_KEY) === "on";
 export const setAsaanStart = (on: boolean) => write(ASAAN_START_KEY, on ? "on" : null);
 
-/** The Asaan tasbeeh count (one simple counter). */
+/** The Asaan tasbeeh count for the active adult profile (one simple counter). */
 export function readAsaanCount(): number {
-  const n = Number(read(ASAAN_TASBEEH_KEY));
+  const n = Number(read(adultKey(ASAAN_TASBEEH_KEY)));
   return Number.isInteger(n) && n > 0 ? n : 0;
 }
-export const setAsaanCount = (n: number) => write(ASAAN_TASBEEH_KEY, n > 0 ? String(Math.floor(n)) : null);
+export const setAsaanCount = (n: number) =>
+  write(adultKey(ASAAN_TASBEEH_KEY), n > 0 ? String(Math.floor(n)) : null);
 
 /**
  * Set for one visit when the reader taps "Full app", so the start switch does not send them straight back to

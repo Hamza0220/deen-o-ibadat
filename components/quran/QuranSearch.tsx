@@ -2,25 +2,97 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowRightIcon, MagnifyingGlassIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import { DEFAULT_MUSHAF } from "@/lib/quran/mushaf-config";
-import { LAST_READ_KEY } from "./ReaderControls";
+import { ArrowRightIcon, BookOpenIcon, MagnifyingGlassIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { cn } from "@/lib/cn";
+import { adultKey, subscribeProfiles } from "@/lib/profiles";
+import { DEFAULT_MUSHAF, getMushafConfig } from "@/lib/quran/mushaf-config";
+import { AyahTafsirPanel, CopyShareAyahButtons } from "./AyahTools";
+import { LAST_READ_EVENT, LAST_READ_KEY } from "./ReaderControls";
+import { SingleAyahAudioButton } from "./SingleAyahAudioButton";
 
 type Hit = { key: string; ar: string; ur: string; en: string };
 type Result = { query: string; total: number; hits: Hit[] };
 
 const EXAMPLES = ["صبر", "رحمت", "patience", "forgive", "2:255"];
 
-const noop = () => () => {};
-
-/** The layout the reader last used, so results open in the mushaf they know. */
+/** The layout the active profile last used, so results open in the mushaf they know. */
 function readerLayout(): string {
   try {
-    const last = JSON.parse(localStorage.getItem(LAST_READ_KEY) ?? "null") as { layout?: string } | null;
-    return last?.layout ?? DEFAULT_MUSHAF;
+    const last = JSON.parse(localStorage.getItem(adultKey(LAST_READ_KEY)) ?? "null") as { layout?: string } | null;
+    return (last?.layout && getMushafConfig(last.layout)?.key) || DEFAULT_MUSHAF;
   } catch {
     return DEFAULT_MUSHAF;
   }
+}
+
+function subscribeLayout(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (!event.key || event.key.startsWith(LAST_READ_KEY)) onChange();
+  };
+  const offProfiles = subscribeProfiles(onChange);
+  window.addEventListener(LAST_READ_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    offProfiles();
+    window.removeEventListener(LAST_READ_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function SearchHitItem({ hit, layout }: { hit: Hit; layout: string }) {
+  const [tafsirOpen, setTafsirOpen] = useState(false);
+  const mushafHref = `/api/quran/goto?key=${encodeURIComponent(hit.key)}&layout=${encodeURIComponent(layout)}`;
+
+  return (
+    <li className="neu-raised p-5 sm:p-6">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Ayah {hit.key}</p>
+      <p lang="ar" dir="rtl" translate="no" className="quran-text mt-3 text-[1.55rem] leading-[2.2] text-text">
+        {hit.ar}
+      </p>
+      <p data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text mt-3 text-lg">
+        {hit.ur}
+      </p>
+      <p data-tr-lang="en" className="mt-3 leading-7 text-pretty">
+        {hit.en}
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <SingleAyahAudioButton ayahKey={hit.key} />
+          <button
+            type="button"
+            onClick={() => setTafsirOpen((v) => !v)}
+            aria-expanded={tafsirOpen}
+            className={cn(
+              "neu-raised-sm neu-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold",
+              tafsirOpen ? "text-accent" : "text-muted hover:text-text",
+            )}
+          >
+            <BookOpenIcon size={15} weight={tafsirOpen ? "fill" : "regular"} aria-hidden />
+            <span>Tafsir</span>
+          </button>
+          <CopyShareAyahButtons
+            ayahKey={hit.key}
+            surahName="Quran"
+            arabic={hit.ar}
+            en={hit.en}
+            ur={hit.ur}
+            sharePath={mushafHref}
+          />
+        </div>
+
+        <Link
+          href={mushafHref}
+          prefetch={false}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          Open in the mushaf <ArrowRightIcon size={14} aria-hidden />
+        </Link>
+      </div>
+
+      {tafsirOpen && <AyahTafsirPanel ayahKey={hit.key} />}
+    </li>
+  );
 }
 
 /**
@@ -33,7 +105,7 @@ export function QuranSearch() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const layout = useSyncExternalStore(noop, readerLayout, () => DEFAULT_MUSHAF);
+  const layout = useSyncExternalStore(subscribeLayout, readerLayout, () => DEFAULT_MUSHAF);
   const request = useRef(0);
   // Results are only shown for a query of 2+ characters.
   const active = query.trim().length >= 2;
@@ -114,25 +186,7 @@ export function QuranSearch() {
       {active && result && result.hits.length > 0 && (
         <ol className="grid gap-4">
           {result.hits.map((hit) => (
-            <li key={hit.key} className="neu-raised p-5 sm:p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Ayah {hit.key}</p>
-              <p lang="ar" dir="rtl" translate="no" className="quran-text mt-3 text-[1.55rem] leading-[2.2] text-text">
-                {hit.ar}
-              </p>
-              <p data-tr-lang="ur" lang="ur" dir="rtl" className="urdu-text mt-3 text-lg">
-                {hit.ur}
-              </p>
-              <p data-tr-lang="en" className="mt-3 leading-7 text-pretty">
-                {hit.en}
-              </p>
-              <Link
-                href={`/api/quran/goto?key=${hit.key}&layout=${layout}`}
-                prefetch={false}
-                className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline"
-              >
-                Open in the mushaf <ArrowRightIcon size={14} aria-hidden />
-              </Link>
-            </li>
+            <SearchHitItem key={hit.key} hit={hit} layout={layout} />
           ))}
         </ol>
       )}

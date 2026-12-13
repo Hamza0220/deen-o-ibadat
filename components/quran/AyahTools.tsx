@@ -143,14 +143,19 @@ export function CopyShareAyahButtons({
     const translation = lang === "en" ? en || ur : ur || en;
     const usedLang: "en" | "ur" = lang === "en" ? (en ? "en" : "ur") : ur ? "ur" : "en";
     const url = `${window.location.origin}${sharePath}`;
+    const hasSurah = Boolean(surahName && surahName !== "Quran");
+    const titleLabel = hasSurah ? `${surahName} (${ayahKey})` : `Quran ${ayahKey}`;
+    const citation = hasSurah
+      ? `— Quran, ${surahName} (${ayahKey}) · Translation: ${TRANSLATION_NAMES[usedLang]}`
+      : `— Quran ${ayahKey} · Translation: ${TRANSLATION_NAMES[usedLang]}`;
     const parts = [
       arabic?.trim() || "",
       translation?.trim() || "",
-      `— Quran, ${surahName} (${ayahKey}) · Translation: ${TRANSLATION_NAMES[usedLang]}`,
+      citation,
       url,
     ].filter(Boolean);
     return {
-      title: `${surahName} (${ayahKey}) · Deen o Ibadat`,
+      title: `${titleLabel} · Deen o Ibadat`,
       text: parts.join("\n\n"),
       url,
     };

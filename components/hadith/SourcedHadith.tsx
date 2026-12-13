@@ -1,5 +1,6 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import type { GradedHadith } from "@/lib/hadith";
+import { HadithShareButtons } from "./HadithShareButtons";
 
 /**
  * One hadith exactly as the source gives it: Arabic, then the Urdu (default)
@@ -32,15 +33,26 @@ export function SourcedHadith({ hadith }: { hadith: GradedHadith }) {
           <p className="font-semibold text-accent">
             {hadith.collection} {hadith.number}
           </p>
-          <a
-            href={hadith.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"
-          >
-            Read on sunnah.com <ArrowSquareOutIcon size={14} aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <HadithShareButtons
+              collection={hadith.collection}
+              number={hadith.number}
+              arabic={hadith.arabic}
+              urdu={hadith.urdu}
+              english={hadith.english}
+              url={hadith.url}
+              grades={hadith.grades}
+            />
+            <a
+              href={hadith.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              Read on sunnah.com <ArrowSquareOutIcon size={14} aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </div>
         </footer>
       </div>
     </article>

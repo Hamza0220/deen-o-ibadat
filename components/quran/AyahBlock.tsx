@@ -1,6 +1,7 @@
 import type { Verse } from "@/lib/quran/verses";
 import { sourceLabel } from "@/lib/quran/verses";
 import { cn } from "@/lib/cn";
+import { AyahBlockActions } from "./AyahBlockActions";
 
 /**
  * Shows one ayah exactly as the source returns it, with its Urdu or English
@@ -12,11 +13,13 @@ export function AyahBlock({
   verse,
   variant = "paper",
   align = "start",
+  showActions = true,
   className,
 }: {
   verse: Verse;
   variant?: "paper" | "glass" | "plain";
   align?: "start" | "center";
+  showActions?: boolean;
   className?: string;
 }) {
   const surface =
@@ -49,6 +52,15 @@ export function AyahBlock({
           <span data-tr-lang={verse.urdu ? "en" : undefined}>{sourceLabel(verse)}</span>
           {verse.urdu && <span data-tr-lang="ur">{sourceLabel(verse, "ur")}</span>}
         </figcaption>
+        {showActions && variant !== "plain" && (
+          <AyahBlockActions
+            ayahKey={verse.key}
+            arabic={verse.textUthmani}
+            en={verse.translation}
+            ur={verse.urdu}
+            align={align}
+          />
+        )}
       </div>
     </figure>
   );

@@ -2,6 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
+import { LAST_READ_KEY } from "@/components/quran/ReaderControls";
+import { DEFAULT_MUSHAF, getMushafConfig } from "@/lib/quran/mushaf-config";
 import { adultKey, subscribeProfiles } from "@/lib/profiles";
 import { cn } from "@/lib/cn";
 
@@ -12,12 +14,37 @@ import { cn } from "@/lib/cn";
  */
 
 const KHATAM_KEY = "dio:v1:khatam";
+const GOAL_KEY = "dio:v1:khatam-goal";
 const ROZA_KEY = "dio:v1:roza";
 const EVENT = "dio-tracker-change";
 
 type Khatam = { juz: number[]; completed: number };
+type KhatamGoal = { targets: 1 | 2 | 3; days: 30 | 27 | 20 };
 type DayMark = "fasted" | "missed";
 type Roza = Record<string, Record<string, DayMark>>; // hijri year → day → mark
+
+function parseGoal(raw: string): KhatamGoal {
+  try {
+    const v = JSON.parse(raw) as Partial<KhatamGoal>;
+    const targets = v.targets === 2 || v.targets === 3 ? v.targets : 1;
+    const days = v.days === 27 || v.days === 20 ? v.days : 30;
+    return { targets, days };
+  } catch {
+    return { targets: 1, days: 30 };
+  }
+}
+
+function readMushafPages(): { name: string; pages: number } {
+  try {
+    const raw = window.localStorage.getItem(adultKey(LAST_READ_KEY));
+    const layout = raw ? (JSON.parse(raw) as { layout?: string })?.layout : undefined;
+    const cfg = getMushafConfig(layout ?? DEFAULT_MUSHAF) ?? getMushafConfig(DEFAULT_MUSHAF)!;
+    return { name: cfg.name, pages: cfg.pages };
+  } catch {
+    const cfg = getMushafConfig(DEFAULT_MUSHAF)!;
+    return { name: cfg.name, pages: cfg.pages };
+  }
+}
 
 function readKey(key: string): string {
   try {
@@ -39,7 +66,7 @@ function writeKey(key: string, value: unknown): boolean {
 
 function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) =>
-    (e.key?.startsWith(KHATAM_KEY) || e.key?.startsWith(ROZA_KEY)) && onChange();
+    (e.key?.startsWith(KHATAM_KEY) || e.key?.startsWith(GOAL_KEY) || e.key?.startsWith(ROZA_KEY)) && onChange();
   const offProfiles = subscribeProfiles(onChange);
   window.addEventListener(EVENT, onChange);
   window.addEventListener("storage", onStorage);
@@ -95,16 +122,23 @@ const noop = () => () => {};
 
 export function RamadanTracker() {
   const khatamRaw = useSyncExternalStore(subscribe, () => readKey(KHATAM_KEY), () => null);
+  const goalRaw = useSyncExternalStore(subscribe, () => readKey(GOAL_KEY), () => null);
   const rozaRaw = useSyncExternalStore(subscribe, () => readKey(ROZA_KEY), () => null);
   const year = useSyncExternalStore(noop, ramadanYear, () => null);
   const [confirmNew, setConfirmNew] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
-  if (khatamRaw === null || rozaRaw === null || year === null) {
+  if (khatamRaw === null || goalRaw === null || rozaRaw === null || year === null) {
     return <div className="neu-inset h-96 motion-safe:animate-pulse" aria-hidden />;
   }
 
   const khatam = parseKhatam(khatamRaw);
+  const goal = parseGoal(goalRaw);
+  const mushafInfo = readMushafPages();
+  const pagesPerDay = Math.ceil((mushafInfo.pages * goal.targets) / goal.days);
+  const pagesPerPrayer = Math.ceil(pagesPerDay / 5);
+  const totalJuzDone = khatam.completed * 30 + khatam.juz.length;
+  const remainingJuz = Math.max(0, goal.targets * 30 - totalJuzDone);
   const roza = parseRoza(rozaRaw);
   const days = roza[String(year)] ?? {};
   const read = new Set(khatam.juz);
@@ -168,6 +202,63 @@ export function RamadanTracker() {
           aria-label="Juz read"
         >
           <div className="metal-gold h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%` }} />
+        </div>
+
+        {/* Smart Daily Khatam Pace Planner */}
+        <div className="neu-inset mt-5 rounded-2xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+              <span data-tr-lang="en">Daily pace planner</span>
+              <span data-tr-lang="ur" lang="ur" className="urdu-text text-sm normal-case tracking-normal">
+                روزانہ ختم کا منصوبہ
+              </span>
+            </p>
+            <span className="text-xs text-muted">{remainingJuz} juz left for goal</span>
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <div role="radiogroup" aria-label="Target khatams" className="flex gap-1">
+              {([1, 2, 3] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={goal.targets === t}
+                  onClick={() => save(GOAL_KEY, { ...goal, targets: t })}
+                  className={cn(
+                    "min-h-9 cursor-pointer rounded-full px-3 text-xs font-semibold",
+                    goal.targets === t ? "metal-gold" : "neu-raised-sm text-muted hover:text-text",
+                  )}
+                >
+                  {t} {t === 1 ? "Khatam" : "Khatams"}
+                </button>
+              ))}
+            </div>
+
+            <div role="radiogroup" aria-label="Target days" className="flex gap-1">
+              {([30, 27, 20] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="radio"
+                  aria-checked={goal.days === d}
+                  onClick={() => save(GOAL_KEY, { ...goal, days: d })}
+                  className={cn(
+                    "min-h-9 cursor-pointer rounded-full px-3 text-xs font-semibold",
+                    goal.days === d ? "neu-raised-sm text-accent" : "text-muted hover:text-text",
+                  )}
+                >
+                  in {d}d
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="mt-3 text-sm leading-6">
+            Read about <span className="font-semibold text-accent">{pagesPerPrayer} pages</span> after each of the 5
+            daily prayers (<span className="font-semibold">{pagesPerDay} pages/day</span> in {mushafInfo.name},{" "}
+            {mushafInfo.pages} pages).
+          </p>
         </div>
 
         <ol className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-6">

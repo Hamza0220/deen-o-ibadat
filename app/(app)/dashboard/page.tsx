@@ -6,10 +6,9 @@ import {
   BookOpenTextIcon,
   ChatsCircleIcon,
   ForkKnifeIcon,
-  HeadphonesIcon,
-  MoonStarsIcon,
   ScrollIcon,
 } from "@phosphor-icons/react/ssr";
+import { DashboardTonight } from "@/components/app/DashboardTonight";
 import { InstallApp } from "@/components/app/InstallApp";
 import { AsaanAutoOpen } from "@/components/asaan/AsaanStartSwitch";
 import { QuickActions } from "@/components/app/QuickActions";
@@ -51,9 +50,11 @@ export default async function DashboardPage() {
     getAyahOfTheDay().catch(() => null),
   ]);
 
-  // Ramadan has not started yet, so the app runs in preview mode on night 1.
-  const night = 1;
-  const juz = juzs.find((j) => j.number === night);
+  const juzSummaries = juzs.map((j) => ({
+    number: j.number,
+    range: describeJuz(j, chapters),
+    versesCount: j.versesCount,
+  }));
 
   return (
     <PageTransition>
@@ -94,67 +95,7 @@ export default async function DashboardPage() {
       <NoorWorldCard variant="feature" className="mb-6" />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Tonight: the main card (skeuomorphic paper) */}
-        <section aria-labelledby="tonight-title" className="neu-raised grain bg-raised p-6 sm:p-8 lg:col-span-2">
-          <div className="relative z-[2] flex h-full flex-col">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Tonight · preview</p>
-                <h2 id="tonight-title" className="font-display-tight mt-2 text-4xl font-semibold sm:text-5xl">
-                  Night {night} · Juz {night}
-                </h2>
-                {juz && (
-                  <p className="mt-2 text-sm text-muted">
-                    {describeJuz(juz, chapters)} · {juz.versesCount} ayat
-                  </p>
-                )}
-              </div>
-              <IconBadge size="lg">
-                <MoonStarsIcon size={28} weight="duotone" />
-              </IconBadge>
-            </div>
-
-            <div className="neu-inset mt-6 flex items-center gap-4 p-3.5">
-              <span className="metal-gold grid h-12 w-12 shrink-0 place-items-center rounded-full">
-                <HeadphonesIcon size={20} weight="regular" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">Tonight&apos;s brief</p>
-                <p className="text-xs text-muted">Read or listen in about three minutes, before Taraweeh.</p>
-              </div>
-            </div>
-
-            <div className="mt-auto flex flex-col gap-3 pt-7 sm:flex-row">
-              <Button href="/tonight" variant="gold" className="rounded-full">
-                Open tonight&apos;s brief
-                <ArrowRightIcon size={16} weight="bold" aria-hidden />
-              </Button>
-              <Button href="/quran" variant="neu" className="rounded-full">
-                Read the Quran
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        {/* 30 nights (progress tracking arrives with the Tonight page) */}
-        <section aria-labelledby="nights-title" className="neu-raised p-6">
-          <h2 id="nights-title" className="text-lg font-semibold">Your 30 nights</h2>
-          <p className="mt-1 text-sm text-muted">No pressure. Catch up whenever you return.</p>
-          <ol className="mt-5 grid grid-cols-6 gap-2.5" aria-label="Nights of Ramadan">
-            {Array.from({ length: 30 }, (_, i) => (
-              <li key={i}>
-                <span
-                  className={`grid aspect-square place-items-center rounded-full text-[0.65rem] font-semibold ${
-                    i + 1 === night ? "metal-gold" : "neu-inset text-muted"
-                  }`}
-                  aria-label={i + 1 === night ? `Night ${i + 1}, tonight` : `Night ${i + 1}`}
-                >
-                  {i + 1}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <DashboardTonight juzs={juzSummaries} />
 
         {/* Ayah of the day */}
         {ayah && (

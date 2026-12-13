@@ -3,11 +3,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import { BookOpenTextIcon, ClockIcon, HandsPrayingIcon, HandTapIcon, MoonStarsIcon } from "@phosphor-icons/react";
+import {
+  BookOpenTextIcon,
+  ClockIcon,
+  CompassIcon,
+  HandsPrayingIcon,
+  HandTapIcon,
+  MoonStarsIcon,
+} from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useNow, usePrayerSettings } from "@/components/prayer/hooks";
 import { readAsaanCount, subscribeAsaan } from "@/lib/asaan";
-import { PRAYERS, formatCountdown, formatTime, prayerDay, type PrayerKey } from "@/lib/prayer";
+import { PRAYERS, formatCountdown, formatTime, prayerDay, qiblaBearing, type PrayerKey } from "@/lib/prayer";
 import { AsaanCard, AsaanLoading, FOCUS } from "./ui";
 
 /**
@@ -110,6 +117,11 @@ export function AsaanHome() {
           {day && settings
             ? `${day.fast.kind === "iftar" ? "Iftar" : "Sehri ends"} at ${formatTime(day.fast.at, settings.place)}`
             : "Today's times"}
+        </Tile>
+        <Tile href="/asaan/qibla" icon={CompassIcon} color="#165b4c" en="Qibla direction" ur="قبلہ کا رخ">
+          {settings
+            ? `${Math.round(qiblaBearing(settings.place))}° from North · ${settings.place.name}`
+            : "Find the direction of Makkah"}
         </Tile>
         <Tile href="/asaan/quran" icon={BookOpenTextIcon} color="#8a5a12" en="Listen to the Quran" ur="قرآن سنیں">
           Large text, one ayah at a time

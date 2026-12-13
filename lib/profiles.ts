@@ -113,9 +113,12 @@ export const ADULT_DATA_KEYS = [
   "dio:v1:bookmarks",
   "dio:v1:last-read",
   "dio:v1:khatam",
+  "dio:v1:khatam-goal",
+  "dio:v1:masjid-pace",
   "dio:v1:roza",
   "dio:v1:qaza",
   "dio:v1:tasbeeh",
+  "dio:v1:asaan-tasbeeh",
   "dio:v1:hadith-days",
   "dio:v1:words",
 ] as const;

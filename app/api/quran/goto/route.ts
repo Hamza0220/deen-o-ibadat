@@ -20,5 +20,5 @@ export async function GET(request: Request) {
 
   const page = await getVersePage(config.key, `${surah}:${ayah}`).catch(() => null);
   if (!page) return apiError(502, "upstream_error", "That page could not be found right now. Please try again.");
-  redirect(`/quran/${config.key}/${page}`);
+  redirect(`/quran/${config.key}/${page}#ayah-${surah}-${ayah}`);
 }

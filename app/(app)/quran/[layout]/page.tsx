@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageTransition } from "@/components/app/PageTransition";
+import { QuickQuranAccess } from "@/components/quran/QuickQuranAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getJuzStartPages, getMushafIndex } from "@/lib/quran/mushaf";
 import { getMushafConfig, type MushafConfig } from "@/lib/quran/mushaf-config";
@@ -118,8 +119,10 @@ async function ParaList({ config }: { config: MushafConfig }) {
 
 async function ChapterList({ config }: { config: MushafConfig }) {
   const [chapters, index] = await Promise.all([getChapters(), getMushafIndex(config.key)]);
+  const options = chapters.map((c) => ({ id: c.id, nameSimple: c.nameSimple, versesCount: c.versesCount }));
   return (
     <>
+      <QuickQuranAccess chapters={options} forcedLayout={config.key} className="mb-6" />
       <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {chapters.map((c) => {
           const page = index.chapterStart[c.id] ?? 1;

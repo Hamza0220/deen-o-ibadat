@@ -12,6 +12,7 @@ import {
 import { PageTransition } from "@/components/app/PageTransition";
 import { ClassicalTafsir, ClassicalTafsirSkeleton } from "@/components/tonight/ClassicalTafsir";
 import { FamilyCards } from "@/components/tonight/FamilyCards";
+import { MasjidPaceCard } from "@/components/tonight/MasjidPaceCard";
 import { NightSetup } from "@/components/tonight/NightSetup";
 import { RecitationPlayer } from "@/components/tonight/RecitationPlayer";
 import { SourceText, TonightAyah } from "@/components/tonight/TonightAyah";
@@ -106,6 +107,7 @@ async function Tonight({ params }: { params: Promise<{ night: string }> }) {
         Read or listen before Taraweeh. Once the prayer starts, put your phone away and listen to the imam.
       </Notice>
 
+      <MasjidPaceCard currentJuz={night} />
       <CatchUpCard night={night} />
 
       <div className="grid gap-6 lg:grid-cols-3">

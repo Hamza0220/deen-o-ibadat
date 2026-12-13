@@ -2,18 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { nightOn, readTaraweehStart } from "@/lib/ramadan";
+import { masjidPortionForNight, nightOn, readMasjidPace, readTaraweehStart } from "@/lib/ramadan";
 
 /**
- * /tonight opens the right night: from the Taraweeh start date saved on this
- * device, or night 1 as a preview before Ramadan.
+ * /tonight opens the right juz: from the Taraweeh start date and Masjid Pace
+ * saved on this device, or juz 1 as a preview before Ramadan.
  */
 export function TonightRedirect() {
   const router = useRouter();
   useEffect(() => {
     const start = readTaraweehStart();
     const night = (start && nightOn(start)) || 1;
-    router.replace(`/tonight/${night}`);
+    const portion = masjidPortionForNight(night, readMasjidPace());
+    router.replace(`/tonight/${portion.primaryJuz}`);
   }, [router]);
 
   return (

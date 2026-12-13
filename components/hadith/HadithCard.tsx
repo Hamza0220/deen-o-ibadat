@@ -1,6 +1,7 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import type { DailyHadith } from "@/lib/hadith";
 import { cn } from "@/lib/cn";
+import { HadithShareButtons } from "./HadithShareButtons";
 
 /**
  * The hadith of the day: Arabic exactly as the source gives it, with the
@@ -43,15 +44,26 @@ export function HadithCard({ hadith, compact = false }: { hadith: DailyHadith; c
             <span className="font-semibold text-accent">Sahih al-Bukhari {hadith.number}</span>
             <span className="text-muted"> · Book of {hadith.book}</span>
           </p>
-          <a
-            href={hadith.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"
-          >
-            Read on sunnah.com <ArrowSquareOutIcon size={14} aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <HadithShareButtons
+              collection="Sahih al-Bukhari"
+              number={hadith.number}
+              book={hadith.book}
+              arabic={hadith.arabic}
+              urdu={hadith.urdu}
+              english={hadith.english}
+              url={hadith.url}
+            />
+            <a
+              href={hadith.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              Read on sunnah.com <ArrowSquareOutIcon size={14} aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </div>
         </footer>
         {!compact && (
           <p className="mt-2 text-xs leading-5 text-muted">
