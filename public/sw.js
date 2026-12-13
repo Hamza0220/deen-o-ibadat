@@ -682,6 +682,11 @@ self.addEventListener("fetch", (event) => {
             if (shellHit) return shellHit;
           }
 
+          // Pages that only redirect on the server (this one goes to Noor World's Qaida) are followed here too.
+          if (cleanUrl.pathname === "/qaida") {
+            return Response.redirect(`${cleanUrl.origin}/kids/qaida`, 302);
+          }
+
           // Any uncached Mushaf page, Surah/Para list, goto jump, Asaan Surah, or Tonight Juz opens in the Offline Quran Reader!
           const redirectTarget = offlineQuranRedirectFor(cleanUrl);
           if (redirectTarget) {
