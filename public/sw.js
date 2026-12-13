@@ -225,6 +225,18 @@ async function matchTimed(cacheName, request) {
   return null;
 }
 
+/** Removes saved pages that still carry the redirect flag (saved by an earlier version); they would not open. */
+async function purgeRedirected(cacheName) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  await Promise.all(
+    keys.map(async (req) => {
+      const res = await cache.match(req);
+      if (res && res.redirected) await deleteWithMeta(cacheName, req);
+    }),
+  );
+}
+
 async function pruneExpired(cacheName) {
   const cache = await caches.open(cacheName);
   const keys = await cache.keys();
@@ -326,6 +338,16 @@ async function cacheFontUrl(fontUrl) {
   }
 }
 
+/**
+ * A copy that is safe to hand back for a page navigation. Browsers refuse a stored answer that still says it came
+ * from a redirect ("redirected") when it is used for a navigation, so the flag is dropped.
+ */
+async function cleanForCache(res) {
+  if (!res.redirected) return res.clone();
+  const body = await res.clone().blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
 async function warmHtmlRoute(routeOrUrl, forceRefresh = false) {
   let targetUrl;
   try {
@@ -352,7 +374,7 @@ async function warmHtmlRoute(routeOrUrl, forceRefresh = false) {
     if (!contentType.includes("text/html")) return;
 
     const finalKey = res.redirected && res.url ? res.url : targetUrl;
-    await putTimed(PAGES_CACHE, finalKey, res.clone(), MAX_PAGE_ENTRIES);
+    await putTimed(PAGES_CACHE, finalKey, await cleanForCache(res), MAX_PAGE_ENTRIES);
 
     const html = await res.text();
     const staticRefs = extractStaticUrls(html);
@@ -459,7 +481,7 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const names = await caches.keys();
       await Promise.all(names.filter((n) => !ALL_CACHES.includes(n)).map((n) => caches.delete(n)));
-      await Promise.all([pruneExpired(PAGES_CACHE), pruneExpired(FONTS_CACHE)]);
+      await Promise.all([pruneExpired(PAGES_CACHE), pruneExpired(FONTS_CACHE), purgeRedirected(PAGES_CACHE)]);
       await self.clients.claim();
     })(),
   );
@@ -639,7 +661,7 @@ self.addEventListener("fetch", (event) => {
           const res = await fetch(request);
           if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
             const storeKey = res.redirected && res.url ? res.url : pageKey;
-            const forCache = res.clone();
+            const forCache = await cleanForCache(res);
             const forAssets = res.clone();
             event.waitUntil(
               (async () => {
