@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
+import { wasInterrupted } from "@/components/tonight/audio";
 import type { SurahAyah } from "@/lib/quran/surah-verses";
 import type { Clip } from "@/lib/quran/surah-audio";
 import { FOCUS } from "./ui";
@@ -32,7 +33,8 @@ export function AsaanReciter({ ayat, tracks }: { ayat: SurahAyah[]; tracks: Trac
   function load(src: string) {
     const audio = audioRef.current;
     if (!audio) return null;
-    if (loadedRef.current !== src) {
+    // Also after a failure (a moment without internet): a failed element does not fetch its file again by itself
+    if (loadedRef.current !== src || audio.error) {
       audio.src = src;
       loadedRef.current = src;
     }
@@ -50,9 +52,9 @@ export function AsaanReciter({ ayat, tracks }: { ayat: SurahAyah[]; tracks: Trac
     audio
       .play()
       .then(() => setPlaying(true))
-      .catch(() => {
+      .catch((error: unknown) => {
         setPlaying(false);
-        setFailed(true);
+        if (!wasInterrupted(error)) setFailed(true);
       });
   }
 
@@ -149,7 +151,17 @@ export function AsaanReciter({ ayat, tracks }: { ayat: SurahAyah[]; tracks: Trac
         </p>
       )}
 
-      <audio ref={audioRef} preload="none" onTimeUpdate={onTime} onEnded={onEnded} onPause={() => setPlaying(false)} />
+      <audio
+        ref={audioRef}
+        preload="none"
+        onTimeUpdate={onTime}
+        onEnded={onEnded}
+        onPause={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false);
+          setFailed(true);
+        }}
+      />
     </div>
   );
 }

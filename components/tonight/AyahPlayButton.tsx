@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { announcePlay, onOtherPlay } from "./audio";
+import { announcePlay, onOtherPlay, playFresh, wasInterrupted } from "./audio";
 
 /** Plays the human recitation of one ayah only. */
 export function AyahPlayButton({ url, label }: { url: string; label: string }) {
@@ -19,7 +19,9 @@ export function AyahPlayButton({ url, label }: { url: string; label: string }) {
     if (el.paused) {
       setFailed(false);
       announcePlay(id);
-      el.play().catch(() => setFailed(true));
+      playFresh(el).catch((error: unknown) => {
+        if (!wasInterrupted(error)) setFailed(true);
+      });
     } else {
       el.pause();
     }

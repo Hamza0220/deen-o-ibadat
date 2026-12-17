@@ -5,6 +5,20 @@
 
 const EVENT = "dio-audio-play";
 
+/**
+ * Plays `el`, fetching its file again first if the last try failed. An audio element that has failed once (a moment
+ * without internet) rejects every later play() without asking the network again.
+ */
+export function playFresh(el: HTMLAudioElement): Promise<void> {
+  if (el.error) el.load();
+  return el.play();
+}
+
+/** play() rejects with AbortError when a pause or a new file cuts in before the sound starts. That is not a failure. */
+export function wasInterrupted(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
 export function announcePlay(id: string): void {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { id } }));
 }

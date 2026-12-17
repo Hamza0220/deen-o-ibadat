@@ -32,7 +32,8 @@ function policy(chat: boolean): string {
     // ThriveDesk shows the team's avatars from Gravatar
     `img-src 'self' blob: data:${extra(`${THRIVEDESK} https://www.gravatar.com https://secure.gravatar.com`)}`,
     `font-src 'self' data: https://verses.quran.foundation${extra(THRIVEDESK)}`,
-    "media-src 'self' https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
+    // blob: is a child's own reading in the Qaida, recorded and played back on the device (never uploaded)
+    "media-src 'self' blob: https://verses.quran.com https://download.quranicaudio.com https://mirrors.quranicaudio.com https://everyayah.com",
     // The chat's live socket is wss:// on the https site; on http://localhost in development it is ws://.
     // verses.quran.foundation lets the service worker cache mushaf fonts for offline reading (up to 7 days).
     `connect-src 'self' https://verses.quran.foundation${extra(`${THRIVEDESK} wss://*.thrivedesk.com${isDev ? " ws://*.thrivedesk.com" : ""}`)}`,

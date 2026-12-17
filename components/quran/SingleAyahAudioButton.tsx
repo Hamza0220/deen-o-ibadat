@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { PauseIcon, SpeakerHighIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { announcePlay, onOtherPlay } from "@/components/tonight/audio";
+import { announcePlay, onOtherPlay, wasInterrupted } from "@/components/tonight/audio";
 import { cn } from "@/lib/cn";
 
 const RECITER_KEY = "dio:v1:reciter";
@@ -59,6 +59,29 @@ export function SingleAyahAudioButton({ ayahKey, className }: { ayahKey: string;
   const [failed, setFailed] = useState(false);
   const [needsInternet, setNeedsInternet] = useState(false);
 
+  function createElement(): HTMLAudioElement {
+    const el = new Audio();
+    el.preload = "auto";
+    el.addEventListener("playing", () => {
+      if (mountedRef.current) setPlaying(true);
+    });
+    el.addEventListener("pause", () => {
+      if (mountedRef.current) setPlaying(false);
+    });
+    el.addEventListener("ended", () => {
+      if (mountedRef.current) setPlaying(false);
+    });
+    el.addEventListener("error", () => {
+      if (mountedRef.current) {
+        setPlaying(false);
+        setFailed(true);
+      }
+    });
+    el.load(); // touched by the tap, so it may play once the address arrives
+    audioRef.current = el;
+    return el;
+  }
+
   async function togglePlay() {
     if (loading) return;
     if (playing && audioRef.current) {
@@ -74,34 +97,19 @@ export function SingleAyahAudioButton({ ayahKey, className }: { ayahKey: string;
     setLoading(true);
     announcePlay(playerId);
 
+    // The element is made now, inside the tap and before waiting for the file's address: iPhones refuse to play an
+    // element that was created after a network wait.
+    const audio = audioRef.current ?? createElement();
+
     try {
       const reciterId = readChosenReciterId();
       const url = await fetchSingleAyahUrl(ayahKey, reciterId);
       if (!mountedRef.current || ticketRef.current !== ticket) return;
 
-      audioRef.current?.pause();
-      const nextAudio = new Audio(url);
-      nextAudio.preload = "auto";
-      nextAudio.addEventListener("playing", () => {
-        if (mountedRef.current) setPlaying(true);
-      });
-      nextAudio.addEventListener("pause", () => {
-        if (mountedRef.current) setPlaying(false);
-      });
-      nextAudio.addEventListener("ended", () => {
-        if (mountedRef.current) setPlaying(false);
-      });
-      nextAudio.addEventListener("error", () => {
-        if (mountedRef.current) {
-          setPlaying(false);
-          setFailed(true);
-        }
-      });
-      audioRef.current = nextAudio;
-
-      await nextAudio.play();
-    } catch {
-      if (mountedRef.current && ticketRef.current === ticket) {
+      audio.src = url; // setting it again also retries a file that failed last time
+      await audio.play();
+    } catch (error) {
+      if (mountedRef.current && ticketRef.current === ticket && !wasInterrupted(error)) {
         setPlaying(false);
         setFailed(true);
         setNeedsInternet(typeof navigator !== "undefined" && !navigator.onLine);

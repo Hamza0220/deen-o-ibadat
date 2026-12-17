@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { PauseIcon, PlayIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import { announcePlay, onOtherPlay } from "@/components/tonight/audio";
+import { announcePlay, onOtherPlay, playFresh, wasInterrupted } from "@/components/tonight/audio";
 import { cn } from "@/lib/cn";
 
 /**
@@ -43,9 +43,9 @@ export function LandingListen({
     el.src = urls[i];
     setLoading(true);
     announcePlay(id);
-    el.play().catch(() => {
+    el.play().catch((error: unknown) => {
       setLoading(false);
-      setFailed(true);
+      if (!wasInterrupted(error)) setFailed(true);
     });
   }
 
@@ -56,7 +56,10 @@ export function LandingListen({
     if (!el.paused) return el.pause();
     if (el.getAttribute("src") && !el.ended) {
       announcePlay(id);
-      el.play().catch(() => setFailed(true));
+      playFresh(el).catch((error: unknown) => {
+        setLoading(false);
+        if (!wasInterrupted(error)) setFailed(true);
+      });
     } else {
       start(0);
     }
@@ -95,7 +98,10 @@ export function LandingListen({
           setLoading(false);
           setPlaying(true);
         }}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          setLoading(false);
+        }}
         onWaiting={() => setLoading(true)}
         onTimeUpdate={onTime}
         onEnded={onEnded}

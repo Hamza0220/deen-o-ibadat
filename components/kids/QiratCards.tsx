@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MicrophoneStageIcon, PlayIcon, StopIcon } from "@phosphor-icons/react";
+import { playFresh, wasInterrupted } from "@/components/tonight/audio";
 import type { QiratAyah } from "@/lib/kids/content";
 import { TAJWEED_GROUPS, type TajweedGroup } from "@/lib/kids/tajweed-rules";
 import { CardTitle, type HeadingRef } from "./cardParts";
@@ -55,9 +56,12 @@ function useRecitePlayer(url: string | null) {
     roundRef.current = n;
     setRound(n);
     setPhase("playing");
+    if (el.error) el.load(); // fetch it again after a failure (a moment without internet)
     el.playbackRate = options.current.slow ? 0.75 : 1;
     el.currentTime = 0;
-    el.play().catch(() => stop());
+    playFresh(el).catch((error: unknown) => {
+      if (!wasInterrupted(error)) stop();
+    });
   }
 
   function afterRound() {
@@ -95,6 +99,10 @@ function useRecitePlayer(url: string | null) {
       const el = new Audio(url);
       el.preload = "auto";
       el.addEventListener("ended", afterRound);
+      // Paused by the phone (a call, the lock screen): back to the start button
+      el.addEventListener("pause", () => {
+        if (el.paused && !el.ended && !el.error) stop();
+      });
       element.current = el;
     }
     playRound(1);

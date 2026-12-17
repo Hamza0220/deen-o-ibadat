@@ -16,6 +16,7 @@ import {
   StopIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
+import { wasInterrupted } from "@/components/tonight/audio";
 import { cn } from "@/lib/cn";
 import { markQaidaDone, readQaidaDone, serverQaidaDone, subscribeQaida } from "@/lib/kids/qaida-progress";
 import { LETTER_VOICE, LETTERS, letterVoiceUrl } from "@/lib/kids/stages";
@@ -132,7 +133,10 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
         }
       };
       el.src = urls[step];
-      el.play().catch(() => setPhase("idle"));
+      el.play().catch((error: unknown) => {
+        // A new tap cutting in is not a failure; and a failed Compare keeps its buttons on screen
+        if (!wasInterrupted(error)) setPhase((p) => (p === "listen" ? "idle" : p));
+      });
     };
     next();
   }
@@ -268,6 +272,9 @@ export function QaidaTutor({ lessons }: { lessons: QaidaLesson[] }) {
       setMessage("This phone cannot record. That is fine: just say it out loud after the Qari!");
       return;
     }
+    // The comparison plays by itself when the recording ends, with no tap; iPhones allow that only if this tap
+    // has touched the player, so it is touched before the microphone is asked for.
+    player().load();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });

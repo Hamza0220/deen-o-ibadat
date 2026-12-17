@@ -79,6 +79,7 @@ export function useRecitation(items: Playable[], options: Options) {
     });
     return () => {
       off();
+      wantPlay.current = false; // a retry waiting on a dropped connection must not start playing after we leave
       players.current?.forEach((el) => {
         el.pause();
         el.removeAttribute("src");
@@ -161,7 +162,14 @@ export function useRecitation(items: Playable[], options: Options) {
       });
       el.addEventListener("waiting", () => isActive(el) && setWaiting(true));
       el.addEventListener("pause", () => {
-        if (isActive(el) && !wantPlay.current) setPlaying(false);
+        if (!isActive(el)) return;
+        // Paused by the phone and not by us (a call, the lock screen, headphones pulled out): show Play again. The
+        // pause at the end of a file, and the one a new file causes, are not that.
+        if (wantPlay.current && el.paused && !el.ended && !el.error) {
+          wantPlay.current = false;
+          setWaiting(false);
+        }
+        if (!wantPlay.current) setPlaying(false);
       });
       el.addEventListener("timeupdate", () => isActive(el) && tick()); // keeps going in background tabs
       el.addEventListener("ended", () => isActive(el) && endOfFile());
@@ -188,6 +196,9 @@ export function useRecitation(items: Playable[], options: Options) {
       return el;
     };
     players.current = [make(), make()];
+    // setup() runs inside the first tap on Play. iPhones only let an element play later by itself if a tap has
+    // touched it, and the second element takes over for the next file, so both are touched here.
+    players.current.forEach((el) => el.load());
 
     // Lock screen and headphone buttons
     if ("mediaSession" in navigator) {

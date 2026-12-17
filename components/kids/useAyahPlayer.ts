@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { playFresh, wasInterrupted } from "@/components/tonight/audio";
 import type { KidsAudio } from "@/lib/kids/content";
 
 /**
@@ -37,6 +38,10 @@ export function useAyahPlayer(audio: KidsAudio | null) {
       const el = new Audio(audio.url);
       el.preload = "auto";
       el.addEventListener("ended", finish);
+      // Paused by the phone (a call, the lock screen): show Listen again
+      el.addEventListener("pause", () => {
+        if (el.paused) finish();
+      });
       element.current = el;
     }
     return element.current;
@@ -60,13 +65,16 @@ export function useAyahPlayer(audio: KidsAudio | null) {
     if (!el) return;
     cancelAnimationFrame(frame.current);
     stopAtMs.current = untilMs;
+    if (el.error) el.load(); // fetch it again after a failure, before seeking
     el.currentTime = fromMs / 1000;
     setPlaying(true);
-    el.play().then(
+    playFresh(el).then(
       () => {
         frame.current = requestAnimationFrame(follow);
       },
-      () => finish(),
+      (error: unknown) => {
+        if (!wasInterrupted(error)) finish();
+      },
     );
   }
 
@@ -116,17 +124,23 @@ export function useClipPlayer() {
       element.current = new Audio();
       element.current.preload = "auto";
       element.current.addEventListener("ended", () => setPlayingId(null));
+      const created = element.current;
+      created.addEventListener("pause", () => {
+        if (created.paused) setPlayingId(null);
+      });
     }
     const el = element.current;
     window.clearTimeout(timer.current);
-    if (el.src !== url) el.src = url;
+    if (el.src !== url || el.error) el.src = url;
     el.currentTime = fromMs / 1000;
     setPlayingId(id);
     el.play().then(
       () => {
         if (untilMs !== null) timer.current = window.setTimeout(stop, untilMs - fromMs);
       },
-      () => setPlayingId(null),
+      (error: unknown) => {
+        if (!wasInterrupted(error)) setPlayingId(null);
+      },
     );
   }
 
